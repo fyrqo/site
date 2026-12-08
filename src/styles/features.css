@@ -1,0 +1,519 @@
+/* ---------- Home: feature card illustrations (components/FeatureArt.tsx) ---------- */
+.feature-art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-end: 1rem;
+  padding: 0.75rem;
+  border-radius: var(--pm-radius-lg);
+  background:
+    radial-gradient(
+      circle at 50% 120%,
+      var(--pm-tone-soft, var(--pm-color-accent-soft)),
+      transparent 70%
+    ),
+    var(--pm-color-bg-subtle);
+  border: 1px solid var(--pm-color-border);
+  overflow: visible;
+  --tone: var(--pm-tone-solid, var(--pm-color-accent-solid));
+  --tone-soft: var(--pm-tone-soft, var(--pm-color-accent-soft));
+  & :where(rect, circle, path, g, text) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+.fa-frame,
+.fa-card {
+  fill: var(--pm-color-bg-surface);
+  stroke: var(--pm-color-border-strong);
+  stroke-width: 1.25;
+}
+.fa-line {
+  fill: var(--pm-color-bg-muted);
+}
+.fa-solid {
+  fill: var(--tone);
+}
+.fa-soft {
+  fill: var(--tone-soft);
+}
+.fa-label {
+  font: 700 11px / 1 var(--pm-font-mono, ui-monospace, monospace);
+  text-anchor: middle;
+  fill: var(--pm-color-fg-muted);
+}
+.fa-on-solid {
+  fill: #fff;
+}
+.fa-wire {
+  fill: none;
+  stroke: var(--pm-color-border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+}
+.fa-dot {
+  fill: var(--tone);
+}
+.fa-cell {
+  fill: var(--pm-color-bg-surface);
+  stroke: var(--pm-color-border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3;
+}
+.fa-node {
+  fill: var(--pm-color-bg-surface);
+  stroke: var(--tone);
+  stroke-width: 2;
+}
+.fa-pulse {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 14 120;
+  stroke-dashoffset: 14;
+  opacity: 0;
+}
+.fa-digit {
+  font: 700 22px / 1 var(--pm-font-display);
+  text-anchor: middle;
+  fill: var(--pm-color-fg);
+}
+.fa-tick,
+.fa-chevron {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fa-tick-lg {
+  stroke-width: 4;
+}
+.fa-limit {
+  stroke: var(--pm-color-danger-solid, #e5484d);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.fa-tsx-a {
+  fill: #fff;
+}
+.fa-ring,
+.fa-gauge {
+  fill: none;
+  stroke-width: 3.5;
+}
+.fa-ring {
+  stroke: var(--pm-color-bg-muted);
+}
+.fa-gauge {
+  stroke: var(--tone);
+  stroke-linecap: round;
+  /* 2πr = 94.2; starts at 12 o'clock */
+  stroke-dasharray: 94.25;
+  rotate: -90deg;
+}
+.fa-score {
+  font-size: 9px;
+  fill: var(--pm-color-fg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fa-type {
+    animation: fa-type 4s var(--pm-ease-standard) infinite both;
+    animation-delay: var(--d, 0s);
+    transform-origin: left;
+  }
+  .fa-pop {
+    animation: fa-pop 4s var(--pm-ease-standard) infinite;
+  }
+  .fa-wake {
+    animation: fa-wake 2.4s ease-in-out infinite;
+    animation-delay: var(--d, 0s);
+  }
+  .fa-travel {
+    animation: fa-travel 2s var(--pm-ease-standard) infinite;
+  }
+  .fa-count {
+    animation: fa-count 8s steps(1) infinite;
+    transform-box: view-box;
+  }
+  .fa-sync {
+    animation: fa-sync 1.8s ease-in-out infinite alternate;
+  }
+  .fa-beat {
+    animation: fa-beat 1.8s ease-in-out infinite;
+    animation-delay: var(--d, 0s);
+  }
+  .fa-progress {
+    animation: fa-progress 3s var(--pm-ease-standard) infinite;
+    transform-origin: left;
+  }
+  .fa-shimmer {
+    animation: fa-shimmer 1.5s ease-in-out infinite;
+  }
+  .fa-shake {
+    animation: fa-shake 4s ease-in-out infinite;
+  }
+  .fa-fail {
+    animation: fa-fail 4s ease-in-out infinite;
+  }
+  .fa-press {
+    animation: fa-press 4s ease-in-out infinite;
+  }
+  .fa-done {
+    animation: fa-done 4s ease-in-out infinite;
+  }
+  .fa-swipe {
+    animation: fa-swipe 3s var(--pm-ease-standard) infinite;
+  }
+  .fa-chevron {
+    animation: fa-chevron 3s ease-in-out infinite;
+  }
+  .fa-pulse {
+    animation: fa-pulse 2.1s var(--pm-ease-standard) infinite;
+    animation-delay: var(--d, 0s);
+  }
+  .fa-grow {
+    animation: fa-grow 4s var(--pm-ease-standard) infinite both;
+    animation-delay: var(--d, 0s);
+    transform-origin: left;
+  }
+  .fa-scan {
+    animation: fa-scan 2.4s linear infinite;
+  }
+  .fa-knob {
+    animation: fa-knob 4s var(--pm-ease-standard) infinite;
+  }
+  .fa-tsx-a {
+    animation: fa-tsx-a 4s var(--pm-ease-standard) infinite;
+  }
+  .fa-tsx-b {
+    animation: fa-tsx-b 4s var(--pm-ease-standard) infinite;
+  }
+  .fa-type-ann {
+    animation: fa-type-ann 4s var(--pm-ease-standard) infinite;
+    transform-origin: left;
+  }
+  .fa-stream {
+    animation: fa-stream 4s var(--pm-ease-standard) infinite;
+  }
+  .fa-gauge {
+    animation: fa-gauge 4s var(--pm-ease-standard) infinite both;
+    animation-delay: var(--d, 0s);
+  }
+}
+
+@keyframes fa-type {
+  0% {
+    scale: 0 1;
+  }
+  25%,
+  85% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 0 1;
+  }
+}
+@keyframes fa-pop {
+  0%,
+  35% {
+    scale: 0.6;
+    opacity: 0;
+  }
+  45%,
+  90% {
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+@keyframes fa-wake {
+  0%,
+  100% {
+    fill: var(--pm-color-bg-surface);
+    stroke: var(--pm-color-border-strong);
+    stroke-dasharray: 3 3;
+  }
+  40%,
+  70% {
+    fill: var(--tone-soft);
+    stroke: var(--tone);
+    stroke-dasharray: none;
+  }
+}
+@keyframes fa-travel {
+  from {
+    translate: 0 0;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    translate: 78px 0;
+    opacity: 0;
+  }
+}
+@keyframes fa-count {
+  0% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 0 -36px;
+  }
+  50% {
+    translate: 0 -72px;
+  }
+  75% {
+    translate: 0 -108px;
+  }
+}
+@keyframes fa-sync {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 36px 0;
+  }
+}
+@keyframes fa-beat {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.18;
+  }
+}
+@keyframes fa-progress {
+  0% {
+    scale: 0 1;
+    opacity: 1;
+  }
+  70% {
+    scale: 1 1;
+    opacity: 1;
+  }
+  85%,
+  100% {
+    scale: 1 1;
+    opacity: 0;
+  }
+}
+@keyframes fa-shimmer {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes fa-shake {
+  0%,
+  30%,
+  42%,
+  100% {
+    translate: 0 0;
+  }
+  33% {
+    translate: -4px 0;
+  }
+  36% {
+    translate: 4px 0;
+  }
+  39% {
+    translate: -2px 0;
+  }
+}
+@keyframes fa-fail {
+  0%,
+  28% {
+    opacity: 0;
+  }
+  34%,
+  80% {
+    opacity: 1;
+  }
+  88%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fa-press {
+  0%,
+  45%,
+  60%,
+  100% {
+    scale: 1;
+  }
+  52% {
+    scale: 0.9;
+  }
+}
+@keyframes fa-done {
+  0%,
+  55% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  65%,
+  90% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+@keyframes fa-swipe {
+  0%,
+  25% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  60% {
+    translate: 46px 0;
+    opacity: 0;
+  }
+  61% {
+    translate: -20px 0;
+    opacity: 0;
+  }
+  85%,
+  100% {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes fa-chevron {
+  0%,
+  15%,
+  60%,
+  100% {
+    translate: 0 0;
+    opacity: 0.35;
+  }
+  30% {
+    translate: -6px 0;
+    opacity: 1;
+  }
+}
+@keyframes fa-pulse {
+  0% {
+    stroke-dashoffset: 14;
+    opacity: 0;
+  }
+  15%,
+  55% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@keyframes fa-grow {
+  0% {
+    scale: 0 1;
+  }
+  40%,
+  85% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 0 1;
+  }
+}
+@keyframes fa-scan {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 100px;
+  }
+}
+@keyframes fa-knob {
+  0%,
+  40% {
+    translate: 0 0;
+  }
+  50%,
+  90% {
+    translate: 38px 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes fa-tsx-a {
+  0%,
+  40%,
+  100% {
+    fill: #fff;
+  }
+  50%,
+  90% {
+    fill: var(--pm-color-fg-muted);
+  }
+}
+@keyframes fa-tsx-b {
+  0%,
+  40%,
+  100% {
+    fill: var(--pm-color-fg-muted);
+  }
+  50%,
+  90% {
+    fill: #fff;
+  }
+}
+@keyframes fa-type-ann {
+  0%,
+  40%,
+  100% {
+    scale: 1 1;
+    opacity: 1;
+  }
+  50%,
+  90% {
+    scale: 0 1;
+    opacity: 0;
+  }
+}
+@keyframes fa-stream {
+  0%,
+  15% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  38% {
+    translate: 26px 0;
+    opacity: 1;
+  }
+  42%,
+  100% {
+    translate: 26px 0;
+    opacity: 0;
+  }
+}
+@keyframes fa-gauge {
+  0% {
+    stroke-dashoffset: 94.25;
+  }
+  45%,
+  90% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}

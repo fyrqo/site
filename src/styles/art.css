@@ -1,0 +1,390 @@
+/* ---------- Hero illustration ---------- */
+.hero-art {
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  block-size: auto;
+  overflow: visible;
+}
+.hero-art :is(g, rect, circle, ellipse, path) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ha-orbit {
+  stroke: var(--pm-color-border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 9;
+  opacity: 0.7;
+  animation: orbit 80s linear infinite;
+  transform-box: view-box;
+  transform-origin: 280px 220px;
+}
+.ha-orbit-2 {
+  animation-duration: 60s;
+  animation-direction: reverse;
+}
+.ha-orbit-3 {
+  animation-duration: 40s;
+  opacity: 0.5;
+}
+@keyframes orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+.ha-wire-base {
+  stroke: var(--pm-color-border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+}
+.ha-wire-pulse {
+  stroke: #ff6a00;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 10 110;
+  stroke-dashoffset: 10;
+  filter: drop-shadow(0 0 4px rgb(255 106 0 / 0.8));
+  opacity: 0;
+  animation: wire-flow 2.7s var(--pm-ease-standard) infinite;
+  animation-delay: var(--d, 0s);
+}
+/* Fades in as it leaves the spark and out as it reaches the island: no hard edges. */
+@keyframes wire-flow {
+  0% {
+    stroke-dashoffset: 10;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+.ha-glow {
+  animation: breathe 4s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    scale: 1.12;
+    opacity: 0.75;
+  }
+}
+.ha-core {
+  filter: drop-shadow(0 12px 28px rgb(255 106 0 / 0.5));
+  animation: bob 6s ease-in-out infinite;
+}
+@keyframes bob {
+  50% {
+    translate: 0 -6px;
+  }
+}
+.ha-spark {
+  fill: #ffb347;
+  opacity: 0;
+  animation: rise 3.4s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+    scale: 1;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -130px;
+    scale: 0.3;
+  }
+}
+.ha-card {
+  animation: float 7s ease-in-out infinite;
+  animation-delay: calc(var(--d, 0s) * -2);
+}
+.ha-static {
+  animation-duration: 9s;
+}
+@keyframes float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+.ha-card-bg {
+  fill: var(--pm-color-bg-surface);
+  stroke: var(--pm-color-border);
+  stroke-width: 1.2;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.12));
+}
+.ha-island .ha-card-bg {
+  animation: lit 2.7s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes lit {
+  0%,
+  45% {
+    stroke: var(--pm-color-border);
+    stroke-width: 1.2;
+  }
+  60%,
+  85% {
+    stroke: #ff6a00;
+    stroke-width: 2.2;
+  }
+  100% {
+    stroke: var(--pm-color-border);
+  }
+}
+.ha-static .ha-card-bg {
+  stroke-dasharray: 5 5;
+  fill: var(--pm-color-bg-subtle);
+}
+.ha-tag {
+  fill: var(--pm-color-accent-text);
+  font: 600 11px var(--pm-font-mono);
+}
+.ha-tag-static {
+  fill: var(--pm-color-fg-muted);
+}
+.ha-line {
+  fill: var(--pm-color-bg-muted);
+}
+.ha-btn {
+  fill: var(--pm-color-bg-muted);
+}
+.ha-btn-solid {
+  fill: url(#ha-brand);
+}
+.ha-btn-t {
+  fill: var(--pm-color-fg);
+  font: 700 19px var(--pm-font-sans);
+  text-anchor: middle;
+}
+.ha-btn-t-solid {
+  fill: #fff;
+}
+.ha-num {
+  fill: var(--pm-color-fg);
+  font: 700 26px var(--pm-font-display);
+  text-anchor: middle;
+}
+.ha-badge {
+  fill: url(#ha-brand);
+  animation: pop 2.7s var(--pm-ease-spring) infinite;
+  animation-delay: calc(var(--d, 0s) + 0.9s);
+}
+@keyframes pop {
+  0%,
+  55% {
+    scale: 1;
+  }
+  65% {
+    scale: 1.3;
+  }
+  80%,
+  100% {
+    scale: 1;
+  }
+}
+.ha-badge-t {
+  fill: #fff;
+  font: 700 13px var(--pm-font-sans);
+  text-anchor: middle;
+}
+.ha-input {
+  fill: var(--pm-color-bg-canvas);
+  stroke: var(--pm-color-border);
+}
+.ha-kbd {
+  fill: var(--pm-color-fg-muted);
+  font: 600 10px var(--pm-font-mono);
+}
+.ha-caret {
+  fill: #ff6a00;
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Islands diagram ---------- */
+.islands-diagram {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.islands-diagram :is(g, rect, circle, path) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.isl-server > rect:first-child {
+  fill: var(--pm-color-bg-surface);
+  stroke: var(--pm-color-border);
+  stroke-width: 1.5;
+}
+.isl-rack {
+  fill: var(--pm-color-bg-muted);
+}
+.isl-led {
+  fill: var(--pm-color-success-solid);
+  animation: blink 1.6s steps(1) infinite;
+  animation-delay: var(--d, 0s);
+}
+.isl-label {
+  fill: var(--pm-color-fg-muted);
+  font: 600 12px var(--pm-font-sans);
+  text-anchor: middle;
+}
+.isl-label-sm {
+  font-size: 11px;
+  font-family: var(--pm-font-mono);
+}
+.isl-html {
+  fill: none;
+  stroke: var(--pm-color-fg-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+  animation: dash 0.9s linear infinite;
+}
+@keyframes dash {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+.isl-window > rect {
+  fill: var(--pm-color-bg-surface);
+  stroke: var(--pm-color-border);
+  stroke-width: 1.5;
+}
+.isl-bar-line {
+  stroke: var(--pm-color-border);
+}
+.isl-dot {
+  fill: var(--pm-color-border-strong);
+}
+.isl-url {
+  fill: var(--pm-color-bg-muted);
+}
+.isl-static rect {
+  fill: var(--pm-color-bg-muted);
+  animation: paint 6s ease-out infinite;
+}
+@keyframes paint {
+  0% {
+    opacity: 0.25;
+  }
+  8%,
+  100% {
+    opacity: 1;
+  }
+}
+.isl-island rect {
+  fill: var(--pm-color-bg-muted);
+  stroke: transparent;
+  stroke-width: 2;
+  animation: wake 6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+.isl-island-t {
+  fill: var(--pm-color-fg-muted);
+  font: 600 13px var(--pm-font-sans);
+  text-anchor: middle;
+  animation: wake-t 6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes wake {
+  0%,
+  14% {
+    fill: var(--pm-color-bg-muted);
+    stroke: transparent;
+  }
+  20%,
+  80% {
+    fill: var(--pm-color-accent-soft);
+    stroke: #ff6a00;
+  }
+  92%,
+  100% {
+    fill: var(--pm-color-bg-muted);
+    stroke: transparent;
+  }
+}
+@keyframes wake-t {
+  0%,
+  14% {
+    fill: var(--pm-color-fg-muted);
+  }
+  20%,
+  80% {
+    fill: var(--pm-color-accent-text);
+  }
+  92%,
+  100% {
+    fill: var(--pm-color-fg-muted);
+  }
+}
+.isl-island-static rect {
+  stroke: var(--pm-color-border-strong);
+  stroke-dasharray: 5 5;
+  stroke-width: 1.5;
+  animation: none;
+}
+.isl-island-static .isl-island-t {
+  animation: none;
+  font-size: 12px;
+}
+.isl-packet {
+  fill: none;
+  stroke: #ff6a00;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 6 120;
+  stroke-dashoffset: 6;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px rgb(255 106 0 / 0.9));
+  animation: packet 6s ease-in infinite;
+  animation-delay: calc(var(--d, 0s) - 1.1s);
+}
+@keyframes packet {
+  0% {
+    stroke-dashoffset: 6;
+    opacity: 1;
+  }
+  18% {
+    stroke-dashoffset: -100;
+    opacity: 1;
+  }
+  19%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-art *,
+  .islands-diagram * {
+    animation: none !important;
+  }
+  .ha-spark,
+  .ha-wire-pulse,
+  .isl-packet {
+    display: none;
+  }
+  .isl-island:not(.isl-island-static) rect {
+    fill: var(--pm-color-accent-soft);
+    stroke: #ff6a00;
+  }
+  .isl-island:not(.isl-island-static) .isl-island-t {
+    fill: var(--pm-color-accent-text);
+  }
+}

@@ -1,0 +1,67 @@
+name: CI
+
+# Builds and tests fyrqo.com. Until the first npm release of Fyrqo, the site builds against the
+# core repo's `main` (scripts/link-core.ts); after it, set FYRQO_FROM to `npm` and commit bun.lock.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      core_ref:
+        description: Core repo ref to build against (when FYRQO_FROM is core)
+        default: main
+  # The core repo can trigger a rebuild when its docs change (repository_dispatch: core-docs).
+  repository_dispatch:
+    types: [core-docs]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FYRQO_FROM: core
+
+jobs:
+  site:
+    name: Lint, typecheck, test, build, e2e, Lighthouse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Check out the core repo
+        if: env.FYRQO_FROM == 'core'
+        uses: actions/checkout@v4
+        with:
+          repository: fyrqo/fyrqo
+          ref: ${{ inputs.core_ref || 'main' }}
+          path: .core
+      - name: Install (Fyrqo from the core repo)
+        if: env.FYRQO_FROM == 'core'
+        run: |
+          (cd .core && bun install --frozen-lockfile)
+          bun run link-core .core
+      - name: Install (Fyrqo from npm)
+        if: env.FYRQO_FROM == 'npm'
+        run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
+      - run: bun run e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/static

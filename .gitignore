@@ -1,0 +1,12 @@
+node_modules
+dist
+.fyrqo
+*.log
+.DS_Store
+.env*
+
+# generated at build time
+src/generated/
+# synced from the core repo (fyrqo/fyrqo, docs/guide) by scripts/sync-docs.ts
+content/docs/
+.core

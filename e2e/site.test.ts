@@ -1,0 +1,372 @@
+/**
+ * End-to-end for fyrqo.com: global stores, persistence, cross-tab sync, docs and search,
+ * in a real browser against the production build.
+ */
+import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { join } from 'node:path'
+import type { Browser, BrowserContext, Page } from 'playwright-core'
+import { chromium, devices } from 'playwright-core'
+
+const site = join(import.meta.dir, '..')
+const port = 4900 + Math.floor(Math.random() * 300)
+const origin = `http://localhost:${port}`
+let server: ReturnType<typeof Bun.spawn>
+let browser: Browser
+
+beforeAll(async () => {
+  const build = Bun.spawnSync(['bun', 'run', 'build'], {
+    cwd: site,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  if (build.exitCode !== 0) throw new Error(build.stderr.toString() + build.stdout.toString())
+  server = Bun.spawn(['bun', 'run', 'preview', '--port', String(port)], {
+    cwd: site,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  for (let i = 0; i < 80; i++) {
+    try {
+      await fetch(origin)
+      break
+    } catch {
+      await Bun.sleep(100)
+    }
+  }
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome',
+  })
+}, 60_000)
+
+afterAll(async () => {
+  await browser?.close()
+  server?.kill()
+})
+
+/** Opens a page and records console errors and uncaught exceptions. */
+async function open(ctx: BrowserContext, path: string): Promise<{ page: Page; errors: string[] }> {
+  const page = await ctx.newPage()
+  const errors: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(origin + path)
+  return { page, errors }
+}
+
+test('every page renders without console errors', async () => {
+  const ctx = await browser.newContext()
+  for (const path of ['/', '/docs', '/docs/state-management', '/showcase', '/brand']) {
+    const { page, errors } = await open(ctx, path)
+    await page.waitForLoadState('networkidle')
+    expect(await page.locator('h1').count()).toBeGreaterThan(0)
+    expect(errors).toEqual([])
+    await page.close()
+  }
+  const missing = await fetch(`${origin}/nope`)
+  expect(missing.status).toBe(404)
+  await ctx.close()
+})
+
+test('colour mode is a global persisted store, applied before first paint', async () => {
+  const ctx = await browser.newContext({ colorScheme: 'light' })
+  const { page, errors } = await open(ctx, '/')
+  await page.click('.site-header button[aria-label="Dark mode"]')
+  await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark')
+  // A second tab follows (BroadcastChannel).
+  const other = await open(ctx, '/docs')
+  expect(await other.page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')
+  // Reload: the inline head script applies it before any island loads.
+  await page.reload({ waitUntil: 'commit' })
+  await page.waitForSelector('h1')
+  expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')
+  await page.click('.site-header button[aria-label="System mode"]')
+  await other.page.waitForFunction(() => document.documentElement.dataset.mode === undefined)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('the cart syncs across tabs and survives a reload (IndexedDB)', async () => {
+  const ctx = await browser.newContext()
+  const a = await open(ctx, '/showcase')
+  const b = await open(ctx, '/showcase')
+  const badge = (p: Page) => p.locator('.cart-badge .pm-badge').textContent()
+  await a.page.locator('#cart-demo').scrollIntoViewIfNeeded()
+  await b.page.locator('#cart-demo').scrollIntoViewIfNeeded()
+  await a.page.waitForFunction(
+    () => !document.querySelector('.cart')?.textContent?.includes('Opening IndexedDB'),
+  )
+  await b.page.waitForFunction(
+    () => !document.querySelector('.cart')?.textContent?.includes('Opening IndexedDB'),
+  )
+  await a.page.locator('.product', { hasText: 'Ember tee' }).locator('button').click()
+  await a.page.locator('.product', { hasText: 'Spark mug' }).locator('button').click()
+  await a.page.waitForFunction(
+    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '2',
+  )
+  // Tab B was already open: it updates live.
+  await b.page.waitForFunction(
+    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '2',
+  )
+  expect((await b.page.locator('.cart').textContent())?.includes('Spark mug')).toBe(true)
+  // Reload B: the cart comes back from IndexedDB.
+  await b.page.reload()
+  await b.page.evaluate(() => document.querySelector('#cart-demo')?.scrollIntoView())
+  await b.page.waitForFunction(
+    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '2',
+  )
+  expect((await badge(b.page))?.trim()).toBe('2')
+  expect(
+    await b.page.evaluate(() => document.querySelector('.cart footer')?.textContent),
+  ).toContain('€38.00')
+  expect([...a.errors, ...b.errors]).toEqual([])
+  await ctx.close()
+})
+
+test('todo filter lives in the URL; todos persist to localStorage', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/showcase')
+  await page.evaluate(() => document.querySelector('.todo-demo')?.scrollIntoView())
+  // Wait until the island's code has loaded and replaced the server HTML.
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((e) => e.name.includes('/Todos-')),
+  )
+  await page.waitForLoadState('networkidle')
+  await page.fill('.todo-input', 'Write e2e tests')
+  await page.press('.todo-input', 'Enter')
+  await page.waitForFunction(() =>
+    document.querySelector('.todo-list')?.textContent?.includes('Write e2e tests'),
+  )
+  await page.click('.todo-footer button:text-is("done")')
+  await page.waitForFunction(() => location.search === '?filter=done')
+  expect(await page.locator('.todo-list li').count()).toBe(1)
+  await page.reload()
+  await page.evaluate(() => document.querySelector('.todo-demo')?.scrollIntoView())
+  await page.waitForFunction(
+    () => document.querySelector('.todo-footer [aria-pressed="true"]')?.textContent === 'done',
+  )
+  await page.click('.todo-footer button:text-is("all")')
+  await page.waitForFunction(() =>
+    document.querySelector('.todo-list')?.textContent?.includes('Write e2e tests'),
+  )
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('docs render with a table of contents, and ⌘K search finds pages', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/docs/state-management')
+  expect(await page.textContent('h1')).toBe('State management')
+  expect(await page.locator('.pm-toc a').count()).toBeGreaterThan(1)
+  expect(await page.locator('.docs-sidebar a[aria-current="page"]').textContent()).toBe(
+    'State management',
+  )
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((e) => e.name.includes('Search')),
+  )
+  await page.waitForTimeout(100)
+  await page.keyboard.press('Control+k')
+  await page.waitForSelector('dialog.search-dialog[open]')
+  await page.keyboard.type('persist')
+  await page.waitForSelector('.search-results a[href="/docs/persistence"]')
+  await page.keyboard.press('Enter')
+  await page.waitForURL(`${origin}/docs/persistence`)
+  expect(await page.textContent('h1')).toBe('Persistence & sync')
+  const index = (await (await fetch(`${origin}/search.json`)).json()) as { slug: string }[]
+  expect(index.length).toBeGreaterThan(15)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('code blocks switch between TSX and JSX, site-wide and before first paint', async () => {
+  const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })
+  const { page, errors } = await open(ctx, '/docs/error-handling')
+  await page.waitForLoadState('networkidle')
+  const block = page.locator('.pm-code[data-variants]').first()
+  expect(await block.locator('.pm-code-label [data-v]:visible').textContent()).toBe('TSX')
+  await block.locator('[data-set-lang="js"]').click()
+  await page.waitForFunction(() => document.documentElement.dataset.codeLang === 'js')
+  expect(await block.locator('[data-set-lang="js"]').getAttribute('aria-pressed')).toBe('true')
+  await block.locator('[data-copy]').click()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toContain('function ErrorPage({ status, message, stack })')
+  expect(copied).not.toContain('ErrorProps')
+  // Another page: the choice is applied by the inline head script, before any island loads.
+  await page.goto(`${origin}/docs/islands`, { waitUntil: 'commit' })
+  await page.waitForSelector('[data-variants]', { state: 'attached' })
+  expect(await page.evaluate(() => document.documentElement.dataset.codeLang)).toBe('js')
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+/* ------------------------------------------------------------ client navigation */
+
+const islandLoaded = (page: Page, name: string) =>
+  page.waitForFunction(
+    (n) => performance.getEntriesByType('resource').some((e) => e.name.includes(`/${n}-`)),
+    name,
+  )
+
+test('client navigation updates the page in place, keeping islands, stores and layout state', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/docs')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => {
+    ;(window as unknown as { marker: number }).marker = 1
+    const s = document.querySelector('.docs-sidebar') as HTMLElement & { tag?: string }
+    s.scrollTop = 120
+    s.tag = 'same node'
+  })
+  await page.click('.docs-sidebar a[href="/docs/signals"]')
+  await page.waitForFunction(() => document.title.startsWith('Signals'))
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
+  const sidebar = await page.evaluate(() => {
+    const s = document.querySelector('.docs-sidebar') as HTMLElement & { tag?: string }
+    return [s.tag, s.scrollTop]
+  })
+  expect(sidebar).toEqual(['same node', 120])
+  expect(await page.locator('.docs-sidebar [aria-current="page"]').textContent()).toBe('Signals')
+  expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain('signal')
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('H1')
+  // A store-backed island elsewhere on the site keeps working after client navigation.
+  await page.click('header a[href="/showcase"]')
+  await page.waitForFunction(() => location.pathname === '/showcase')
+  await page.locator('#cart-demo').scrollIntoViewIfNeeded()
+  await page.waitForFunction(
+    () => !document.querySelector('.cart')?.textContent?.includes('Opening'),
+  )
+  await page.locator('.product button').first().click()
+  await page.waitForFunction(
+    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '1',
+  )
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
+  // Unknown URLs render the 404 page in place.
+  await page.evaluate(() => {
+    const a = document.createElement('a')
+    a.href = '/no-such-page'
+    a.textContent = 'missing'
+    document.querySelector('main')?.append(a)
+    a.click()
+  })
+  await page.waitForFunction(
+    () => document.querySelector('h1')?.textContent === 'This spark went out.',
+  )
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
+  // The browser logs the 404 response itself; nothing else may fail.
+  expect(errors.filter((e) => !e.includes('status of 404'))).toEqual([])
+  await ctx.close()
+}, 30_000)
+
+test('navigation state: slow guard shows the overlay, a dismissed guard cancels', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/showcase')
+  await page.locator('#nav-lab').scrollIntoViewIfNeeded()
+  await islandLoaded(page, 'NavLab')
+  await page.waitForTimeout(200)
+  await page.check('.nav-check input')
+  await page.click('.nav-lab-links a[href="/docs/navigation"]')
+  await page.waitForFunction(() => document.documentElement.dataset.nav === 'loading')
+  expect(await page.textContent('.nav-state')).toBe('loading')
+  expect(await page.locator('.nav-readout dd').nth(1).textContent()).toBe('/docs/navigation')
+  await page.waitForFunction(
+    () => location.pathname === '/docs/navigation' && !document.documentElement.dataset.nav,
+  )
+  // The lab left the page: its guards went with it.
+  expect(
+    await page.evaluate(
+      () =>
+        (globalThis as unknown as Record<symbol, { before: Set<unknown> }>)[
+          Symbol.for('fyrqo.navigation')
+        ]?.before.size,
+    ),
+  ).toBe(0)
+  // Within docs, the +loading skeleton stands in while the next article loads.
+  const cdp = await ctx.newCDPSession(page)
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 800,
+    downloadThroughput: 500_000,
+    uploadThroughput: 500_000,
+  })
+  await page.click('.docs-sidebar a[href="/docs/islands"]')
+  await page.waitForSelector('fyrqo-outlet[data-loading] .docs-skeleton')
+  await page.waitForFunction(
+    () => location.pathname === '/docs/islands' && !document.querySelector('.docs-skeleton'),
+  )
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 0,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  })
+  // Unsaved draft: dismissing the confirm keeps the page and the text.
+  await page.click('header a[href="/showcase"]')
+  await page.waitForFunction(() => location.pathname === '/showcase')
+  await page.locator('#nav-lab').scrollIntoViewIfNeeded()
+  await islandLoaded(page, 'NavLab')
+  await page.waitForTimeout(200)
+  await page.fill('.nav-draft input', 'keep me')
+  page.once('dialog', (d) => d.dismiss())
+  await page.click('.nav-lab-links a[href="/brand"]')
+  await page.waitForFunction(() => document.querySelector('.nav-state')?.textContent === 'idle')
+  expect(new URL(page.url()).pathname).toBe('/showcase')
+  expect(await page.inputValue('.nav-draft input')).toBe('keep me')
+  expect(errors).toEqual([])
+  await ctx.close()
+}, 30_000)
+
+for (const device of ['Pixel 7', 'iPhone 15'] as const) {
+  test(`mobile (${device}): back walks through pages and closes the menu first`, async () => {
+    const ctx = await browser.newContext({ ...devices[device] })
+    const { page, errors } = await open(ctx, '/')
+    page.setDefaultTimeout(8000)
+    await page.waitForLoadState('networkidle')
+    /** Clicks a link to `path` and resolves once the router has finished rendering it. */
+    const go = (path: string) =>
+      page.evaluate(
+        (p) =>
+          new Promise<void>((resolve) => {
+            document.addEventListener('fyrqo:navigate-end', () => resolve(), { once: true })
+            const a = document.createElement('a')
+            a.href = p
+            document.body.append(a)
+            a.click()
+          }),
+        path,
+      )
+    await go('/docs')
+    await go('/docs/signals')
+    await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }))
+    await go('/showcase')
+    // Open the mobile menu, then press back: the menu closes, the page stays.
+    await page.click('[popovertarget="site-menu"]')
+    await page.waitForFunction(
+      () => (history.state as { fyrqoLayer?: number } | null)?.fyrqoLayer === 1,
+    )
+    await page.goBack()
+    await page.waitForFunction(
+      () => !document.querySelector('#site-menu')?.matches(':popover-open'),
+    )
+    expect(new URL(page.url()).pathname).toBe('/showcase')
+    // Back again: the previous page, at the scroll position it had.
+    await page.goBack()
+    await page.waitForFunction(
+      () => location.pathname === '/docs/signals' && document.title.startsWith('Signals'),
+    )
+    // …at the scroll position it had.
+    await page.waitForFunction(() => scrollY > 500)
+    await page.goBack()
+    await page.waitForFunction(
+      () => location.pathname === '/docs' && document.title.startsWith('Introduction'),
+    )
+    await page.goBack()
+    await page.waitForFunction(() => location.pathname === '/')
+    // Forward works too, and it's all one document: no reloads happened.
+    await page.goForward()
+    await page.waitForFunction(() => location.pathname === '/docs')
+    expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1)
+    expect(errors).toEqual([])
+    await ctx.close()
+  }, 30_000)
+}

@@ -1,0 +1,41 @@
+{
+  "name": "fyrqo-site",
+  "private": true,
+  "type": "module",
+  "description": "fyrqo.com: the website and docs, built with Fyrqo and Prismora.",
+  "scripts": {
+    "docs": "bun scripts/sync-docs.ts",
+    "content": "bun scripts/sync-docs.ts && bun scripts/build-content.ts",
+    "dev": "bun run content && bun scripts/dev.ts",
+    "build": "bun run content && fyrqo build",
+    "preview": "fyrqo preview",
+    "link-core": "bun scripts/link-core.ts",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "bun run content && tsc -p tsconfig.json",
+    "test": "bun test scripts",
+    "e2e": "bun test e2e"
+  },
+  "dependencies": {
+    "@fyrqo/adapter-static": "^0.1.0",
+    "@fyrqo/store": "^0.1.0",
+    "@prismora/css": "^0.3.1",
+    "@prismora/fonts": "^0.3.1",
+    "@prismora/icons": "^0.3.1",
+    "@prismora/theme": "^0.3.1",
+    "fyrqo": "^0.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/bun": "^1.4.5",
+    "magic-string": "^0.30.21",
+    "marked": "^15.0.0",
+    "oxc-parser": "^0.162.0",
+    "playwright-core": "^1.65.2",
+    "shiki": "^3.0.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "bun": ">=1.4.0"
+  }
+}

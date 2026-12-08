@@ -1,0 +1,20 @@
+/* Fyrqo site styles: Prismora (fonts, foundation, generated theme, components) + the site's own layer. */
+@import "@prismora/fonts/dm-sans.css";
+@import "@prismora/fonts/space-grotesk.css";
+@import "@prismora/fonts/fira-code.css";
+@import "@prismora/css/foundation.css";
+@import "./styles/theme.css";
+@import "@prismora/css/components/button.css";
+@import "@prismora/css/components/badge.css";
+@import "@prismora/css/components/kbd.css";
+@import "@prismora/css/components/card.css";
+@import "@prismora/css/components/accordion.css";
+@import "@prismora/css/components/site.css";
+@import "@prismora/css/components/extras.css";
+@import "./styles/site.css";
+@import "./styles/home.css";
+@import "./styles/features.css";
+@import "./styles/art.css";
+@import "./styles/docs.css";
+@import "./styles/showcase.css";
+@import "./styles/nav.css";
