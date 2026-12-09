@@ -85,13 +85,14 @@
     margin-inline-end: 0.25rem;
   }
 }
-/* The island field behind the hero (islands/HeroField.tsx): full width, fading out at the bottom. */
+/* Heat ribbons behind the hero (islands/HeroField.tsx): full width, fading out at the bottom. */
 .hero-field {
   position: absolute;
   z-index: -1;
   inset-block: calc(-1 * clamp(2.5rem, 6vw, 5rem)) 0;
-  inset-inline: calc(50% - 50vw);
+  inset-inline-start: 50%;
   inline-size: 100vw;
+  translate: -50% 0;
   block-size: calc(100% + clamp(2.5rem, 6vw, 5rem));
   color: var(--pm-color-fg);
   pointer-events: none;

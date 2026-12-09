@@ -2,37 +2,26 @@
 import { onMount } from 'fyrqo'
 
 /**
- * The home hero's background: Fyrqo's model drawn as a field. A quiet grid of dots is the static HTML;
- * a few cells ignite as islands (ember → rose), and each throws off sparks that rise and fade. The
- * pointer ignites the cells it passes. Paused off-screen and in hidden tabs; one still frame when
- * reduced motion is preferred.
+ * The home hero's background: heat ribbons. Thin lines of ember and rose light drift like heat
+ * haze over a forge, brightest behind the art and fading out behind the text; now and then a spark
+ * runs along one, as a request runs through an app. The pointer bends the ribbons near it.
+ * Paused off-screen and in hidden tabs; one still frame when reduced motion is preferred.
  */
 
-const GAP = 26
+const LINES = 26
+const STEP = 14
 const EMBER = [255, 106, 0] as const
 const ROSE = [255, 45, 117] as const
 
-interface Cell {
+interface Runner {
+  line: number
   x: number
-  y: number
-  heat: number
-  /** 0 → 1 → 0 over an island's life; 0 = plain dot. */
-  life: number
   speed: number
 }
-interface Spark {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  age: number
-  ttl: number
-  size: number
-}
 
-const mix = (t: number): string => {
+const tint = (t: number, a: number): string => {
   const c = EMBER.map((v, i) => Math.round(v + ((ROSE[i] ?? v) - v) * t))
-  return `${c[0]},${c[1]},${c[2]}`
+  return `rgba(${c[0]},${c[1]},${c[2]},${a})`
 }
 
 export function HeroField() {
@@ -42,25 +31,20 @@ export function HeroField() {
     const ctx = el?.getContext('2d')
     if (!el || !ctx) return undefined
     const still = matchMedia('(prefers-reduced-motion: reduce)')
-    let cells: Cell[] = []
-    const sparks: Spark[] = []
-    let cols = 0
+    const runners: Runner[] = []
     let w = 0
     let h = 0
-    let dot = '128,128,128'
-    // Light text on a dark page reads fainter at the same alpha.
-    let dotAlpha = 0.16
+    let time = Math.random() * 100
     let frame = 0
     let visible = true
     let last = performance.now()
-    let pointer: { x: number; y: number } | null = null
+    let light = false
+    let pointer = { x: 0, y: 0, pull: 0 }
+    let target = 0
 
-    const readColours = (): void => {
-      const c = getComputedStyle(el).color.match(/\d+(\.\d+)?/g)
-      if (c && c.length >= 3) {
-        dot = `${c[0]},${c[1]},${c[2]}`
-        dotAlpha = Number(c[0]) > 128 ? 0.26 : 0.16
-      }
+    const readMode = (): void => {
+      const c = getComputedStyle(el).color.match(/\d+/g)
+      light = !!c && Number(c[0]) < 128
     }
     const resize = (): void => {
       const dpr = Math.min(devicePixelRatio || 1, 2)
@@ -69,100 +53,95 @@ export function HeroField() {
       el.width = Math.round(w * dpr)
       el.height = Math.round(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      cols = Math.ceil(w / GAP) + 1
-      const rows = Math.ceil(h / GAP) + 1
-      const old = cells
-      cells = []
-      for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++)
-          cells.push({
-            x: c * GAP + (r % 2) * (GAP / 2),
-            y: r * GAP,
-            heat: 0,
-            life: old[r * cols + c]?.life ?? 0,
-            speed: 0,
-          })
-      readColours()
+      readMode()
     }
-    const ignite = (cell: Cell, speed = 0.35 + Math.random() * 0.4): void => {
-      if (cell.speed > 0) return
-      cell.speed = speed
-      cell.heat = Math.random()
+
+    /** The y of ribbon `i` at x: a sum of slow waves, bent away from the pointer. */
+    const yAt = (i: number, x: number): number => {
+      const k = i / (LINES - 1)
+      const u = x / Math.max(w, 1)
+      let y =
+        h * (0.18 + 0.64 * k) +
+        Math.sin(u * 5.2 + time * 0.35 + k * 2.4) * h * 0.07 +
+        Math.sin(u * 11.7 - time * 0.22 + k * 5.1) * h * 0.025 +
+        Math.sin(u * 2.1 + time * 0.12 + i) * h * 0.05
+      if (pointer.pull > 0.01) {
+        const dx = x - pointer.x
+        const dy = y - pointer.y
+        const d2 = dx * dx + dy * dy
+        y += (dy / Math.sqrt(d2 + 1)) * 46 * pointer.pull * Math.exp(-d2 / 9000)
+      }
+      return y
     }
-    const step = (dt: number): void => {
-      // A few new islands each second, more towards the right where the hero art sits.
-      if (Math.random() < dt * 2.2) {
-        const c = cells[Math.floor(Math.random() * cells.length)]
-        if (c && Math.random() < 0.35 + (0.65 * c.x) / Math.max(w, 1)) ignite(c)
-      }
-      if (pointer) {
-        const p = pointer
-        for (const c of cells) if (Math.hypot(c.x - p.x, c.y - p.y) < GAP * 1.6) ignite(c, 1.4)
-      }
-      for (const c of cells) {
-        if (c.speed === 0) continue
-        c.life += c.speed * dt * (c.life < 1 && c.speed > 0 ? 1 : -1)
-        if (c.life >= 1) {
-          c.life = 1
-          c.speed = -Math.abs(c.speed) * 0.6
-        }
-        if (c.life <= 0 && c.speed < 0) {
-          c.life = 0
-          c.speed = 0
-        }
-        if (c.life > 0.6 && Math.random() < dt * 3 * c.life && sparks.length < 160)
-          sparks.push({
-            x: c.x,
-            y: c.y,
-            vx: (Math.random() - 0.5) * 14,
-            vy: -18 - Math.random() * 30,
-            age: 0,
-            ttl: 1.2 + Math.random() * 1.6,
-            size: 0.8 + Math.random() * 1.4,
-          })
-      }
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i]
-        if (!s) continue
-        s.age += dt
-        s.vx += Math.sin((s.y + s.age * 40) / 23) * dt * 10
-        s.x += s.vx * dt
-        s.y += s.vy * dt
-        if (s.age > s.ttl) sparks.splice(i, 1)
-      }
+    /** How bright the ribbons are at x: dim behind the copy, full behind the art. */
+    const weight = (x: number): number => {
+      const u = x / Math.max(w, 1)
+      return 0.18 + 0.82 * Math.min(1, Math.max(0, (u - 0.2) / 0.45))
     }
+
     const draw = (): void => {
       ctx.clearRect(0, 0, w, h)
-      for (const c of cells) {
-        if (c.life <= 0) {
-          ctx.fillStyle = `rgba(${dot},${dotAlpha})`
-          ctx.fillRect(c.x - 0.75, c.y - 0.75, 1.5, 1.5)
-          continue
+      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter'
+      for (let i = 0; i < LINES; i++) {
+        const k = i / (LINES - 1)
+        const g = ctx.createLinearGradient(0, 0, w, 0)
+        const a = (light ? 0.24 : 0.42) * (0.55 + 0.45 * Math.sin(time * 0.4 + i * 0.9) ** 2)
+        g.addColorStop(0, tint(k, 0))
+        g.addColorStop(0.35, tint(k, a * weight(w * 0.35)))
+        g.addColorStop(0.75, tint(1 - k, a))
+        g.addColorStop(1, tint(1 - k, a * 0.4))
+        ctx.strokeStyle = g
+        ctx.lineWidth = 1.1
+        ctx.beginPath()
+        for (let x = 0; x <= w + STEP; x += STEP) {
+          const y = yAt(i, x)
+          if (x === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
         }
-        const rgb = mix(c.heat)
-        const r = 1 + c.life * 3
-        const glow = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r * 5)
-        glow.addColorStop(0, `rgba(${rgb},${0.35 * c.life})`)
-        glow.addColorStop(1, `rgba(${rgb},0)`)
-        ctx.fillStyle = glow
-        ctx.fillRect(c.x - r * 5, c.y - r * 5, r * 10, r * 10)
-        ctx.fillStyle = `rgba(${rgb},${0.5 + 0.5 * c.life})`
-        ctx.beginPath()
-        ctx.roundRect(c.x - r, c.y - r, r * 2, r * 2, r * 0.45)
-        ctx.fill()
+        ctx.stroke()
       }
-      for (const s of sparks) {
-        const k = 1 - s.age / s.ttl
-        ctx.fillStyle = `rgba(${mix(1 - k)},${k * 0.9})`
+      for (const r of runners) {
+        const y = yAt(r.line, r.x)
+        const k = r.line / (LINES - 1)
+        const a = weight(r.x)
+        const glow = ctx.createRadialGradient(r.x, y, 0, r.x, y, 26)
+        glow.addColorStop(0, tint(k, 0.9 * a))
+        glow.addColorStop(0.25, tint(k, 0.35 * a))
+        glow.addColorStop(1, tint(k, 0))
+        ctx.fillStyle = glow
+        ctx.fillRect(r.x - 26, y - 26, 52, 52)
+        // The trail: the ribbon lit for a stretch behind the spark.
+        ctx.strokeStyle = tint(k, 0.55 * a)
+        ctx.lineWidth = 1.6
         ctx.beginPath()
-        ctx.arc(s.x, s.y, s.size * k + 0.3, 0, Math.PI * 2)
-        ctx.fill()
+        for (let t = 0; t <= 10; t++) {
+          const x = r.x - t * 9
+          if (t === 0) ctx.moveTo(x, yAt(r.line, x))
+          else ctx.lineTo(x, yAt(r.line, x))
+        }
+        ctx.stroke()
+      }
+      ctx.globalCompositeOperation = 'source-over'
+    }
+    const step = (dt: number): void => {
+      time += dt
+      pointer.pull += (target - pointer.pull) * Math.min(1, dt * 4)
+      if (runners.length < 4 && Math.random() < dt * 0.9)
+        runners.push({
+          line: Math.floor(Math.random() * LINES),
+          x: -30,
+          speed: 160 + Math.random() * 220,
+        })
+      for (let i = runners.length - 1; i >= 0; i--) {
+        const r = runners[i]
+        if (!r) continue
+        r.x += r.speed * dt
+        if (r.x > w + 120) runners.splice(i, 1)
       }
     }
     const loop = (now: number): void => {
-      const dt = Math.min((now - last) / 1000, 0.05)
+      step(Math.min((now - last) / 1000, 0.05))
       last = now
-      step(dt)
       draw()
       frame = visible && !document.hidden ? requestAnimationFrame(loop) : 0
     }
@@ -171,29 +150,14 @@ export function HeroField() {
       last = performance.now()
       frame = requestAnimationFrame(loop)
     }
-    const stillFrame = (): void => {
-      // A calm picture: a handful of lit islands, no motion.
-      for (const c of cells) c.life = 0
-      for (let i = 0; i < cells.length / 40; i++) {
-        const c = cells[Math.floor(Math.random() * cells.length)]
-        if (c) {
-          c.life = 0.5 + Math.random() * 0.5
-          c.heat = Math.random()
-        }
-      }
-      draw()
-    }
 
     resize()
-    if (still.matches) stillFrame()
-    else {
-      for (let i = 0; i < 60; i++) step(0.05)
-      start()
-    }
+    if (still.matches) draw()
+    else start()
 
     const ro = new ResizeObserver(() => {
       resize()
-      if (still.matches) stillFrame()
+      if (still.matches) draw()
     })
     ro.observe(el)
     const io = new IntersectionObserver(([e]) => {
@@ -204,22 +168,24 @@ export function HeroField() {
     const host: HTMLElement = el.closest<HTMLElement>('.home-hero') ?? el
     const move = (e: PointerEvent): void => {
       const b = el.getBoundingClientRect()
-      pointer = { x: e.clientX - b.left, y: e.clientY - b.top }
+      pointer = { ...pointer, x: e.clientX - b.left, y: e.clientY - b.top }
+      target = 1
     }
     const leave = (): void => {
-      pointer = null
+      target = 0
     }
     const onVisibility = (): void => start()
     const onMotion = (): void => {
       if (still.matches) {
         cancelAnimationFrame(frame)
         frame = 0
-        stillFrame()
+        runners.length = 0
+        draw()
       } else start()
     }
-    // Light and dark mode change the dot colour (the canvas draws with its CSS colour).
+    // Light and dark mode: additive glow on dark pages, plain strokes on light ones.
     const mo = new MutationObserver(() => {
-      readColours()
+      readMode()
       if (still.matches) draw()
     })
     mo.observe(document.documentElement, {
@@ -227,7 +193,7 @@ export function HeroField() {
       attributeFilter: ['data-mode', 'class'],
     })
     const scheme = matchMedia('(prefers-color-scheme: dark)')
-    scheme.addEventListener('change', readColours)
+    scheme.addEventListener('change', readMode)
     host.addEventListener('pointermove', move)
     host.addEventListener('pointerleave', leave)
     document.addEventListener('visibilitychange', onVisibility)
@@ -237,7 +203,7 @@ export function HeroField() {
       ro.disconnect()
       io.disconnect()
       mo.disconnect()
-      scheme.removeEventListener('change', readColours)
+      scheme.removeEventListener('change', readMode)
       host.removeEventListener('pointermove', move)
       host.removeEventListener('pointerleave', leave)
       document.removeEventListener('visibilitychange', onVisibility)
