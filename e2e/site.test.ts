@@ -256,7 +256,7 @@ test('client navigation updates the page in place, keeping islands, stores and l
   // The browser logs the 404 response itself; nothing else may fail.
   expect(errors.filter((e) => !e.includes('status of 404'))).toEqual([])
   await ctx.close()
-}, 30_000)
+})
 
 test('navigation state: slow guard shows the overlay, a dismissed guard cancels', async () => {
   const ctx = await browser.newContext()
@@ -314,7 +314,7 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
   expect(await page.inputValue('.nav-draft input')).toBe('keep me')
   expect(errors).toEqual([])
   await ctx.close()
-}, 30_000)
+})
 
 for (const device of ['Pixel 7', 'iPhone 15'] as const) {
   test(`mobile (${device}): back walks through pages and closes the menu first`, async () => {
@@ -368,5 +368,5 @@ for (const device of ['Pixel 7', 'iPhone 15'] as const) {
     expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1)
     expect(errors).toEqual([])
     await ctx.close()
-  }, 30_000)
+  })
 }

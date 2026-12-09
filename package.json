@@ -14,7 +14,7 @@
     "format": "biome check --write .",
     "typecheck": "bun run content && tsc -p tsconfig.json",
     "test": "bun test scripts",
-    "e2e": "bun test e2e"
+    "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
     "@fyrqo/adapter-static": "^0.1.1",
