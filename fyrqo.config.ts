@@ -3,9 +3,10 @@ import { defineConfig } from 'fyrqo/config'
 
 /**
  * Applies the saved colour mode and surface before first paint (no flash).
- * Reads the envelope `{ v, d }` that the `prefs` store persists under `fyrqo:prefs`.
+ * Reads the envelope `{ v, d }` that the `prefs` store persists under `fyrqo:prefs`. Once the document is parsed it
+ * also marks the saved choices `aria-pressed` in the switchers, before their islands wake up.
  */
-const NO_FLASH = `<script>try{var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null'),d=p&&p.d,r=document.documentElement;if(d){if(d.mode&&d.mode!=='system')r.dataset.mode=d.mode;if(d.surface)r.dataset.surface=d.surface;if(d.codeLang==='js')r.dataset.codeLang='js'}}catch(e){}</script>`
+const NO_FLASH = `<script>try{var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null'),d=p&&p.d,r=document.documentElement;if(d){if(d.mode&&d.mode!=='system')r.dataset.mode=d.mode;if(d.surface)r.dataset.surface=d.surface;if(d.codeLang==='js')r.dataset.codeLang='js'}document.addEventListener('DOMContentLoaded',function(){var m=r.dataset.mode||'system',s=r.dataset.surface||'flat',l=r.dataset.codeLang||'ts';document.querySelectorAll('[data-mode-option],[data-surface-option],[data-set-lang]').forEach(function(b){var v=b.dataset.modeOption||b.dataset.surfaceOption||b.dataset.setLang;b.setAttribute('aria-pressed',String(v===(b.dataset.modeOption?m:b.dataset.surfaceOption?s:l)))})})}catch(e){}</script>`
 
 /** Marks client navigations for the page transition in src/styles/nav.css (theme flips keep a plain fade). */
 const PAGE_TURN = `<script>(function(r,t){document.addEventListener('fyrqo:navigate-start',function(){r.setAttribute('data-page-turn','');clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-turn')},900)})})(document.documentElement)</script>`
