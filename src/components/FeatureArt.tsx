@@ -14,7 +14,11 @@ export type FeatureArtKind =
   | 'everywhere'
   | 'budgets'
   | 'safe'
-  | 'tsx'
+  | 'runtime'
+  | 'api'
+  | 'realtime'
+  | 'data'
+  | 'apps'
   | 'streaming'
   | 'rendering'
   | 'middleware'
@@ -319,21 +323,101 @@ function Art(props: { kind: FeatureArtKind }) {
           <path class="fa-tick fa-tick-lg" d="M88 44 l8 8 l16 -18" />
         </>
       )
-    case 'tsx':
+    case 'runtime':
+      // One codebase, two builds: the switch flips between the TS and the Rust runtime.
       return (
         <>
-          <rect class="fa-frame" x="60" y="6" width="80" height="26" rx="13" />
-          <rect class="fa-solid fa-knob" x="62" y="8" width="38" height="22" rx="11" />
-          <text class="fa-label fa-tsx-a" x="81" y="23">
-            TSX
+          <rect class="fa-frame" x="56" y="6" width="88" height="26" rx="13" />
+          <rect class="fa-solid fa-knob" x="58" y="8" width="42" height="22" rx="11" />
+          <text class="fa-label fa-tsx-a" x="79" y="23">
+            TS
           </text>
-          <text class="fa-label fa-tsx-b" x="119" y="23">
-            JSX
+          <text class="fa-label fa-tsx-b" x="121" y="23">
+            RUST
           </text>
           <rect class="fa-line" x="40" y="44" width="40" height="6" rx="3" />
           <rect class="fa-soft fa-type-ann" x="82" y="44" width="34" height="6" rx="3" />
           <rect class="fa-line" x="40" y="58" width="110" height="6" rx="3" />
           <rect class="fa-line" x="40" y="72" width="76" height="6" rx="3" />
+        </>
+      )
+    case 'api':
+      // Endpoints appear in the generated document, one by one.
+      return (
+        <>
+          <rect class="fa-frame" x="34" y="6" width="132" height="76" rx="8" />
+          {(
+            [
+              ['GET', 18, 64, '0s'],
+              ['POST', 40, 52, '.4s'],
+              ['GET', 62, 72, '.8s'],
+            ] as const
+          ).map(([method, y, w, d]) => (
+            <g class="fa-pop" style={`--d:${d}`}>
+              <rect class="fa-solid" x="44" y={y - 9} width="36" height="16" rx="5" />
+              <text class="fa-label fa-on-solid" x="62" y={y + 3}>
+                {method}
+              </text>
+              <rect class="fa-line" x="88" y={y - 3} width={w} height="5" rx="2.5" />
+            </g>
+          ))}
+        </>
+      )
+    case 'realtime':
+      // Messages travel both ways between the server and two clients.
+      return (
+        <>
+          <path class="fa-wire" d="M56 26 H100 M56 62 H100" />
+          <path class="fa-pulse" d="M100 26 H56" pathLength="100" />
+          <path class="fa-pulse" d="M56 62 H100" pathLength="100" style="--d:.7s" />
+          <path class="fa-wire" d="M100 26 H144 M100 62 H144" />
+          <path class="fa-pulse" d="M100 26 H144" pathLength="100" style="--d:.35s" />
+          <path class="fa-pulse" d="M144 62 H100" pathLength="100" style="--d:1.05s" />
+          <rect class="fa-frame" x="14" y="12" width="42" height="28" rx="6" />
+          <rect class="fa-frame" x="14" y="48" width="42" height="28" rx="6" />
+          <rect class="fa-frame" x="144" y="12" width="42" height="28" rx="6" />
+          <rect class="fa-frame" x="144" y="48" width="42" height="28" rx="6" />
+          <circle class="fa-solid fa-beat" cx="100" cy="44" r="13" />
+        </>
+      )
+    case 'data':
+      // A database and a key-value store, filled in as rows arrive.
+      return (
+        <>
+          <path class="fa-frame" d="M30 20 C30 10 90 10 90 20 V68 C90 78 30 78 30 68 Z" />
+          <path class="fa-wire" d="M30 20 C30 30 90 30 90 20 M30 44 C30 54 90 54 90 44" />
+          {[0, 1, 2].map((i) => (
+            <>
+              <rect class="fa-card" x="110" y={14 + i * 22} width="70" height="16" rx="4" />
+              <rect class="fa-soft" x="116" y={19 + i * 22} width="18" height="6" rx="3" />
+              <rect
+                class="fa-line fa-grow"
+                x="140"
+                y={19 + i * 22}
+                width="34"
+                height="6"
+                rx="3"
+                style={`--d:${(i * 0.4).toFixed(1)}s`}
+              />
+            </>
+          ))}
+        </>
+      )
+    case 'apps':
+      // The same app in a desktop window and on a phone.
+      return (
+        <>
+          <rect class="fa-frame" x="18" y="10" width="110" height="68" rx="8" />
+          <rect class="fa-line" x="18" y="10" width="110" height="12" rx="6" />
+          <rect class="fa-soft" x="28" y="30" width="40" height="38" rx="5" />
+          <rect class="fa-line" x="76" y="32" width="42" height="6" rx="3" />
+          <rect class="fa-line" x="76" y="44" width="34" height="6" rx="3" />
+          <rect class="fa-frame" x="142" y="8" width="42" height="74" rx="9" />
+          <rect class="fa-soft" x="150" y="20" width="26" height="22" rx="4" />
+          <rect class="fa-line" x="150" y="48" width="26" height="5" rx="2.5" />
+          <rect class="fa-line" x="150" y="58" width="20" height="5" rx="2.5" />
+          <circle class="fa-solid fa-beat" cx="48" cy="49" r="8" />
+          <circle class="fa-solid fa-beat" cx="163" cy="31" r="6" style="--d:.9s" />
         </>
       )
   }

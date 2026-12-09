@@ -546,6 +546,48 @@
   }
 }
 
+/* ---------- Runtimes ---------- */
+.runtime-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.runtime-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--pm-sf-border, var(--pm-color-border));
+  border-radius: var(--pm-radius-xl);
+  background: var(--pm-sf-image, none), var(--pm-sf-bg, var(--pm-color-bg-surface));
+  box-shadow: var(--pm-sf-region-shadow, none);
+  color: var(--pm-color-fg-muted);
+  text-decoration: none;
+  transition:
+    translate var(--pm-duration-normal),
+    border-color var(--pm-duration-normal);
+  @media (hover: hover) {
+    &:hover {
+      translate: 0 -3px;
+      border-color: var(--pm-color-accent-border-strong);
+    }
+  }
+  & strong {
+    color: var(--pm-color-fg);
+    font-family: var(--pm-font-display);
+    font-size: var(--pm-font-size-lg);
+  }
+  & code {
+    justify-self: start;
+    color: var(--pm-color-accent-text);
+    font-size: var(--pm-font-size-sm);
+  }
+}
+.runtime-note {
+  color: var(--pm-color-fg);
+  font-size: var(--pm-font-size-sm);
+}
+
 /* ---------- Deploy ---------- */
 .deploy-grid {
   display: grid;

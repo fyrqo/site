@@ -1,11 +1,16 @@
 import { arrowRight, arrowUpRight, cloud, globe, layers, rocket } from '@prismora/icons'
 import {
+  android,
+  appleLogo,
   bun,
   cloudflare,
   deno,
+  docker,
   github,
+  linux,
   netlify,
   nodejs,
+  rust,
   typescript,
   vercel,
 } from '@prismora/icons/brands'
@@ -23,10 +28,13 @@ import { GITHUB } from '../lib/site.ts'
 export const head = {
   title: 'Fyrqo: ship HTML, not JavaScript',
   description:
-    'A TypeScript web framework with compiled signals, inferred islands and global stores. 0 KB of JavaScript by default. Builds with Bun, runs everywhere.',
+    'A TypeScript web framework with compiled signals, inferred islands and global stores, 0 KB of JavaScript by default. Deploy to any JS host, or compile the same app to native Rust.',
   meta: [
     { property: 'og:title', content: 'Fyrqo: ship HTML, not JavaScript' },
-    { property: 'og:description', content: 'Compiled signals, inferred islands, 0 KB by default.' },
+    {
+      property: 'og:description',
+      content: 'Compiled signals, inferred islands, 0 KB by default. TypeScript or native Rust.',
+    },
     { property: 'og:image', content: 'https://fyrqo.com/brand/fyrqo-1024.png' },
   ],
 }
@@ -40,6 +48,11 @@ const RUNTIMES = [
   { name: 'Netlify', icon: netlify },
   { name: 'AWS Lambda', icon: cloud },
   { name: 'Static hosts', icon: globe },
+  { name: 'Rust', icon: rust },
+  { name: 'Docker', icon: docker },
+  { name: 'macOS & iOS', icon: appleLogo },
+  { name: 'Android', icon: android },
+  { name: 'Linux', icon: linux },
   { name: 'TypeScript', icon: typescript },
 ]
 
@@ -139,10 +152,34 @@ const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string
     body: 'Escaped output, same-origin form actions, security headers, hidden error details in production and per-request state on the server.',
   },
   {
-    art: 'tsx',
+    art: 'runtime',
     tone: 'warning',
-    title: 'TypeScript or JavaScript',
-    body: 'Write .tsx or .jsx: both compile the same way. Every example in the docs switches between the two.',
+    title: 'TypeScript or native Rust',
+    body: 'Write TypeScript, then build for a JS host or compile the same server code to a Rust binary or Wasm worker. No JS engine inside, the same HTML byte for byte.',
+  },
+  {
+    art: 'api',
+    tone: 'info',
+    title: 'APIs with OpenAPI 3.2',
+    body: 'Describe an endpoint once with s.* schemas: validated input, RFC 9457 errors, an OpenAPI document, a reference page and a typed client. Or run API-only.',
+  },
+  {
+    art: 'realtime',
+    tone: 'secondary',
+    title: 'Typed realtime',
+    body: 'Channels with typed events, RPC, rooms and presence over WebSocket or SSE, plus WebRTC signalling. One contract for the server and the browser.',
+  },
+  {
+    art: 'data',
+    tone: 'success',
+    title: 'Storage built in',
+    body: 'ctx.kv and ctx.db in every loader and endpoint: SQLite locally, Cloudflare KV and D1 in production. The same code on both runtimes.',
+  },
+  {
+    art: 'apps',
+    tone: 'accent',
+    title: 'Desktop and mobile apps',
+    body: 'Ship to Windows, macOS, Linux, Android and iOS with Tauri 2. The Rust backend runs inside the app, so it works offline.',
   },
 ]
 
@@ -181,6 +218,23 @@ const TABS = [
   { id: 'config', label: 'Deploy' },
 ]
 
+const MATRIX = [
+  {
+    icon: typescript,
+    name: 'TypeScript runtime',
+    cmd: 'fyrqo build',
+    hosts: 'Bun, Node, Deno, Cloudflare, Vercel, Netlify, AWS Lambda, static',
+    note: 'Use any npm package on the server.',
+  },
+  {
+    icon: rust,
+    name: 'Rust runtime',
+    cmd: 'fyrqo build --runtime rust',
+    hosts: 'A native binary (Docker, VPS, Fly), a Cloudflare Wasm worker, a Tauri app',
+    note: 'No JS engine on the server. Call Rust crates from TS with rust: imports.',
+  },
+]
+
 const DEPLOY = [
   { name: 'Bun', icon: bun, cmd: 'bun dist/index.js', pkg: 'adapter-bun' },
   { name: 'Node.js', icon: nodejs, cmd: 'node dist/node/index.js', pkg: 'adapter-node' },
@@ -195,6 +249,7 @@ const DEPLOY = [
   { name: 'Netlify', icon: netlify, cmd: 'netlify deploy', pkg: 'adapter-netlify' },
   { name: 'AWS Lambda', icon: cloud, cmd: 'zip -r fn.zip dist/lambda', pkg: 'adapter-aws-lambda' },
   { name: 'Static', icon: globe, cmd: 'any CDN: dist/static', pkg: 'adapter-static' },
+  { name: 'Rust binary', icon: rust, cmd: './dist/server/app', pkg: 'adapter-rust' },
 ]
 
 const FAQ = [
@@ -204,7 +259,19 @@ const FAQ = [
   },
   {
     q: 'Do I need Bun?',
-    a: 'Bun runs the tooling (dev server and build) because it is fast. What you deploy is a web-standard handler that runs on Node, Deno, Cloudflare, Vercel, Netlify, AWS Lambda, or as plain static files.',
+    a: 'Bun 1.4 or newer runs the tooling (dev server and build) because it is fast. What you deploy is a web-standard handler that runs on Node, Deno, Cloudflare, Vercel, Netlify, AWS Lambda, as plain static files, or as a native Rust binary.',
+  },
+  {
+    q: 'Why a Rust runtime, and do I have to write Rust?',
+    a: 'No Rust needed: you write TypeScript. The Rust build compiles your pages, loaders and endpoints into a native binary for lower latency and memory, with no JS engine inside. dev always runs your TS on Bun and checks, as you type, that the server code can be compiled. Rust code of your own is optional, through rust: imports.',
+  },
+  {
+    q: 'Can I use npm packages?',
+    a: 'In islands and browser code, any package. On the server, with the TypeScript runtime, too. For the Rust runtime, server code sticks to what can be compiled (Fyrqo’s built-ins cover data, fetch, formatting and validation), or pairs an npm package with a Rust crate per function.',
+  },
+  {
+    q: 'Can Fyrqo serve only an API?',
+    a: 'Yes. mode: api (or --mode api when the server starts) serves only endpoints, hooks, channels and the OpenAPI document, with CORS, from the same build. Use it for a separate frontend or a mobile app.',
   },
   {
     q: 'How do islands share state?',
@@ -220,7 +287,7 @@ const FAQ = [
   },
   {
     q: 'What about mobile, desktop and browser extensions?',
-    a: 'Client navigation already behaves like a native app: a real back button and overlays that close on back. Desktop and mobile apps ship with Tauri 2, with the whole backend running offline inside the app; PWA and MV3 browser extension targets are on the roadmap.',
+    a: 'Client navigation already behaves like a native app: a real back button and overlays that close on back. Desktop and mobile apps ship with Tauri 2, with the whole backend running offline inside the app. PWA and browser extension targets are on the roadmap.',
   },
 ]
 
@@ -229,11 +296,11 @@ export default function Home() {
     <>
       <section class="home-hero">
         <div class="home-hero-copy">
-          <a class="announce" href="/docs/navigation">
+          <a class="announce" href="/docs/runtimes">
             <span class="pm-badge" data-variant="solid">
               New
             </span>
-            Client navigation with loading &amp; navigation state <Icon data={arrowRight} />
+            Compile the same app to native Rust <Icon data={arrowRight} />
           </a>
           <h1>
             Ship HTML,
@@ -242,7 +309,8 @@ export default function Home() {
           </h1>
           <p class="pm-lead">
             Fyrqo is a TypeScript framework where pages are server-rendered HTML and only the
-            interactive parts load code. The compiler finds them for you.
+            interactive parts load code. The compiler finds them for you, and can build the server
+            side as native Rust.
           </p>
           <div class="hero-actions">
             <a class="pm-button" data-variant="solid" data-size="lg" href="/docs/quick-start">
@@ -336,6 +404,32 @@ export default function Home() {
                 <h3>{f.title}</h3>
                 <p>{f.body}</p>
               </article>
+            )}
+          </For>
+        </div>
+      </section>
+
+      <section class="pm-site-section" id="runtimes">
+        <div class="pm-site-intro">
+          <p class="eyebrow">Two runtimes</p>
+          <h2>Write TypeScript. Ship it as TypeScript or Rust.</h2>
+          <p class="pm-lead">
+            The same app builds for either runtime, as a full app or API only. Both serve the same
+            HTML byte for byte, checked in CI.
+          </p>
+        </div>
+        <div class="runtime-grid">
+          <For each={MATRIX}>
+            {(r) => (
+              <a class="runtime-card" href="/docs/runtimes" data-reveal>
+                <span class="deploy-icon">
+                  <Icon data={r.icon} />
+                </span>
+                <strong>{r.name}</strong>
+                <code>{r.cmd}</code>
+                <span>{r.hosts}</span>
+                <span class="runtime-note">{r.note}</span>
+              </a>
             )}
           </For>
         </div>
@@ -452,8 +546,11 @@ export default function Home() {
       <section class="pm-site-section">
         <div class="pm-site-intro">
           <p class="eyebrow">Deploy anywhere</p>
-          <h2>One handler, eight targets</h2>
-          <p class="pm-lead">Switch hosts by changing one line in fyrqo.config.ts.</p>
+          <h2>One app, every host</h2>
+          <p class="pm-lead">
+            Switch hosts by changing one line in fyrqo.config.ts. Desktop and mobile apps build with
+            Tauri.
+          </p>
         </div>
         <div class="deploy-grid">
           <For each={DEPLOY}>
@@ -492,7 +589,9 @@ export default function Home() {
         <div class="pm-cta cta">
           <Icon data={rocket} size="2rem" />
           <h2>Build something that loads instantly</h2>
-          <p class="pm-lead">One command to start. Deploy wherever you like.</p>
+          <p class="pm-lead">
+            One command to start. Deploy wherever you like, as TypeScript or Rust.
+          </p>
           <CopyCommand command="bun create fyrqo my-app" />
           <div class="hero-actions">
             <a class="pm-button" data-variant="solid" data-size="lg" href="/docs/quick-start">

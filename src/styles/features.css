@@ -1,6 +1,7 @@
 /* ---------- Home: feature card illustrations (components/FeatureArt.tsx) ---------- */
 .feature-art {
   display: block;
+  box-sizing: border-box; /* padding and border inside the card's width, not added to it */
   inline-size: 100%;
   block-size: auto;
   margin-block-end: 1rem;
@@ -126,6 +127,7 @@
   }
   .fa-pop {
     animation: fa-pop 4s var(--pm-ease-standard) infinite;
+    animation-delay: var(--d, 0s);
   }
   .fa-wake {
     animation: fa-wake 2.4s ease-in-out infinite;
