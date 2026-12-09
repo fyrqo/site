@@ -23,12 +23,19 @@ export default defineConfig({
     head: [
       NO_FLASH,
       PAGE_TURN,
-      '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
-      '<link rel="apple-touch-icon" href="/brand/fyrqo-180.png">',
-      '<meta name="theme-color" content="#FF6A00">',
       '<meta property="og:site_name" content="Fyrqo">',
       '<meta name="twitter:card" content="summary_large_image">',
     ].join(''),
   },
+  // Favicon, Apple touch, manifest and maskable icons, all from the brand mark.
+  icon: { src: 'public/favicon.svg', background: '#FF6A00' },
+  // Installable; pages come from the network, the last copy offline.
+  pwa: {
+    name: 'Fyrqo',
+    description: 'A TypeScript web framework: server-rendered HTML, compiled signals, lazy islands.',
+    themeColor: '#FF6A00',
+  },
+  // The inline scripts above are allowed by their hashes, which the build adds to script-src.
+  security: { csp: true, hsts: true, frameOptions: true, crossOriginOpenerPolicy: true },
   budgets: { clientJs: 20, css: 40 },
 })
