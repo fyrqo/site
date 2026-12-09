@@ -1,10 +1,6 @@
 /* ---------- Base ---------- */
 :root {
   --brand-gradient: linear-gradient(135deg, #ff8a00, #ff6a00 45%, #ff2d75);
-  /* One width for header, sections, docs and footer, so every edge lines up. */
-  --pm-container: 80rem;
-  --page-width: var(--pm-container);
-  --pm-section-space: clamp(2.75rem, 6vw, 4.5rem);
 }
 .pm-site-nav a[aria-current="page"] {
   color: var(--pm-color-accent-text);
@@ -392,9 +388,9 @@ fieldset.seg {
   justify-items: center;
   gap: 1rem;
   text-align: center;
-  inline-size: min(100% - 2rem, 50rem);
+  inline-size: min(100% - 2 * var(--pm-gutter), 50rem);
   margin-inline: auto;
-  padding-block: clamp(3rem, 7vw, 5rem) 1rem;
+  padding-block: var(--pm-hero-space) 1rem;
   & h1 {
     margin: 0;
     font-family: var(--pm-font-display);
