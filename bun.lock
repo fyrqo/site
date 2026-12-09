@@ -5,13 +5,13 @@
     "": {
       "name": "fyrqo-site",
       "dependencies": {
-        "@fyrqo/adapter-static": "^0.1.6",
-        "@fyrqo/store": "^0.1.6",
+        "@fyrqo/adapter-static": "^0.3.0",
+        "@fyrqo/store": "^0.3.0",
         "@prismora/css": "^0.3.1",
         "@prismora/fonts": "^0.3.1",
         "@prismora/icons": "^0.3.1",
         "@prismora/theme": "^0.3.1",
-        "fyrqo": "^0.1.6",
+        "fyrqo": "^0.3.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.6.10",
@@ -72,41 +72,41 @@
 
     "@fontsource-variable/space-grotesk": ["@fontsource-variable/space-grotesk@5.3.1", "", {}, "sha512-GhwnT6YFaclGwj/9pICM7l1TIXxlV1SH4m2hc0dFkkrmonervA/Hl88sMblYVYMFxfDVLaUQ7Hr4xw8lqM4+Dg=="],
 
-    "@fyrqo/adapter-bun": ["@fyrqo/adapter-bun@0.1.6", "", { "dependencies": { "@fyrqo/serve": "0.1.6" } }, "sha512-NwRP4+dvJYIiDm2v6W4xh3RR75uB8tvmXFu+dMga/YORAMdIWTucKQUVH5HkU3b7qR5TzkA4qQGnMym+3kmFdA=="],
+    "@fyrqo/adapter-bun": ["@fyrqo/adapter-bun@0.3.0", "", { "dependencies": { "@fyrqo/serve": "0.3.0" } }, "sha512-PziUQqhOH006evLRYOM1S1rIpLh8XP/bzxcRh1X/rh8St1G5xPYpc7x5ifhfupHFshL0aUf8I0eXPncv6IMBKg=="],
 
-    "@fyrqo/adapter-rust": ["@fyrqo/adapter-rust@0.1.6", "", { "dependencies": { "@fyrqo/config": "0.1.6" } }, "sha512-57ggnq7QPTHgHRunhhmTG2eIwlM4aRuu2dCmV8oVJHa4x7QI3lCG/Y1LMMagcKfBHzzteWPKJmMTGriISfSJEw=="],
+    "@fyrqo/adapter-rust": ["@fyrqo/adapter-rust@0.3.0", "", { "dependencies": { "@fyrqo/config": "0.3.0" } }, "sha512-/++zq1FZoMz8m5O9BfpWFxkWLvNC7v6JMlywXHgzAn79GF7AD+8mHi0P6y0RzHncZz+gCCNTFUAN2xekT+0Gyg=="],
 
-    "@fyrqo/adapter-static": ["@fyrqo/adapter-static@0.1.6", "", { "dependencies": { "@fyrqo/adapter-utils": "0.1.6", "@fyrqo/router": "0.1.6" } }, "sha512-U//rznBNzFZ2FLnPiBX37O690onaVs1O2MRiujOZOJI645I+r0T8j4XULt+pcbajyqMmkx11UO4SuZB41u0v+g=="],
+    "@fyrqo/adapter-static": ["@fyrqo/adapter-static@0.3.0", "", { "dependencies": { "@fyrqo/adapter-utils": "0.3.0", "@fyrqo/router": "0.3.0" } }, "sha512-HWZtNimXRorndDq2zVju8DuoZTRq/Bx91pKASiOIcmHADciD+ehD6/c++jhnwBX/j+WPhoOuDlfgSkwL4ELgIQ=="],
 
-    "@fyrqo/adapter-utils": ["@fyrqo/adapter-utils@0.1.6", "", {}, "sha512-MeztNs4RoVl0fuheOTyZqcoJ1A6otNCANJ2/q+GhGudi1mTwLoAM26oLu4tYm3/sv3wwCeo1e7gQhj7wUtTs5A=="],
+    "@fyrqo/adapter-utils": ["@fyrqo/adapter-utils@0.3.0", "", { "dependencies": { "@fyrqo/config": "0.3.0" } }, "sha512-u0705Ke/BxWPHrzOceyJKOe35G3HUAmt0RTLyW+f0Wgik8a6nB8rDvwS5b7e40OtiDzJ+YQhDbgEFIO9L0N/sw=="],
 
-    "@fyrqo/api-docs": ["@fyrqo/api-docs@0.1.6", "", {}, "sha512-AcKOIdK/17H8tQ7egQN3dWUMcKgDLm2rBcHTW13MpeCfPo2jlPt5owmrdFBMJKT5DZQuuURgC1KSkBGYNf/47w=="],
+    "@fyrqo/api-docs": ["@fyrqo/api-docs@0.3.0", "", {}, "sha512-pE0QF47MW12Q70uAX2X+Uc39QEXGNwMs8iTaF6CIKefbl53Bfhb01csScW54ARF49szepqVsVQH0TxZCNaIqTw=="],
 
-    "@fyrqo/compiler": ["@fyrqo/compiler@0.1.6", "", { "dependencies": { "@fyrqo/router": "0.1.6", "magic-string": "^0.30.21", "oxc-parser": "^0.162.0" } }, "sha512-70MJCX1lFfUmmcGqNdFgNE23IM17kXJKkjwxuya42XVu/SxEjvbF8wcTBjFg4xPNBZLfKPhlZ1ljz2MdfgcXWQ=="],
+    "@fyrqo/compiler": ["@fyrqo/compiler@0.3.0", "", { "dependencies": { "@fyrqo/router": "0.3.0", "magic-string": "^0.30.21", "oxc-parser": "^0.162.0" } }, "sha512-5zqckZL2g+2g7i91Mrlrhcrwh+wkemmAugvGxHedR0xoc9Ac0PhZMZ8APnc/k8YwxC1NUvKJgReeqVATn46F6g=="],
 
-    "@fyrqo/config": ["@fyrqo/config@0.1.6", "", {}, "sha512-jcMpFOpwMHTGQwDnSGHO8Ab6KuVC2v0njNNM5dJh5V9/wC0vS57RVhseJPwKXE3BvLCHeGKCPeypeofyeLvcQw=="],
+    "@fyrqo/config": ["@fyrqo/config@0.3.0", "", {}, "sha512-jbRh0NYiuRW1SWonX6caUB+at1mM8vU3a2k0SubMKQ1+nvu8pXgfXZ+C3bNGQrjT4VCKKjmiEFWBSh4MAlbvuA=="],
 
-    "@fyrqo/core": ["@fyrqo/core@0.1.6", "", {}, "sha512-WXo0dSTxg8uU89Ox8d2u+VCIpUTxYoyFhcLAk3rZA92cx6EiZUZtPPTe6DasRtIZhgKPmxJ2TAxoPN14YFaScg=="],
+    "@fyrqo/core": ["@fyrqo/core@0.3.0", "", {}, "sha512-VbnyyWarjWCx+tl3IdEDI80TL1O4mw6IMZTtb+eedC9l6I2a8KURb7ZT2iU/guDyZu37UUWalADye/vEwu/ScA=="],
 
-    "@fyrqo/data": ["@fyrqo/data@0.1.6", "", { "dependencies": { "@fyrqo/spec": "0.1.6" } }, "sha512-pQLrWMJ01eWmPqkjovK9S1yBp+LnN3mS9Y5vs4Ci24iuI5H1SDkWD1OCz6u74FL6NgLAoturdj0nNWYAJRadeQ=="],
+    "@fyrqo/data": ["@fyrqo/data@0.3.0", "", { "dependencies": { "@fyrqo/spec": "0.3.0" } }, "sha512-l7yQeAOxL7F6tEynVAtkpzJxXNoWuPU2wSocjXdP5vEbB/1JFtpspLDVAOBSzOzAToQ4E/ajPMPOLV/yYdxNwA=="],
 
-    "@fyrqo/dom": ["@fyrqo/dom@0.1.6", "", { "dependencies": { "@fyrqo/config": "0.1.6", "@fyrqo/core": "0.1.6" } }, "sha512-SNhMs1lNuykqs0P5bDNKLnwB0yR5NewxTfItp/U40Vi2kvAly4gCcKlownqgCd3I1v2tjsZx+Kgc55xzv6adOw=="],
+    "@fyrqo/dom": ["@fyrqo/dom@0.3.0", "", { "dependencies": { "@fyrqo/config": "0.3.0", "@fyrqo/core": "0.3.0" } }, "sha512-DB0w4TYO5l8dwoz7SLcJI2Epx9KOEHsH/9TH7MdsoAxpMPPxQ8zoFJ2reMMERI2IBfkhzdF2vIJm6dLROpvbdQ=="],
 
-    "@fyrqo/fmt": ["@fyrqo/fmt@0.1.6", "", {}, "sha512-M4iQLtCis1J7SEQHTPBcsKbVVHuelQhlQTCu3RvCvkEut267nq+/3DGUM8q2ou9Ch5Ht58zFr/uWpYHM6K99lg=="],
+    "@fyrqo/fmt": ["@fyrqo/fmt@0.3.0", "", {}, "sha512-j21TcEhiKZO6qfluefxD3yt8M9+dPp5Y/BfyKXxfVSd+okiZeu6Yg3uqKbDP8nCln8iccCnSrapTujR7raEMtA=="],
 
-    "@fyrqo/openapi": ["@fyrqo/openapi@0.1.6", "", { "dependencies": { "@fyrqo/router": "0.1.6" } }, "sha512-OJsIKVu+xZVbdknp/55HW8E2TxF+QeMZXlFsFdl6iw16xuICSHgV9EFmNN39nwzdr3eV1YO8MFcVW2kp/rlHxw=="],
+    "@fyrqo/openapi": ["@fyrqo/openapi@0.3.0", "", { "dependencies": { "@fyrqo/router": "0.3.0" } }, "sha512-0WoTR9F4wlsqS8kfjWq/QuJI4JNBWl8pgRdTgr2eAumQ0vbKisglvWMC2egSx3YCm6O/YMP4Ko4NFzHpIkTgIA=="],
 
-    "@fyrqo/realtime": ["@fyrqo/realtime@0.1.6", "", { "dependencies": { "@fyrqo/openapi": "0.1.6", "@fyrqo/spec": "0.1.6" } }, "sha512-gcF8d3aX39pFSmlXU1w3/7nnDfkIiBF5YplBjjPV/GDNdw3abQkDj1li12CSSAjM2NHA6QuD5XhbYKP97Hiunw=="],
+    "@fyrqo/realtime": ["@fyrqo/realtime@0.3.0", "", { "dependencies": { "@fyrqo/openapi": "0.3.0", "@fyrqo/spec": "0.3.0" } }, "sha512-C/PxhTkA+RZekePPIrDKJOsQmzHada/zKD9d61AywaSqtEpRlUU2s3BOIMoEc3kpBZVxvI9IIci9M6sF4HdD9g=="],
 
-    "@fyrqo/router": ["@fyrqo/router@0.1.6", "", { "dependencies": { "@fyrqo/core": "0.1.6", "@fyrqo/data": "0.1.6" } }, "sha512-Xj7yk/5IpmxsOyurUTSvQiS6E2M3SnHIDqpmLjpviBYn33PKa086nEiHGGfz2oc4aKu6f64twoP7A7Gv46NH3g=="],
+    "@fyrqo/router": ["@fyrqo/router@0.3.0", "", { "dependencies": { "@fyrqo/core": "0.3.0", "@fyrqo/data": "0.3.0" } }, "sha512-AIe36cykQSeKosAwtlLftcqAcYaZEl/DM1Mbu2PWNSuMK5X9nLW3FVL3ajyLCQQFzUr4x+RkjzkZ8UWKbUXh0Q=="],
 
-    "@fyrqo/serve": ["@fyrqo/serve@0.1.6", "", { "dependencies": { "@fyrqo/config": "0.1.6", "@fyrqo/spec": "0.1.6" } }, "sha512-UAcLPJsDMwyKLgAZu24IYJ8mj94p197Kaw0rG85H2WZsCYKR1CQVsa7D5tt6D6qKImIPHXwef79FHNMlFTeuNQ=="],
+    "@fyrqo/serve": ["@fyrqo/serve@0.3.0", "", { "dependencies": { "@fyrqo/config": "0.3.0", "@fyrqo/spec": "0.3.0" } }, "sha512-sZQVVQOzJ2e1oqYK7noQagfV86kjugxybe0Q0EprGY5g/s43VJoyRX+FXIr0ckSt9nCDDV2Z8N/VH3Q5mufiHA=="],
 
-    "@fyrqo/server": ["@fyrqo/server@0.1.6", "", { "dependencies": { "@fyrqo/config": "0.1.6", "@fyrqo/core": "0.1.6", "@fyrqo/data": "0.1.6", "@fyrqo/realtime": "0.1.6", "@fyrqo/router": "0.1.6", "@fyrqo/spec": "0.1.6" } }, "sha512-oakZnt85CFUNPor5rX6OKYO6wQg5prlbF6Djt0uVtfCF2NLbjyupDFPShUnIhyHlJtZHI/0BDLwa0Qvv/Am9CQ=="],
+    "@fyrqo/server": ["@fyrqo/server@0.3.0", "", { "dependencies": { "@fyrqo/config": "0.3.0", "@fyrqo/core": "0.3.0", "@fyrqo/data": "0.3.0", "@fyrqo/realtime": "0.3.0", "@fyrqo/router": "0.3.0", "@fyrqo/spec": "0.3.0" } }, "sha512-i/ThvKND8aX9RCoRnKTjMwZKacUa/K7HJwu+c/KbHbeM+uKqZV5XocHo6sdAoZuqFqsQZhxK3vlxUHi2xDaTSA=="],
 
-    "@fyrqo/spec": ["@fyrqo/spec@0.1.6", "", {}, "sha512-emSE5dL+2CS+zEW/YU3LsnZb80hRGMpmcH4piXfIFZe5DAsi5MH5nEBqv6YmEokl+A6eow0qoc7Q/zY8viXJPQ=="],
+    "@fyrqo/spec": ["@fyrqo/spec@0.3.0", "", {}, "sha512-1wjVUNX08YZQsOAtPPYtpcYxuZZq41RR8ySNjytoL62BobJsbv7SseETd+1v5ObXUr7wUurnIPss4Tg17HBX0w=="],
 
-    "@fyrqo/store": ["@fyrqo/store@0.1.6", "", { "dependencies": { "@fyrqo/core": "0.1.6" } }, "sha512-Id+0U07hPQB47qdLg0aoMCHEIn0hoRWBIkDAAEcPEcI3wqcea23vJdzFB1x+b+bqlK6ygg71SkkVNIHLwksr9w=="],
+    "@fyrqo/store": ["@fyrqo/store@0.3.0", "", { "dependencies": { "@fyrqo/core": "0.3.0" } }, "sha512-gYI/v0DCt/ZUmUDxqYg6MHC9tYsmqBywKw65l4WfODqpZBQALVwYO2xvaxIXgWC3YlJ23TcP9RK6KeX6EmxBBg=="],
 
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
@@ -163,6 +163,8 @@
     "@prismora/theme": ["@prismora/theme@0.3.1", "", { "dependencies": { "@prismora/color": "^0.3.1", "@prismora/motion": "^0.3.1", "@prismora/tokens": "^0.3.1" } }, "sha512-cBmQ/Gn2vPopPc4Cap/Q9UY0edjeH8jA5K9o/V5YM5A4WOEoXQ4WGjNyOYqdVL/hV+AVr+genz2+MV9Tlz4IYg=="],
 
     "@prismora/tokens": ["@prismora/tokens@0.3.1", "", {}, "sha512-uGWNguMCyNPjZkdfC+2trtjGuEH94/pOKC7MN2/E5K0z3zk5JM0z2GYFxG7Bc+bf1O8YXwSfhuMQs8oRugg7pg=="],
+
+    "@resvg/resvg-wasm": ["@resvg/resvg-wasm@2.6.2", "", {}, "sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw=="],
 
     "@shikijs/core": ["@shikijs/core@3.23.0", "", { "dependencies": { "@shikijs/types": "3.23.0", "@shikijs/vscode-textmate": "^10.0.2", "@types/hast": "^3.0.4", "hast-util-to-html": "^9.0.5" } }, "sha512-NSWQz0riNb67xthdm5br6lAkvpDJRTgB36fxlo37ZzM2yq0PQFFzbd8psqC2XMPgCzo1fW6cVi18+ArJ44wqgA=="],
 
@@ -244,7 +246,7 @@
 
     "devlop": ["devlop@1.1.0", "", { "dependencies": { "dequal": "^2.0.0" } }, "sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA=="],
 
-    "fyrqo": ["fyrqo@0.1.6", "", { "dependencies": { "@fyrqo/adapter-bun": "0.1.6", "@fyrqo/adapter-rust": "0.1.6", "@fyrqo/api-docs": "0.1.6", "@fyrqo/compiler": "0.1.6", "@fyrqo/config": "0.1.6", "@fyrqo/core": "0.1.6", "@fyrqo/data": "0.1.6", "@fyrqo/dom": "0.1.6", "@fyrqo/fmt": "0.1.6", "@fyrqo/openapi": "0.1.6", "@fyrqo/realtime": "0.1.6", "@fyrqo/router": "0.1.6", "@fyrqo/serve": "0.1.6", "@fyrqo/server": "0.1.6", "@fyrqo/store": "0.1.6" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-A7XTLPXExQSxR6H6sAGpNiKkSSrw/51cFKdF2NgU/Eu2s5HxdtQ69vxG8crbW8u7oGzhkW5SsoAPKGlHplVDEQ=="],
+    "fyrqo": ["fyrqo@0.3.0", "", { "dependencies": { "@fyrqo/adapter-bun": "0.3.0", "@fyrqo/adapter-rust": "0.3.0", "@fyrqo/api-docs": "0.3.0", "@fyrqo/compiler": "0.3.0", "@fyrqo/config": "0.3.0", "@fyrqo/core": "0.3.0", "@fyrqo/data": "0.3.0", "@fyrqo/dom": "0.3.0", "@fyrqo/fmt": "0.3.0", "@fyrqo/openapi": "0.3.0", "@fyrqo/realtime": "0.3.0", "@fyrqo/router": "0.3.0", "@fyrqo/serve": "0.3.0", "@fyrqo/server": "0.3.0", "@fyrqo/store": "0.3.0", "@resvg/resvg-wasm": "^2.6.2" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-rKp5ErO/eQlmDAG0oANDTrC7W/4HgNNdX57JYYs06SBmXrEeu07UOUkSc9MIBmW23gwXY8it05fNFWzKeSQASg=="],
 
     "hast-util-to-html": ["hast-util-to-html@9.0.7", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/unist": "^3.0.0", "ccount": "^2.0.0", "comma-separated-tokens": "^2.0.0", "hast-util-whitespace": "^3.0.0", "html-void-elements": "^3.0.0", "mdast-util-to-hast": "^13.0.0", "property-information": "^7.0.0", "space-separated-tokens": "^2.0.0", "stringify-entities": "^4.0.0", "zwitch": "^2.0.4" } }, "sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA=="],
 

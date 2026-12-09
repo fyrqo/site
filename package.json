@@ -17,13 +17,13 @@
     "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
-    "@fyrqo/adapter-static": "^0.1.6",
-    "@fyrqo/store": "^0.1.6",
+    "@fyrqo/adapter-static": "^0.3.0",
+    "@fyrqo/store": "^0.3.0",
     "@prismora/css": "^0.3.1",
     "@prismora/fonts": "^0.3.1",
     "@prismora/icons": "^0.3.1",
     "@prismora/theme": "^0.3.1",
-    "fyrqo": "^0.1.6"
+    "fyrqo": "^0.3.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
