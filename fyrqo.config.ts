@@ -11,7 +11,8 @@ const NO_FLASH = `<script>try{var p=JSON.parse(localStorage.getItem('fyrqo:prefs
 const PAGE_TURN = `<script>(function(r,t){document.addEventListener('fyrqo:navigate-start',function(){r.setAttribute('data-page-turn','');clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-turn')},900)})})(document.documentElement)</script>`
 
 export default defineConfig({
-  adapter: staticAdapter(),
+  // Cloudflare adds its analytics beacon to pages unless Cache-Control says no-transform (it costs Lighthouse points).
+  adapter: staticAdapter({ noTransform: true }),
   // TS runtime only: pages read icon data from npm packages on the server.
   portable: false,
   // Links and forms update the page in place; see the navigation overlay and page transition in
