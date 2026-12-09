@@ -5,6 +5,9 @@ adapter, islands, client navigation) and [Prismora](https://www.npmjs.com/org/pr
 
 - **Docs** are written next to the code in the core repo (`docs/guide`) and copied in at build
   time by `scripts/sync-docs.ts`. Edit them there, so a feature and its docs land together.
+- **For AI assistants**, `/llms.txt` (index) and `/llms-full.txt` (every page) are endpoints in
+  `src/routes`, and each docs page also has a Markdown twin (`/docs/signals.md`), all generated
+  from the same docs by `scripts/build-content.ts`.
 - **Framework sizes** on the home page come from `fyrqo/framework-sizes`, the same measurement
   the core repo's size budget check uses.
 

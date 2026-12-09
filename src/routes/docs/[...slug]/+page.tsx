@@ -30,6 +30,8 @@ export const head = ({ data }: { data: Data }) => ({
     { property: 'og:title', content: `${data.doc.title} · Fyrqo` },
     { property: 'og:description', content: data.doc.description },
   ],
+  // The page as plain Markdown, written by scripts/build-content.ts (for AI assistants and tools).
+  links: [{ rel: 'alternate', type: 'text/markdown', href: `${href(data.doc)}.md` }],
 })
 
 export default function DocsPage({ data }: PageProps<Data>) {
