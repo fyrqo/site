@@ -160,7 +160,8 @@ fieldset.seg {
   &:hover {
     color: var(--pm-color-fg);
   }
-  &[aria-pressed="true"] {
+  /* Other toggles: their pressed state. Mode and surface buttons follow <html>'s attributes instead (below). */
+  &[aria-pressed="true"]:not([data-mode-option], [data-surface-option]) {
     background: var(--pm-color-bg-surface);
     color: var(--pm-color-accent-text);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
@@ -169,6 +170,21 @@ fieldset.seg {
     outline: 2px solid var(--pm-color-ring);
     outline-offset: 1px;
   }
+}
+/* The saved mode and surface, as the no-flash script set them on <html> before first paint: right before the
+   switcher's island wakes up (its server HTML can only say System and Flat). */
+:root:not([data-mode]) .seg-btn[data-mode-option="system"],
+:root[data-mode="light"] .seg-btn[data-mode-option="light"],
+:root[data-mode="dark"] .seg-btn[data-mode-option="dark"],
+:root:not([data-surface]) .seg-btn[data-surface-option="flat"],
+:root[data-surface="flat"] .seg-btn[data-surface-option="flat"],
+:root[data-surface="glass"] .seg-btn[data-surface-option="glass"],
+:root[data-surface="gradient"] .seg-btn[data-surface-option="gradient"],
+:root[data-surface="neumorphic"] .seg-btn[data-surface-option="neumorphic"],
+:root[data-surface="outline"] .seg-btn[data-surface-option="outline"] {
+  background: var(--pm-color-bg-surface);
+  color: var(--pm-color-accent-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
 /* Search */

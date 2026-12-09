@@ -10,7 +10,11 @@ const MODES = [
   { id: 'system' as Mode, label: 'System', icon: monitor },
 ]
 
-/** Colour mode and Prismora surface, from one global persisted store. */
+/**
+ * Colour mode and Prismora surface, from one global persisted store. The pressed look follows `<html data-mode>` and
+ * `data-surface` (site.css), which the no-flash script sets before first paint, so the saved choice shows at once,
+ * before this island wakes up; the script sets `aria-pressed` to match when the document is parsed.
+ */
 export function ThemeControls(props: { surfaces?: boolean; labels?: boolean }) {
   const prefs = useStore(prefsStore)
   return (
@@ -22,6 +26,7 @@ export function ThemeControls(props: { surfaces?: boolean; labels?: boolean }) {
             <button
               type="button"
               class="seg-btn"
+              data-mode-option={m.id}
               title={m.label}
               aria-label={props.labels ? undefined : `${m.label} mode`}
               aria-pressed={prefs.mode.value === m.id ? 'true' : 'false'}
@@ -41,6 +46,7 @@ export function ThemeControls(props: { surfaces?: boolean; labels?: boolean }) {
               <button
                 type="button"
                 class="seg-btn"
+                data-surface-option={s}
                 aria-pressed={prefs.surface.value === s ? 'true' : 'false'}
                 onClick={() => transition(() => (prefs.surface.value = s))}
               >
