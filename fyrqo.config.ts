@@ -32,7 +32,8 @@ export default defineConfig({
   // Installable; pages come from the network, the last copy offline.
   pwa: {
     name: 'Fyrqo',
-    description: 'A TypeScript web framework: server-rendered HTML, compiled signals, lazy islands.',
+    description:
+      'A TypeScript web framework: server-rendered HTML, compiled signals, lazy islands.',
     themeColor: '#FF6A00',
   },
   // The inline scripts above are allowed by their hashes, which the build adds to script-src.
