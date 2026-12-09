@@ -1,16 +1,23 @@
-import { arrowRight, arrowUpRight, cloud, globe, layers, rocket } from '@prismora/icons'
 import {
-  android,
+  arrowRight,
+  arrowUpRight,
+  cloud,
+  cpu,
+  globe,
+  layers,
+  rocket,
+  smartphone,
+  terminal,
+} from '@prismora/icons'
+import {
   appleLogo,
   bun,
   cloudflare,
-  deno,
   docker,
   github,
   linux,
   netlify,
   nodejs,
-  rust,
   typescript,
   vercel,
 } from '@prismora/icons/brands'
@@ -43,16 +50,16 @@ export const head = {
 const RUNTIMES = [
   { name: 'Bun', icon: bun },
   { name: 'Node.js', icon: nodejs },
-  { name: 'Deno', icon: deno },
+  { name: 'Deno', icon: terminal },
   { name: 'Cloudflare', icon: cloudflare },
   { name: 'Vercel', icon: vercel },
   { name: 'Netlify', icon: netlify },
   { name: 'AWS Lambda', icon: cloud },
   { name: 'Static hosts', icon: globe },
-  { name: 'Rust', icon: rust },
+  { name: 'Rust', icon: cpu },
   { name: 'Docker', icon: docker },
   { name: 'macOS & iOS', icon: appleLogo },
-  { name: 'Android', icon: android },
+  { name: 'Android', icon: smartphone },
   { name: 'Linux', icon: linux },
   { name: 'TypeScript', icon: typescript },
 ]
@@ -228,7 +235,7 @@ const MATRIX = [
     note: 'Use any npm package on the server.',
   },
   {
-    icon: rust,
+    icon: cpu,
     name: 'Rust runtime',
     cmd: 'fyrqo build --runtime rust',
     hosts: 'A native binary (Docker, VPS, Fly), a Cloudflare Wasm worker, a Tauri app',
@@ -239,7 +246,7 @@ const MATRIX = [
 const DEPLOY = [
   { name: 'Bun', icon: bun, cmd: 'bun dist/index.js', pkg: 'adapter-bun' },
   { name: 'Node.js', icon: nodejs, cmd: 'node dist/node/index.js', pkg: 'adapter-node' },
-  { name: 'Deno', icon: deno, cmd: 'deno run -A dist/deno/server.js', pkg: 'adapter-deno' },
+  { name: 'Deno', icon: terminal, cmd: 'deno run -A dist/deno/server.js', pkg: 'adapter-deno' },
   {
     name: 'Cloudflare',
     icon: cloudflare,
@@ -250,7 +257,7 @@ const DEPLOY = [
   { name: 'Netlify', icon: netlify, cmd: 'netlify deploy', pkg: 'adapter-netlify' },
   { name: 'AWS Lambda', icon: cloud, cmd: 'zip -r fn.zip dist/lambda', pkg: 'adapter-aws-lambda' },
   { name: 'Static', icon: globe, cmd: 'any CDN: dist/static', pkg: 'adapter-static' },
-  { name: 'Rust binary', icon: rust, cmd: './dist/server/app', pkg: 'adapter-rust' },
+  { name: 'Rust binary', icon: cpu, cmd: './dist/server/app', pkg: 'adapter-rust' },
 ]
 
 const FAQ = [
