@@ -20,6 +20,7 @@ import { HeroArt } from '../components/HeroArt.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { IslandsDiagram } from '../components/IslandsDiagram.tsx'
 import { CopyCommand } from '../components/islands/CopyCommand.tsx'
+import { HeroField } from '../components/islands/HeroField.tsx'
 import { SparkButton, SparkMeter } from '../components/islands/Spark.tsx'
 import { sizes } from '../generated/sizes.ts'
 import { snippets } from '../generated/snippets.ts'
@@ -295,6 +296,7 @@ export default function Home() {
   return (
     <>
       <section class="home-hero">
+        <HeroField client:idle />
         <div class="home-hero-copy">
           <a class="announce" href="/docs/runtimes">
             <span class="pm-badge" data-variant="solid">

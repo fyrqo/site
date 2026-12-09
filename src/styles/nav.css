@@ -65,6 +65,46 @@ body::after {
   }
 }
 
+/*
+ * Page transition (the router wraps each client navigation in a view transition): the header and the
+ * docs sidebar stay put; the page sinks and blurs out, and the next one rises in from the forge.
+ * Only on navigations: `data-page-turn` is set by the script in fyrqo.config.ts (theme flips also
+ * use view transitions, and keep their plain cross-fade).
+ */
+.docs-sidebar {
+  view-transition-name: docs-sidebar;
+}
+main {
+  view-transition-name: page;
+}
+:root[data-page-turn]::view-transition-old(page) {
+  animation: page-out 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+}
+:root[data-page-turn]::view-transition-new(page) {
+  animation: page-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+/* Entering or leaving the docs: the sidebar comes and goes with the page. */
+:root[data-page-turn]::view-transition-new(docs-sidebar):only-child {
+  animation: page-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+:root[data-page-turn]::view-transition-old(docs-sidebar):only-child {
+  animation: page-out 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.995);
+    filter: blur(3px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px) saturate(1.6) sepia(0.35);
+  }
+}
+
 /* While sending a form, the page stays but can't be clicked twice. */
 :root[data-nav="submitting"] main {
   cursor: progress;
@@ -131,5 +171,11 @@ body::after {
   }
   :root[data-nav] body::after {
     animation: nav-badge-in 0.01s 0.9s both;
+  }
+  :root[data-page-turn]::view-transition-old(page),
+  :root[data-page-turn]::view-transition-new(page),
+  :root[data-page-turn]::view-transition-old(docs-sidebar),
+  :root[data-page-turn]::view-transition-new(docs-sidebar) {
+    animation: none;
   }
 }
