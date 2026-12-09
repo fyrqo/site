@@ -5,7 +5,7 @@
   display: grid;
   align-items: center;
   gap: 2.5rem;
-  inline-size: min(100% - 2rem, var(--page-width));
+  inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-width-page));
   margin-inline: auto;
   padding-block: clamp(2.5rem, 6vw, 5rem) 2.5rem;
   &::before {

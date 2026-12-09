@@ -7,10 +7,10 @@
       "dependencies": {
         "@fyrqo/adapter-static": "^0.3.0",
         "@fyrqo/store": "^0.3.0",
-        "@prismora/css": "^0.3.1",
-        "@prismora/fonts": "^0.3.1",
-        "@prismora/icons": "^0.3.1",
-        "@prismora/theme": "^0.3.1",
+        "@prismora/css": "^0.5.0",
+        "@prismora/fonts": "^0.5.0",
+        "@prismora/icons": "^0.5.0",
+        "@prismora/theme": "^0.5.0",
         "fyrqo": "^0.3.0",
       },
       "devDependencies": {
@@ -150,19 +150,19 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.162.0", "", {}, "sha512-SVukuGasuFVkkizEZzNKauDslMfxkN7zxH/62XF81EBwOutSbuiR+ZfhUNB5ub3qPou2Wdr0Pho2Q5fGal2hLQ=="],
 
-    "@prismora/color": ["@prismora/color@0.3.1", "", {}, "sha512-xlkEu8bNySO1Of5MR+wijNZSoXNhJ9Cej2Sck8uMqoqE3rMV1+7XjJKLvBztR7xGswFjfzcMoxbTtjUth2aAJQ=="],
+    "@prismora/color": ["@prismora/color@0.5.0", "", {}, "sha512-aljqabqvHE/baWk5C4nZJgEhF9OgIKQq4jHjs9v932ir/DqNKaMMP4MAoNQMM4+jngrv8fpU/3es6qnyFHmibg=="],
 
-    "@prismora/css": ["@prismora/css@0.3.1", "", {}, "sha512-RUJck0UEwNW81WermysLDzFv4lkJ/q41ndXuAeZGitNQK+3U8FvG7wryzKu5MY69RTtgUrsELYIiqxvL+bpHKg=="],
+    "@prismora/css": ["@prismora/css@0.5.0", "", {}, "sha512-+5C/UrnnvGHDrIp1NZGe37o9WAMcV/+G9Zd3+wHsnux8blrUGNg6LbEqI2RGBsXpnmS7Q7u/6zuEwpUZt4GccQ=="],
 
-    "@prismora/fonts": ["@prismora/fonts@0.3.1", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.1", "@fontsource-variable/inter": "^5.3.1", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/tokens": "^0.3.1" } }, "sha512-/X3F3HWSuMEPB4g2fgHB9k62FjQamn3KjqIyD9BCBiUj2u8+Sh9M/lEQemznn3DHdJruEpCzL2ZRmQwv7xqeoA=="],
+    "@prismora/fonts": ["@prismora/fonts@0.5.0", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.1", "@fontsource-variable/inter": "^5.3.1", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/tokens": "^0.5.0" } }, "sha512-MekoRNX6YRo6VXTyMeXy90OeHbHPmKXp/dlnl/V0IvK0ZzijU2vUlYqqntdG23HrKxmkvWPpWxhXRKgqoaFfyg=="],
 
-    "@prismora/icons": ["@prismora/icons@0.3.1", "", {}, "sha512-bho0o5wMBY8E8N2GOzk4eP3IvPzLXEhz1Zuvt+5G1GiqGRPlWwVaUkYPHzB2wT6CjKUBXxLdgUIzR6US6GR1iA=="],
+    "@prismora/icons": ["@prismora/icons@0.5.0", "", {}, "sha512-GaeNoWKBdwDhojR7MK+iDTN6aK9am2HIo5gaz9HJ1tdwiczuLH/4YsQb/ee5AXcWzwhQHF0n1jQxzXJFbsb+zg=="],
 
-    "@prismora/motion": ["@prismora/motion@0.3.1", "", {}, "sha512-VV8qHZ4TiA9q95ldl3r62eZ6Cm4rTDMSkhtAqlb2WT4vjfpyvL1XdEoT3YDGMnJXcqEyel5lF+EPJBOYqe8G6A=="],
+    "@prismora/motion": ["@prismora/motion@0.5.0", "", {}, "sha512-iyoRCk6cL75oiJbyozTWekp8PWVkB9vwXz9gbNCHo3yAybZN88aJ+cZ+i4EmY5ZHXw/KtXwvTWqFRdfSfc4ouw=="],
 
-    "@prismora/theme": ["@prismora/theme@0.3.1", "", { "dependencies": { "@prismora/color": "^0.3.1", "@prismora/motion": "^0.3.1", "@prismora/tokens": "^0.3.1" } }, "sha512-cBmQ/Gn2vPopPc4Cap/Q9UY0edjeH8jA5K9o/V5YM5A4WOEoXQ4WGjNyOYqdVL/hV+AVr+genz2+MV9Tlz4IYg=="],
+    "@prismora/theme": ["@prismora/theme@0.5.0", "", { "dependencies": { "@prismora/color": "^0.5.0", "@prismora/motion": "^0.5.0", "@prismora/tokens": "^0.5.0" } }, "sha512-6ECSuSjZoJNnem7FtL/BHZdYQ0in8k5hICDVeUHfKLOWr4Un03M7YcGnIrJ9ZsB5FkRMj4VzjS1oq3raWgiVBw=="],
 
-    "@prismora/tokens": ["@prismora/tokens@0.3.1", "", {}, "sha512-uGWNguMCyNPjZkdfC+2trtjGuEH94/pOKC7MN2/E5K0z3zk5JM0z2GYFxG7Bc+bf1O8YXwSfhuMQs8oRugg7pg=="],
+    "@prismora/tokens": ["@prismora/tokens@0.5.0", "", {}, "sha512-xL6O6AhJoI64aCIaDeexRtu55n0J7/B1Hh1rnuDNmXmuRjp33At/1X1WLDgaYOpxOrR5nYOkOU9xIqAg4O/JXQ=="],
 
     "@resvg/resvg-wasm": ["@resvg/resvg-wasm@2.6.2", "", {}, "sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw=="],
 

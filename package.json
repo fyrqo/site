@@ -19,10 +19,10 @@
   "dependencies": {
     "@fyrqo/adapter-static": "^0.3.0",
     "@fyrqo/store": "^0.3.0",
-    "@prismora/css": "^0.3.1",
-    "@prismora/fonts": "^0.3.1",
-    "@prismora/icons": "^0.3.1",
-    "@prismora/theme": "^0.3.1",
+    "@prismora/css": "^0.5.0",
+    "@prismora/fonts": "^0.5.0",
+    "@prismora/icons": "^0.5.0",
+    "@prismora/theme": "^0.5.0",
     "fyrqo": "^0.3.0"
   },
   "devDependencies": {
