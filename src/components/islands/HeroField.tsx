@@ -201,7 +201,7 @@ export function HeroField() {
       start()
     })
     io.observe(el)
-    const host = el.parentElement ?? el
+    const host: HTMLElement = el.closest<HTMLElement>('.home-hero') ?? el
     const move = (e: PointerEvent): void => {
       const b = el.getBoundingClientRect()
       pointer = { x: e.clientX - b.left, y: e.clientY - b.top }
@@ -245,10 +245,8 @@ export function HeroField() {
     }
   })
   return (
-    <canvas
-      class="hero-field"
-      aria-hidden="true"
-      ref={(el: HTMLElement) => (canvas = el as HTMLCanvasElement)}
-    />
+    <div class="hero-field" aria-hidden="true">
+      <canvas ref={(el: HTMLElement) => (canvas = el as HTMLCanvasElement)} />
+    </div>
   )
 }

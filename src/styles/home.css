@@ -96,6 +96,11 @@
   color: var(--pm-color-fg);
   pointer-events: none;
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  & canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
 }
 .home-hero-art {
   display: grid;
