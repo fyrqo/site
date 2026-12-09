@@ -7,6 +7,9 @@ dist
 
 # generated at build time
 src/generated/
+# Markdown twins of the docs pages, written by scripts/build-content.ts
+public/docs/
+public/docs.md
 # synced from the core repo (fyrqo/fyrqo, docs/guide) by scripts/sync-docs.ts
 content/docs/
 .core
