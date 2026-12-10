@@ -5,6 +5,18 @@ adapter, islands, client navigation) and [Prismora](https://www.npmjs.com/org/pr
 
 - **Docs** are written next to the code in the core repo (`docs/guide`) and copied in at build
   time by `scripts/sync-docs.ts`. Edit them there, so a feature and its docs land together.
+- **Docs versions.** `/docs` is the Fyrqo release this site is built with (`node_modules/fyrqo`). Each
+  older minor has its own docs at `/docs/v<minor>/<page>` (`/docs/v0.6/signals`; its home is
+  `/docs/v0.6/introduction`, as a URL ending in `v0.6` would read as a file), from the newest
+  `fyrqo@X.Y.Z` tag of that minor. The list comes from the core repo's tags, not by hand
+  (`scripts/versions.ts`): every minor below the installed one, down to `OLDEST_DOCS_MINOR` (0.5).
+  When the site moves to 0.8, 0.7 becomes `/docs/v0.7` by itself. Each tag's docs are downloaded
+  once into `.cache/docs/<tag>` (tags don't change); offline, the cache is used, and a missing
+  copy fails the build unless `FYRQO_DOCS_OFFLINE=1`, which skips it. Older pages have a version
+  banner, `noindex` and a canonical link to the latest page, and stay out of the sitemap,
+  `llms.txt`, `llms-full.txt` and `search.json`; their `/docs/…` links point into their version.
+  The docs sidebar has a version menu. `bun run build` ends with `scripts/check-output.ts`, which
+  fails on a broken internal link, a missing preview image or an indexable older page.
 - **For AI assistants**, `/llms.txt` (index) and `/llms-full.txt` (every page) are endpoints in
   `src/routes`, and each docs page also has a Markdown twin (`/docs/signals.md`), all generated
   from the same docs by `scripts/build-content.ts`.
