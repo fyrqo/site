@@ -17,22 +17,22 @@
     "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
-    "@fyrqo/adapter-static": "^0.6.1",
-    "@fyrqo/store": "^0.6.1",
     "@prismora/css": "^0.5.0",
     "@prismora/fonts": "^0.5.0",
     "@prismora/icons": "^0.5.0",
     "@prismora/theme": "^0.5.0",
-    "fyrqo": "^0.6.1"
+    "fyrqo": "^0.7.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@fontsource/inter": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "@types/bun": "^1.4.5",
     "magic-string": "^0.30.21",
     "marked": "^15.0.0",
     "oxc-parser": "^0.162.0",
     "playwright-core": "^1.65.2",
+    "satori": "^0.64.3",
     "shiki": "^3.0.0",
     "typescript": "^7.0.2"
   },
