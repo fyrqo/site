@@ -1,5 +1,5 @@
 /**
- * End-to-end for fyrqo.com: global stores, persistence, cross-tab sync, docs and search,
+ * End-to-end for www.fyrqo.com: global stores, persistence, cross-tab sync, docs and search,
  * in a real browser against the production build.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test'

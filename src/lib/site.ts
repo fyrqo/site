@@ -1,5 +1,5 @@
 /** The site's origin, for absolute links (llms.txt, Markdown pages). */
-export const SITE = 'https://fyrqo.com'
+export const SITE = 'https://www.fyrqo.com'
 export const GITHUB = 'https://github.com/fyrqo/fyrqo'
 export const NPM = 'https://www.npmjs.com/org/fyrqo'
 export const PRISMORA = 'https://www.prismora.design'

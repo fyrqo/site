@@ -19,9 +19,9 @@ export default defineConfig({
   // Links and forms update the page in place; see the navigation overlay and page transition in
   // src/styles/nav.css. showAfter 0: the ember bar runs on every navigation, prefetched ones too.
   navigation: { mode: 'client', prefetch: 'hover', showAfter: 0 },
-  // Link preview images for every page, drawn at build time from src/og.tsx (fyrqo.com/docs/head-seo).
+  // Link preview images for every page, drawn at build time from src/og.tsx (www.fyrqo.com/docs/head-seo).
   og: {
-    site: 'https://fyrqo.com',
+    site: 'https://www.fyrqo.com',
     name: 'Fyrqo',
     fonts: [
       { path: '@fontsource/inter/files/inter-latin-400-normal.woff', name: 'Inter', weight: 400 },

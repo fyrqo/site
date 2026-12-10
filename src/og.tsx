@@ -63,7 +63,7 @@ export default function OgCard(card: Card) {
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;font-size:24px;color:rgba(255,246,239,0.55)">
           <div style="display:flex;width:120px;height:6px;border-radius:3px;background:linear-gradient(90deg, #ff7a1a, #ff2d75)" />
-          <div style="display:flex">fyrqo.com{card.path === '/' ? '' : card.path}</div>
+          <div style="display:flex">www.fyrqo.com{card.path === '/' ? '' : card.path}</div>
         </div>
       </div>
     </div>
