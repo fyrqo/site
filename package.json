@@ -21,12 +21,13 @@
     "@prismora/fonts": "^0.5.0",
     "@prismora/icons": "^0.5.0",
     "@prismora/theme": "^0.5.0",
-    "fyrqo": "^0.7.1"
+    "fyrqo": "^0.8.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@fontsource/inter": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@types/bun": "^1.4.5",
     "magic-string": "^0.30.21",
     "marked": "^15.0.0",
