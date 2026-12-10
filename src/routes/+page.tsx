@@ -243,20 +243,20 @@ const MATRIX = [
 ]
 
 const DEPLOY = [
-  { name: 'Bun', icon: bun, cmd: 'bun dist/index.js', pkg: 'adapter-bun' },
-  { name: 'Node.js', icon: nodejs, cmd: 'node dist/node/index.js', pkg: 'adapter-node' },
-  { name: 'Deno', icon: terminal, cmd: 'deno run -A dist/deno/server.js', pkg: 'adapter-deno' },
+  { name: 'Bun', icon: bun, cmd: 'bun dist/index.js', pkg: 'bun' },
+  { name: 'Node.js', icon: nodejs, cmd: 'node dist/node/index.js', pkg: 'node' },
+  { name: 'Deno', icon: terminal, cmd: 'deno run -A dist/deno/server.js', pkg: 'deno' },
   {
     name: 'Cloudflare',
     icon: cloudflare,
-    cmd: 'wrangler pages deploy dist/cloudflare',
-    pkg: 'adapter-cloudflare',
+    cmd: 'wrangler deploy',
+    pkg: 'cloudflare',
   },
-  { name: 'Vercel', icon: vercel, cmd: 'vercel deploy --prebuilt', pkg: 'adapter-vercel' },
-  { name: 'Netlify', icon: netlify, cmd: 'netlify deploy', pkg: 'adapter-netlify' },
-  { name: 'AWS Lambda', icon: cloud, cmd: 'zip -r fn.zip dist/lambda', pkg: 'adapter-aws-lambda' },
-  { name: 'Static', icon: globe, cmd: 'any CDN: dist/static', pkg: 'adapter-static' },
-  { name: 'Rust binary', icon: cpu, cmd: './dist/server/app', pkg: 'adapter-rust' },
+  { name: 'Vercel', icon: vercel, cmd: 'vercel deploy --prebuilt', pkg: 'vercel' },
+  { name: 'Netlify', icon: netlify, cmd: 'netlify deploy', pkg: 'netlify' },
+  { name: 'AWS Lambda', icon: cloud, cmd: 'zip -r fn.zip dist/lambda', pkg: 'aws-lambda' },
+  { name: 'Static', icon: globe, cmd: 'any CDN: dist/static', pkg: 'static' },
+  { name: 'Rust binary', icon: cpu, cmd: './dist/server/app', pkg: 'rust' },
 ]
 
 const FAQ = [
@@ -568,7 +568,7 @@ export default function Home() {
                   <Icon data={d.icon} />
                 </span>
                 <strong>{d.name}</strong>
-                <code>@fyrqo/{d.pkg}</code>
+                <code>fyrqo/adapters/{d.pkg}</code>
                 <span class="deploy-cmd">{d.cmd}</span>
               </a>
             )}
