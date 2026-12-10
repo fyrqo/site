@@ -1,4 +1,6 @@
+import { bookOpen, x } from '@prismora/icons'
 import { For, type LayoutProps } from 'fyrqo'
+import { Icon } from '../../components/Icon.tsx'
 import { type DocPage, docs, sections } from '../../generated/docs.ts'
 
 const href = (d: DocPage): string => (d.slug ? `/docs/${d.slug}` : '/docs')
@@ -12,10 +14,29 @@ export default function DocsLayout(props: LayoutProps) {
   const current = docs.find((d) => d.slug === slug)
   return (
     <div class="docs">
-      <details class="docs-nav-toggle">
-        <summary>{current ? `${current.section} · ${current.title}` : 'Documentation'}</summary>
+      {/* On a phone the docs menu is a bottom sheet opened from a floating button, as an app's would be; the
+          browser's popover gives it a backdrop, light dismiss and Escape, and the router closes it on navigation. */}
+      <button type="button" class="docs-fab" popovertarget="docs-menu">
+        <Icon data={bookOpen} />
+        <span>{current ? current.title : 'Docs'}</span>
+      </button>
+      <div id="docs-menu" class="sheet" popover="auto" role="dialog" aria-label="Documentation">
+        <div class="sheet-head">
+          <p class="sheet-title">Documentation</p>
+          <button
+            type="button"
+            class="pm-button"
+            data-variant="ghost"
+            data-icon
+            popovertarget="docs-menu"
+            popovertargetaction="hide"
+            aria-label="Close"
+          >
+            <Icon data={x} />
+          </button>
+        </div>
         <DocsNav current={current} />
-      </details>
+      </div>
       <aside class="docs-sidebar" aria-label="Documentation">
         <DocsNav current={current} />
       </aside>
