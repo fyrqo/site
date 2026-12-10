@@ -18,7 +18,7 @@ function localCore(): string | undefined {
   if (process.env.FYRQO_CORE) return resolve(process.env.FYRQO_CORE)
   const pkg = join(root, 'node_modules', 'fyrqo')
   if (!existsSync(pkg)) return undefined
-  const checkout = resolve(realpathSync(pkg), '..', '..') // packages/cli → repo root
+  const checkout = resolve(realpathSync(pkg), '..', '..') // packages/fyrqo (or packages/cli) → repo root
   return existsSync(join(checkout, 'docs', 'guide')) ? checkout : undefined
 }
 
