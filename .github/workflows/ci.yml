@@ -1,7 +1,7 @@
 name: CI
 
-# Builds and tests www.fyrqo.com. Until the first npm release of Fyrqo, the site builds against the
-# core repo's `main` (scripts/link-core.ts); after it, set FYRQO_FROM to `npm` and commit bun.lock.
+# Builds and tests www.fyrqo.com against the Fyrqo release on npm, with that release's docs (scripts/sync-docs.ts).
+# FYRQO_FROM=core builds against the core repo instead (scripts/link-core.ts), e.g. to try an unreleased change.
 on:
   push:
     branches: [main]
@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 env:
-  FYRQO_FROM: core
+  FYRQO_FROM: npm
 
 jobs:
   site:
