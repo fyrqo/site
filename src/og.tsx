@@ -8,9 +8,12 @@ interface Card {
   path: string
 }
 
-/** Titles carry the brand ("Routing · Fyrqo", "Fyrqo: ship HTML…"); the card shows it once, in its header. */
+/**
+ * Titles carry the brand ("Routing · Fyrqo", "Routing · Fyrqo 0.6", "Fyrqo: ship HTML…"); the card shows it once,
+ * in its header, and an older docs version in its badge.
+ */
 const pageTitle = (title: string): string => {
-  const rest = title.replace(/\s*[·|–—]\s*Fyrqo\s*$/, '').replace(/^Fyrqo:\s*/, '')
+  const rest = title.replace(/\s*[·|–—]\s*Fyrqo(?:\s+\d+\.\d+)?\s*$/, '').replace(/^Fyrqo:\s*/, '')
   return rest.charAt(0).toUpperCase() + rest.slice(1)
 }
 
@@ -20,7 +23,9 @@ const clip = (text: string, max: number): string =>
 export default function OgCard(card: Card) {
   const title = pageTitle(card.title)
   const size = title.length <= 28 ? 88 : title.length <= 52 ? 70 : 56
-  const section = card.path.startsWith('/docs') ? 'Docs' : ''
+  // Older docs (`/docs/v0.6/…`) say which version they describe.
+  const minor = /^\/docs\/v(\d+\.\d+)\//.exec(card.path)?.[1]
+  const section = minor ? `Docs ${minor}` : card.path.startsWith('/docs') ? 'Docs' : ''
   return (
     <div style="display:flex;width:100%;height:100%;background:#120b08;color:#fff6ef;font-family:Inter">
       <div style="display:flex;position:absolute;top:-220px;right:-160px;width:720px;height:720px;border-radius:9999px;background:radial-gradient(circle, rgba(255,106,26,0.42), rgba(255,45,117,0.10) 55%, rgba(18,11,8,0) 72%)" />

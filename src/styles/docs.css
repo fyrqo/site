@@ -98,6 +98,34 @@
   display: grid;
   gap: 1.25rem;
 }
+/* The docs version menu (src/components/VersionSwitcher.tsx), above the page list. */
+.docs-version {
+  margin-block-end: 1.25rem;
+  & > .pm-button {
+    inline-size: 100%;
+    justify-content: space-between;
+  }
+}
+#docs-menu .docs-version {
+  padding-inline: 0.25rem;
+}
+.docs-version-menu {
+  min-inline-size: 13rem;
+  & .pm-menu-item {
+    justify-content: space-between;
+  }
+  & [aria-current] {
+    color: var(--pm-color-accent-text);
+    font-weight: 600;
+  }
+}
+/* On older docs: which version this is, and the way to the latest. */
+.docs-old {
+  margin-block-end: 1.5rem;
+  & p {
+    margin: 0;
+  }
+}
 .docs-nav-group {
   display: grid;
   gap: 1px;

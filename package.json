@@ -7,7 +7,7 @@
     "docs": "bun scripts/sync-docs.ts",
     "content": "bun scripts/sync-docs.ts && bun scripts/build-content.ts",
     "dev": "bun run content && bun scripts/dev.ts",
-    "build": "bun run content && fyrqo build && bun scripts/sitemap.ts",
+    "build": "bun run content && fyrqo build && bun scripts/sitemap.ts && bun scripts/check-output.ts",
     "preview": "fyrqo preview",
     "link-core": "bun scripts/link-core.ts",
     "lint": "biome check .",

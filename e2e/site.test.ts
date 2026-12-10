@@ -200,6 +200,41 @@ test('code blocks switch between TSX and JSX, site-wide and before first paint',
   await ctx.close()
 })
 
+test('docs versions: the menu opens the same page in an older version, which says so and links back', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/docs/signals')
+  await page.waitForLoadState('networkidle')
+  const sidebar = page.locator('.docs-sidebar')
+  await sidebar.locator('.docs-version > button').click()
+  const older = sidebar.locator('.docs-version-menu a:not([aria-current])').first()
+  await older.waitFor({ state: 'visible' })
+  const href = (await older.getAttribute('href')) ?? ''
+  expect(href).toMatch(/^\/docs\/v\d+\.\d+\/signals$/)
+  await older.click()
+  await page.waitForURL(origin + href)
+  await page.waitForSelector('.docs-old')
+  expect(await page.textContent('h1')).toBe('Signals')
+  expect(await page.locator('.docs-old').textContent()).toContain('These are the docs for Fyrqo')
+  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex')
+  // The sidebar and previous / next stay inside the version.
+  const prefix = href.replace(/signals$/, '')
+  const links = await page
+    .locator('.docs-sidebar .docs-nav a, .docs-pager a')
+    .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
+  expect(links.length).toBeGreaterThan(10)
+  expect(links.filter((l) => !l.startsWith(prefix))).toEqual([])
+  expect(await page.locator('.edit-link').count()).toBe(0)
+  // The banner leads back to the same page in the latest docs.
+  await page.click('.docs-old a')
+  await page.waitForURL(`${origin}/docs/signals`)
+  // The edit link is on the latest docs only (the +loading skeleton has neither it nor the banner).
+  await page.waitForSelector('.edit-link')
+  expect(await page.locator('.docs-old').count()).toBe(0)
+  expect(await page.locator('meta[name="robots"]').count()).toBe(0)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 /* ------------------------------------------------------------ client navigation */
 
 const islandLoaded = (page: Page, name: string) =>
