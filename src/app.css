@@ -9,6 +9,9 @@
 @import "@prismora/css/components/kbd.css";
 @import "@prismora/css/components/card.css";
 @import "@prismora/css/components/accordion.css";
+@import "@prismora/css/components/alert.css";
+@import "@prismora/css/components/overlay.css";
+@import "@prismora/css/components/popover.css";
 @import "@prismora/css/components/site.css";
 @import "@prismora/css/components/extras.css";
 @import "./styles/site.css";

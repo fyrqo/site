@@ -10,6 +10,10 @@ src/generated/
 # Markdown twins of the docs pages, written by scripts/build-content.ts
 public/docs/
 public/docs.md
-# synced from the core repo (fyrqo/fyrqo, docs/guide) by scripts/sync-docs.ts
+# synced from the core repo (fyrqo/fyrqo, docs/guide) by scripts/sync-docs.ts: the latest docs, the older
+# minors' docs, their list, and the per-tag download cache
 content/docs/
+content/versions/
+content/versions.json
+.cache/
 .core

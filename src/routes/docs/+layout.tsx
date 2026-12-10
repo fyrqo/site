@@ -1,17 +1,20 @@
 import { bookOpen, x } from '@prismora/icons'
 import { For, type LayoutProps } from 'fyrqo'
 import { Icon } from '../../components/Icon.tsx'
-import { type DocPage, docs, sections } from '../../generated/docs.ts'
-
-const href = (d: DocPage): string => (d.slug ? `/docs/${d.slug}` : '/docs')
+import { VersionSwitcher } from '../../components/VersionSwitcher.tsx'
+import { type DocPage, type DocVersion, latest, older } from '../../generated/docs.ts'
+import { minorOf } from '../../lib/docs-versions.ts'
 
 /**
- * The docs shell: sidebar and mobile menu. As a layout it stays on screen during client
+ * The docs shell: version menu, sidebar and mobile menu, all of the version the URL is in
+ * (`/docs/v0.6/…` is 0.6, the rest the latest). As a layout it stays on screen during client
  * navigation (only the article changes), keeping its scroll position.
  */
 export default function DocsLayout(props: LayoutProps) {
-  const slug = props.url.pathname.replace(/^\/docs\/?/, '')
-  const current = docs.find((d) => d.slug === slug)
+  const minor = minorOf(props.url.pathname)
+  const version = older.find((v) => v.minor === minor) ?? latest
+  const path = props.url.pathname.replace(/\/+$/, '')
+  const current = version.docs.find((d) => d.url === path)
   return (
     <div class="docs">
       {/* On a phone the docs menu is a bottom sheet opened from a floating button, as an app's would be; the
@@ -35,33 +38,38 @@ export default function DocsLayout(props: LayoutProps) {
             <Icon data={x} />
           </button>
         </div>
-        <DocsNav current={current} />
+        <DocsNav name="sheet" version={version} current={current} />
       </div>
       <aside class="docs-sidebar" aria-label="Documentation">
-        <DocsNav current={current} />
+        <DocsNav name="sidebar" version={version} current={current} />
       </aside>
       {props.children}
     </div>
   )
 }
 
-function DocsNav(props: { current: DocPage | undefined }) {
+function DocsNav(props: { name: string; version: DocVersion; current: DocPage | undefined }) {
   return (
-    <nav class="docs-nav">
-      <For each={sections}>
-        {(section) => (
-          <div class="docs-nav-group">
-            <p>{section}</p>
-            <For each={docs.filter((d) => d.section === section)}>
-              {(d) => (
-                <a href={href(d)} aria-current={d === props.current ? 'page' : undefined}>
-                  {d.title}
-                </a>
-              )}
-            </For>
-          </div>
-        )}
-      </For>
-    </nav>
+    <>
+      {older.length ? (
+        <VersionSwitcher name={props.name} current={props.version} page={props.current?.id} />
+      ) : null}
+      <nav class="docs-nav">
+        <For each={props.version.sections}>
+          {(section) => (
+            <div class="docs-nav-group">
+              <p>{section}</p>
+              <For each={props.version.docs.filter((d) => d.section === section)}>
+                {(d) => (
+                  <a href={d.url} aria-current={d === props.current ? 'page' : undefined}>
+                    {d.title}
+                  </a>
+                )}
+              </For>
+            </div>
+          )}
+        </For>
+      </nav>
+    </>
   )
 }

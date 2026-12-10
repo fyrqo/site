@@ -2,20 +2,35 @@
  * Compiles content/docs/*.md (synced from the core repo by sync-docs.ts) and content/snippets/* into src/generated/*.ts at build time:
  * Markdown via marked, code highlighted by shiki (light + dark), headings with anchors, a search index.
  * Nothing here ships to the browser except the resulting HTML.
+ * The docs of older minors (content/versions/<minor>, listed in content/versions.json) are compiled the same way,
+ * with their `/docs/…` links pointed at `/docs/v<minor>/…`.
  * Each page is also written as plain Markdown, for AI assistants and tools: `src/generated/markdown.ts`
- * (read by /llms.txt and /llms-full.txt) and `public/docs/<page>.md` (`public/docs.md` for the introduction).
+ * (read by /llms.txt and /llms-full.txt; the latest docs only) and `public/docs/<page>.md` (`public/docs.md`
+ * for the introduction, `public/docs/v<minor>/<page>.md` for older minors).
  *   bun scripts/build-content.ts [--watch]
  */
 
-import { mkdirSync, readdirSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs'
-import { basename, extname, join } from 'node:path'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  watch,
+  writeFileSync,
+} from 'node:fs'
+import { basename, dirname, extname, join } from 'node:path'
 import { Marked, type Tokens } from 'marked'
 import { createHighlighter } from 'shiki'
+import { docUrl, versionLinks } from '../src/lib/docs-versions.ts'
 import { SITE } from '../src/lib/site.ts'
 import { jsLabel, stripTypes } from './strip-types.ts'
+import { minorOfVersion, type Release, type VersionsManifest } from './versions.ts'
 
 const root = join(import.meta.dir, '..')
 const docsDir = join(root, 'content', 'docs')
+const versionsDir = join(root, 'content', 'versions')
+const versionsFile = join(root, 'content', 'versions.json')
 const snippetsDir = join(root, 'content', 'snippets')
 const outDir = join(root, 'src', 'generated')
 const publicDir = join(root, 'public')
@@ -104,7 +119,13 @@ interface Heading {
 }
 
 export interface DocPage {
+  /** The page's name, the same in every version (`signals`, `introduction`). */
+  id: string
+  /** Its file in the core repo's `docs/guide`, without `.md`. */
+  file: string
+  /** Its URL after `/docs/` (`signals`, `v0.6/signals`; `''` for the latest introduction). */
   slug: string
+  url: string
   title: string
   description: string
   section: string
@@ -119,9 +140,16 @@ interface Rendered extends DocPage {
   markdown: string
 }
 
-/** The URL of a docs page, and of its Markdown twin. */
-const pageUrl = (slug: string): string => (slug ? `/docs/${slug}` : '/docs')
-const markdownUrl = (slug: string): string => `${pageUrl(slug)}.md`
+/** A docs version as compiled: the latest one has no `minor`. */
+interface Version {
+  minor: string | undefined
+  version: string
+  sections: string[]
+  docs: Rendered[]
+}
+
+/** The Markdown twin of a page URL (`/docs/signals` → `/docs/signals.md`). */
+const markdownUrl = (url: string): string => `${url}.md`
 
 /**
  * Plain Markdown for a page: its title, the description as a summary, then the body, with
@@ -162,17 +190,24 @@ function frontmatter(src: string): { data: Record<string, string>; body: string 
 /** Measured bundle sizes (brotli KB), filled in before the first build. */
 let measured: Record<string, { kb: number; budget: number }> = {}
 
-/** `{{size:runtime}}` → `2.72 KB`, `{{budget:router}}` → `4.25 KB`: docs never go stale. */
-const withSizes = (text: string): string =>
+/**
+ * `{{size:runtime}}` → `2.72 KB`, `{{budget:router}}` → `4.25 KB`: docs never go stale. Sizes are measured on
+ * the installed release only, so older docs show those too; a name it no longer measures shows `—` there.
+ */
+const withSizes = (text: string, strict: boolean): string =>
   text.replace(/\{\{(size|budget):([\w-]+)\}\}/g, (all, kind: string, name: string) => {
     const s = measured[name]
-    if (!s) throw new Error(`Unknown size placeholder ${all}`)
+    if (!s) {
+      if (strict) throw new Error(`Unknown size placeholder ${all}`)
+      return '—'
+    }
     return `${(kind === 'size' ? s.kb : s.budget).toFixed(2)} KB`
   })
 
-function renderDoc(file: string): Rendered {
-  const { data, body: raw } = frontmatter(readFileSync(file, 'utf8'))
-  const body = withSizes(raw)
+function renderDoc(file: string, minor: string | undefined, version: string): Rendered {
+  const { data, body: source } = frontmatter(readFileSync(file, 'utf8'))
+  const raw = minor === undefined ? source : versionLinks(source, minor)
+  const body = withSizes(raw, minor === undefined)
   const toc: Heading[] = []
   const marked = new Marked({
     gfm: true,
@@ -211,15 +246,27 @@ function renderDoc(file: string): Rendered {
     },
   })
   const html = marked.parse(body, { async: false }) as string
-  const name = basename(file, '.md').replace(/^\d+-/, '')
-  const title = data.title ?? name
+  const name = basename(file, '.md')
+  const id = name.replace(/^\d+-/, '')
+  const title = data.title || id
+  const description = data.description ?? ''
+  const url = docUrl(id, minor)
+  const order = Number(data.order)
+  // Older docs say which release they describe, so a copied page still does.
+  const note =
+    minor === undefined
+      ? ''
+      : `> These are the docs for Fyrqo ${minor} (${version}). The latest docs are at ${SITE}/docs.\n\n`
   return {
-    slug: name === 'introduction' ? '' : name,
+    id,
+    file: name,
+    slug: url.replace(/^\/docs\/?/, ''),
+    url,
     title,
-    description: data.description ?? '',
-    markdown: toMarkdown(title, data.description ?? '', body),
-    section: data.section ?? 'Docs',
-    order: Number(data.order ?? 999),
+    description,
+    markdown: note + toMarkdown(title, description, body),
+    section: data.section || 'Docs',
+    order: Number.isFinite(order) ? order : 999,
     html,
     toc,
     text: body
@@ -241,16 +288,54 @@ const SECTION_ORDER = [
   'Project',
 ]
 
+/** Section order: the known sections as listed, then any other (older docs may name one) as first seen. */
+function sectionsOf(docs: Rendered[]): string[] {
+  const rank = (s: string): number => {
+    const i = SECTION_ORDER.indexOf(s)
+    return i === -1 ? SECTION_ORDER.length : i
+  }
+  const seen = [...new Set(docs.map((d) => d.section))]
+  return seen.sort((a, b) => rank(a) - rank(b) || seen.indexOf(a) - seen.indexOf(b))
+}
+
+function compileVersion(dir: string, minor: string | undefined, version: string): Version {
+  const rendered = readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => renderDoc(join(dir, f), minor, version))
+  const sections = sectionsOf(rendered)
+  const docs = rendered.sort(
+    (a, b) => sections.indexOf(a.section) - sections.indexOf(b.section) || a.order - b.order,
+  )
+  return { minor, version, sections, docs }
+}
+
+/** The older minors sync-docs.ts fetched (content/versions.json); none without it. */
+function fetchedReleases(): Release[] {
+  if (!existsSync(versionsFile)) return []
+  const m: VersionsManifest = JSON.parse(readFileSync(versionsFile, 'utf8'))
+  return m.older.filter((r) => existsSync(join(versionsDir, r.minor)))
+}
+
+/** A version as `docs.ts` exports it: pages without their Markdown. */
+const exported = (v: Version, latest: boolean): string =>
+  JSON.stringify({
+    minor: v.minor ?? minorOfVersion(v.version),
+    version: v.version,
+    latest,
+    sections: v.sections,
+    docs: v.docs.map(({ markdown: _, ...page }) => page),
+  })
+
 function build(): void {
   const started = performance.now()
-  const docs = readdirSync(docsDir)
-    .filter((f) => f.endsWith('.md'))
-    .map((f) => renderDoc(join(docsDir, f)))
-    .sort(
-      (a, b) =>
-        SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || a.order - b.order,
-    )
-  const sections = SECTION_ORDER.filter((s) => docs.some((d) => d.section === s))
+  // The version the header shows: the Fyrqo this site is built with (the npm release, or core main when linked).
+  const fyrqo = JSON.parse(
+    readFileSync(join(root, 'node_modules', 'fyrqo', 'package.json'), 'utf8'),
+  ) as { version: string }
+  const latest = compileVersion(docsDir, undefined, fyrqo.version)
+  const older = fetchedReleases().map((r) =>
+    compileVersion(join(versionsDir, r.minor), r.minor, r.version),
+  )
   const snippets: Record<string, string> = {}
   for (const f of readdirSync(snippetsDir)) {
     // `<key>@<path with __ for />.<ext>`, e.g. `page@src__routes__+page.tsx`
@@ -266,59 +351,66 @@ function build(): void {
     join(outDir, 'docs.ts'),
     `// Generated by scripts/build-content.ts. Do not edit.
 export interface DocHeading { id: string; text: string; depth: number }
-export interface DocPage { slug: string; title: string; description: string; section: string; order: number; html: string; toc: DocHeading[]; text: string }
-export const sections: string[] = ${JSON.stringify(sections)}
-export const docs: DocPage[] = ${JSON.stringify(docs.map(({ markdown: _, ...page }) => page))}
+export interface DocPage { id: string; file: string; slug: string; url: string; title: string; description: string; section: string; order: number; html: string; toc: DocHeading[]; text: string }
+/** The docs of one Fyrqo minor. \`latest\` is the installed release, at /docs; older ones are at /docs/v<minor>. */
+export interface DocVersion { minor: string; version: string; latest: boolean; sections: string[]; docs: DocPage[] }
+export const latest: DocVersion = ${exported(latest, true)}
+/** Older minors, newest first. */
+export const older: DocVersion[] = [${older.map((v) => exported(v, false)).join(',\n')}]
+export const versions: DocVersion[] = [latest, ...older]
+export const sections: string[] = latest.sections
+export const docs: DocPage[] = latest.docs
 `,
   )
-  writeMarkdown(docs, sections)
+  writeMarkdown(latest, older)
   writeFileSync(
     join(outDir, 'snippets.ts'),
     `// Generated by scripts/build-content.ts. Do not edit.
 export const snippets: Record<string, string> = ${JSON.stringify(snippets)}
 `,
   )
-  // The version the header shows: the Fyrqo this site is built with (the npm release, or core main when linked).
-  const fyrqo = JSON.parse(
-    readFileSync(join(root, 'node_modules', 'fyrqo', 'package.json'), 'utf8'),
-  ) as { version: string }
   writeFileSync(
     join(outDir, 'version.ts'),
     `// Generated by scripts/build-content.ts. Do not edit.
 export const FYRQO_VERSION = ${JSON.stringify(fyrqo.version)}
 `,
   )
+  const counts = older.map((v) => `${v.minor} ${v.docs.length}`).join(', ')
   console.log(
-    `content: ${docs.length} docs, ${Object.keys(snippets).length} snippets in ${Math.round(performance.now() - started)} ms`,
+    `content: ${latest.docs.length} docs${counts ? ` (older: ${counts})` : ''}, ${Object.keys(snippets).length} snippets in ${Math.round(performance.now() - started)} ms`,
   )
 }
 
 /**
- * The Markdown twins: `src/generated/markdown.ts` for /llms.txt and /llms-full.txt, and one
- * `.md` file per page in `public/`, served next to the HTML (`/docs/signals` → `/docs/signals.md`).
+ * The Markdown twins: `src/generated/markdown.ts` for /llms.txt and /llms-full.txt (the latest docs only),
+ * and one `.md` file per page of every version in `public/`, served next to the HTML (`/docs/signals` →
+ * `/docs/signals.md`, `/docs/v0.6/signals` → `/docs/v0.6/signals.md`).
  */
-function writeMarkdown(docs: Rendered[], sections: string[]): void {
-  const pages = docs.map(({ slug, title, description, section, markdown }) => ({
+function writeMarkdown(latest: Version, older: Version[]): void {
+  const pages = latest.docs.map(({ slug, title, description, section, url, markdown }) => ({
     slug,
     title,
     description,
     section,
-    url: `${SITE}${pageUrl(slug)}`,
-    markdownUrl: `${SITE}${markdownUrl(slug)}`,
+    url: `${SITE}${url}`,
+    markdownUrl: `${SITE}${markdownUrl(url)}`,
     markdown,
   }))
   writeFileSync(
     join(outDir, 'markdown.ts'),
     `// Generated by scripts/build-content.ts. Do not edit.
 export interface DocMarkdown { slug: string; title: string; description: string; section: string; url: string; markdownUrl: string; markdown: string }
-export const sections: string[] = ${JSON.stringify(sections)}
+export const sections: string[] = ${JSON.stringify(latest.sections)}
 export const pages: DocMarkdown[] = ${JSON.stringify(pages)}
 `,
   )
   rmSync(join(publicDir, 'docs'), { recursive: true, force: true })
   rmSync(join(publicDir, 'docs.md'), { force: true })
-  mkdirSync(join(publicDir, 'docs'), { recursive: true })
-  for (const d of docs) writeFileSync(join(publicDir, markdownUrl(d.slug).slice(1)), d.markdown)
+  for (const d of [latest, ...older].flatMap((v) => v.docs)) {
+    const file = join(publicDir, markdownUrl(d.url).slice(1))
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, d.markdown)
+  }
 }
 
 /** The home page's numbers come from the same measurement as CI's size check, never typed by hand. */
@@ -340,7 +432,7 @@ build()
 
 if (process.argv.includes('--watch')) {
   let timer: ReturnType<typeof setTimeout> | undefined
-  for (const dir of [docsDir, snippetsDir]) {
+  for (const dir of [docsDir, snippetsDir, ...(existsSync(versionsDir) ? [versionsDir] : [])]) {
     watch(dir, { recursive: true }, () => {
       clearTimeout(timer)
       timer = setTimeout(() => {
