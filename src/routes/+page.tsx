@@ -305,11 +305,11 @@ export default function Home() {
       <section class="home-hero">
         <HeroField client:idle />
         <div class="home-hero-copy">
-          <a class="announce" href="/docs/runtimes">
+          <a class="announce" href="/docs/routing#typed-routes">
             <span class="pm-badge" data-variant="solid">
-              New
+              0.5
             </span>
-            Compile the same app to native Rust <Icon data={arrowRight} />
+            Typed routes, params and loader data <Icon data={arrowRight} />
           </a>
           <h1>
             Ship HTML,
