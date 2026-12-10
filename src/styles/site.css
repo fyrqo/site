@@ -5,6 +5,11 @@
 .pm-site-nav a[aria-current="page"] {
   color: var(--pm-color-accent-text);
 }
+/* Until Prismora's own fix ships: its code block is a grid whose one column grew with the longest line, so on a phone
+   the code was cut off by the block instead of scrolling inside it. */
+.pm-code {
+  grid-template-columns: minmax(0, 1fr);
+}
 .pm-prose .pm-code pre,
 .pm-code pre.shiki {
   margin: 0;
@@ -305,30 +310,96 @@ fieldset.seg {
   text-align: center;
 }
 
-/* Mobile menu (native popover, no JS) */
-.mobile-menu {
+/* Bottom sheets (the phone menu, the docs menu): native popovers, no JS. They slide up from the bottom edge over a
+   dimmed page, carry a grab handle and a title with a close button, scroll inside, and keep clear of the home
+   indicator, as an app's sheets do. Light dismiss, Escape and the back button close them. */
+.sheet {
   position: fixed;
-  inset: 4rem 0.75rem auto auto;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: min(85dvh, 44rem);
   margin: 0;
-  inline-size: min(18rem, 100vw - 1.5rem);
-  padding: 0.5rem;
-  border: 1px solid var(--pm-color-border);
-  border-radius: var(--pm-radius-xl);
+  padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-block-start: 1px solid var(--pm-color-border);
+  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0;
   background: var(--pm-color-bg-surface);
   color: var(--pm-color-fg);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+  box-shadow: 0 -16px 48px rgb(0 0 0 / 0.22);
+  translate: 0 100%;
+  transition:
+    translate var(--pm-duration-normal) var(--pm-ease-decelerate),
+    display var(--pm-duration-normal) allow-discrete,
+    overlay var(--pm-duration-normal) allow-discrete;
+  &:popover-open {
+    translate: 0 0;
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+  &::backdrop {
+    background: rgb(0 0 0 / 0);
+    transition:
+      background-color var(--pm-duration-normal),
+      display var(--pm-duration-normal) allow-discrete,
+      overlay var(--pm-duration-normal) allow-discrete;
+  }
+  &:popover-open::backdrop {
+    background: rgb(0 0 0 / 0.4);
+    @starting-style {
+      background: rgb(0 0 0 / 0);
+    }
+  }
+  /* The grab handle. */
+  &::before {
+    content: "";
+    display: block;
+    inline-size: 2.5rem;
+    block-size: 0.3rem;
+    margin: 0.5rem auto 0;
+    border-radius: 999px;
+    background: var(--pm-color-border-strong, var(--pm-color-border));
+  }
+}
+.sheet-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0 0.5rem 0.5rem;
+  background: var(--pm-color-bg-surface);
+}
+.sheet-title {
+  margin: 0;
+  font-size: var(--pm-font-size-lg);
+  font-weight: 700;
+}
+
+/* The phone menu: big touch rows, then the colour mode. */
+.mobile-menu {
   &:popover-open {
     display: grid;
-    animation: dialog-in var(--pm-duration-normal) var(--pm-ease-decelerate);
+    align-content: start;
   }
   & > a {
-    padding: 0.7rem 0.85rem;
+    display: flex;
+    align-items: center;
+    min-block-size: 3rem;
+    padding-inline: 0.85rem;
     border-radius: var(--pm-radius-md);
     color: var(--pm-color-fg);
     font-weight: 500;
     text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  & > a:hover {
+  & > a:is(:hover, :active) {
     background: var(--pm-color-bg-hover);
   }
 }

@@ -31,7 +31,8 @@
     overflow: auto;
     padding-inline-end: 0.5rem;
   }
-  .docs-nav-toggle {
+  .docs-fab,
+  #docs-menu {
     display: none;
   }
 }
@@ -43,17 +44,54 @@
     align-self: start;
   }
 }
-.docs-nav-toggle {
+/* The phone's docs menu button: floating at the bottom, above the home indicator, the current page on it. */
+.docs-fab {
+  position: fixed;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: 50%;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-inline-size: calc(100% - 2rem);
+  min-block-size: 3rem;
+  padding-inline: 1.1rem 1.25rem;
+  translate: -50% 0;
   border: 1px solid var(--pm-color-border);
-  border-radius: var(--pm-radius-lg);
+  border-radius: 999px;
   background: var(--pm-color-bg-surface);
-  & > summary {
-    padding: 0.75rem 1rem;
-    font-weight: 600;
-    cursor: pointer;
+  color: var(--pm-color-fg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  & span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  & .docs-nav {
-    padding: 0 0.5rem 0.75rem;
+  & svg {
+    flex: none;
+    color: var(--pm-color-accent-text);
+  }
+  &:active {
+    scale: 0.97;
+  }
+}
+/* Room under the article for the floating button. */
+@media (width < 50rem) {
+  .docs {
+    padding-block-end: 6rem;
+  }
+}
+#docs-menu .docs-nav {
+  padding: 0 0.25rem 0.5rem;
+  & a {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    font-size: var(--pm-font-size-md);
   }
 }
 .docs-nav {
