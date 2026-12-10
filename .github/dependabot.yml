@@ -14,9 +14,9 @@ updates:
     groups:
       # The site's own stack: a Fyrqo or Prismora release, one PR each.
       fyrqo:
-        patterns: ['fyrqo']
+        patterns: ["fyrqo"]
       prismora:
-        patterns: ['@prismora/*']
+        patterns: ["@prismora/*"]
       tooling:
         dependency-type: development
 
@@ -26,4 +26,4 @@ updates:
       interval: weekly
     groups:
       actions:
-        patterns: ['*']
+        patterns: ["*"]
