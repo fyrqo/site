@@ -43,7 +43,6 @@ export const head = {
       property: 'og:description',
       content: 'Compiled signals, inferred islands, 0 KB by default. TypeScript or native Rust.',
     },
-    { property: 'og:image', content: 'https://fyrqo.com/brand/fyrqo-1024.png' },
   ],
 }
 

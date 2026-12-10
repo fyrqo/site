@@ -44,7 +44,7 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.config.ts", "**/routes/**"],
+      "includes": ["**/*.config.ts", "**/routes/**", "src/og.tsx"],
       "linter": {
         "rules": {
           "style": {
