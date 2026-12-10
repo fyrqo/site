@@ -24,6 +24,7 @@ import { Marked, type Tokens } from 'marked'
 import { createHighlighter } from 'shiki'
 import { docUrl, versionLinks } from '../src/lib/docs-versions.ts'
 import { SITE } from '../src/lib/site.ts'
+import { htmlText } from './html-text.ts'
 import { jsLabel, stripTypes } from './strip-types.ts'
 import { minorOfVersion, type Release, type VersionsManifest } from './versions.ts'
 
@@ -216,7 +217,7 @@ function renderDoc(file: string, minor: string | undefined, version: string): Re
         const inner = this.parser.parseInline(tokens)
         if (depth === 1) return ''
         const id = slugify(inner)
-        if (depth <= 3) toc.push({ id, text: inner.replace(/<[^>]+>/g, ''), depth })
+        if (depth <= 3) toc.push({ id, text: htmlText(inner), depth })
         return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>`
       },
       code({ text, lang }: Tokens.Code) {
