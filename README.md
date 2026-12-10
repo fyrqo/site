@@ -1,4 +1,4 @@
-# fyrqo.com
+# www.fyrqo.com
 
 The website and docs of [Fyrqo](https://github.com/fyrqo/fyrqo), built with Fyrqo (static
 adapter, islands, client navigation) and [Prismora](https://www.npmjs.com/org/prismora).
