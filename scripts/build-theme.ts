@@ -1,5 +1,5 @@
 /** Generates the Fyrqo theme for Prismora from the brand seed. Run: `bun run theme`. */
-import { buildThemeCss, defineTheme } from '@prismora/theme'
+import { buildThemeCss, defineTheme } from '@prismora/elements/theme'
 
 const theme = defineTheme({
   name: 'fyrqo',
