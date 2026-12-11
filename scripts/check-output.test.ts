@@ -47,6 +47,10 @@ describe('checkOutput', () => {
     put('llms.txt', `- [Signals](${SITE}/docs/signals.md)`)
     put('llms-full.txt', `<!-- Source: ${SITE}/docs/signals -->`)
     put('search.json', JSON.stringify([{ slug: '' }, { slug: 'signals' }]))
+    put(
+      '_redirects',
+      '# comment\n/docs/v0.6 /docs/v0.6/introduction 301\n/docs/v0.6/ /docs/v0.6/introduction 301\n',
+    )
     expect(checkOutput(dir)).toEqual([])
     expect(
       readPages(dir)
@@ -64,8 +68,11 @@ describe('checkOutput', () => {
       ['/', '/docs', '/docs/v0.6/islands'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
     )
     put('search.json', JSON.stringify([{ slug: 'v0.6/routing' }]))
+    put('_redirects', '/docs/v0.5 /docs/v0.5/introduction 301\n/docs/signals/ /docs 301\n')
     expect(checkOutput(dir).sort()).toEqual(
       [
+        '_redirects: /docs/v0.5 → /docs/v0.5/introduction, which is no page',
+        '_redirects: /docs/signals/ is a page, which the redirect would hide',
         '/docs/signals: not in sitemap.xml',
         '/docs/v0.6/bare: no og:image',
         '/docs/v0.6/islands: broken link /docs/v0.6/nope',

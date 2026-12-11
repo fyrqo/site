@@ -4,7 +4,8 @@
  *   - a page without a link preview image, or one whose image isn't a PNG in the output;
  *   - an older docs page (`/docs/v0.6/…`) that is indexable, has no canonical link to an existing latest page,
  *     or is listed in sitemap.xml, llms.txt, llms-full.txt or search.json;
- *   - a latest docs page that isn't indexable or isn't in the sitemap.
+ *   - a latest docs page that isn't indexable or isn't in the sitemap;
+ *   - a redirect in `_redirects` to no page, or from an address that is a page (the redirect would hide it).
  * Runs after `fyrqo build` and scripts/sitemap.ts in `bun run build`.
  *   bun scripts/check-output.ts [dir]
  */
@@ -130,6 +131,13 @@ export function checkOutput(dir: string): string[] {
     if (llms.includes(`${SITE}${path}`)) problems.push(`${path}: in llms.txt or llms-full.txt`)
     if (search.some((e) => typeof e.slug === 'string' && `/docs/${e.slug}` === path))
       problems.push(`${path}: in search.json`)
+  }
+  for (const line of read('_redirects').split('\n')) {
+    const [from, to] = line.trim().split(/\s+/)
+    if (!from || from.startsWith('#') || !to) continue
+    if (!resolves(dir, to)) problems.push(`_redirects: ${from} → ${to}, which is no page`)
+    if (resolves(dir, from.replace(/(.)\/$/, '$1')))
+      problems.push(`_redirects: ${from} is a page, which the redirect would hide`)
   }
   return problems
 }
