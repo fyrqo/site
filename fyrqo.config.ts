@@ -52,5 +52,7 @@ export default defineConfig({
   },
   // The inline scripts above are allowed by their hashes, which the build adds to script-src.
   security: { csp: true, hsts: true, frameOptions: true, crossOriginOpenerPolicy: true },
-  budgets: { clientJs: 20, css: 40 },
+  // clientJs was 20 until Fyrqo 0.9.0 (2026-12-12): its client router grew by about 0.9 KB (form edits, scroll and
+  // focus kept across navigations, bounded prefetch), and every script of the site together measures 21.06 KB.
+  budgets: { clientJs: 21.5, css: 40 },
 })
