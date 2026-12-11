@@ -294,7 +294,9 @@ test('client navigation updates the page in place, keeping islands, stores and l
 })
 
 test('navigation state: slow guard shows the overlay, a dismissed guard cancels', async () => {
-  const ctx = await browser.newContext()
+  // No service worker: once it controls the page, requests go through it and the slow network emulated below
+  // (on the page's target only) no longer applies, so the docs skeleton would sometimes never show.
+  const ctx = await browser.newContext({ serviceWorkers: 'block' })
   const { page, errors } = await open(ctx, '/showcase')
   await page.locator('#nav-lab').scrollIntoViewIfNeeded()
   await islandLoaded(page, 'NavLab')
