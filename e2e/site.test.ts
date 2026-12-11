@@ -8,7 +8,14 @@ import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { chromium, devices } from 'playwright-core'
 
 const site = join(import.meta.dir, '..')
-const port = 4900 + Math.floor(Math.random() * 300)
+// A port the OS has free (its ephemeral range): a random one in 4900-5199 sometimes hit 5060 or 5061, which Chrome
+// refuses (ERR_UNSAFE_PORT), or one in use.
+const port = (() => {
+  const probe = Bun.serve({ port: 0, fetch: () => new Response() })
+  const free = probe.port
+  probe.stop(true)
+  return free
+})()
 const origin = `http://localhost:${port}`
 let server: ReturnType<typeof Bun.spawn>
 let browser: Browser
@@ -294,7 +301,9 @@ test('client navigation updates the page in place, keeping islands, stores and l
 })
 
 test('navigation state: slow guard shows the overlay, a dismissed guard cancels', async () => {
-  const ctx = await browser.newContext()
+  // No service worker: once it controls the page, requests go through it and the slow network emulated below
+  // (on the page's target only) no longer applies, so the docs skeleton would sometimes never show.
+  const ctx = await browser.newContext({ serviceWorkers: 'block' })
   const { page, errors } = await open(ctx, '/showcase')
   await page.locator('#nav-lab').scrollIntoViewIfNeeded()
   await islandLoaded(page, 'NavLab')
