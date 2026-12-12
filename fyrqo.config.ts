@@ -9,6 +9,13 @@ import { defineConfig } from 'fyrqo/config'
  */
 const CODE_LANG = `<script>try{var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null'),d=p&&p.d,r=document.documentElement;if(d&&d.codeLang==='js')r.dataset.codeLang='js';document.addEventListener('DOMContentLoaded',function(){var l=r.dataset.codeLang||'ts';document.querySelectorAll('[data-set-lang]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.setLang===l))})})}catch(e){}</script>`
 
+/**
+ * Carries a colour mode and surface saved before the site used Prismora's theme controller (the `prefs` store under
+ * `fyrqo:prefs`) over to the controller's key `pm-theme`, once, so a returning reader keeps them. Runs before
+ * Prismora's no-flash script, which then applies them.
+ */
+const CARRY_THEME = `<script>try{if(!localStorage.getItem('pm-theme')){var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null'),d=p&&p.d,t={};if(d){if(d.mode==='light'||d.mode==='dark')t.mode=d.mode;if(typeof d.surface==='string'&&d.surface!=='flat')t.surface=d.surface;if(t.mode||t.surface)localStorage.setItem('pm-theme',JSON.stringify(t))}}}catch(e){}</script>`
+
 /** Marks client navigations for the page transition in src/styles/nav.css (theme flips keep a plain fade). */
 const PAGE_TURN = `<script>(function(r,t){document.addEventListener('fyrqo:navigate-start',function(){r.setAttribute('data-page-turn','');clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-turn')},900)})})(document.documentElement)</script>`
 
@@ -37,6 +44,7 @@ export default defineConfig({
     lang: 'en',
     head: [
       // Colour mode and surface are Prismora's: its script applies the saved ones (ThemeController) before first paint.
+      CARRY_THEME,
       `<script>${noFlashScript}</script>`,
       CODE_LANG,
       PAGE_TURN,

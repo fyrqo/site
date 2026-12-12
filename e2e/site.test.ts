@@ -95,6 +95,42 @@ test('colour mode is the Prismora theme switch, saved and applied before first p
   await ctx.close()
 })
 
+test('a colour mode and surface saved before Prismora are kept, applied before first paint', async () => {
+  const ctx = await browser.newContext({ colorScheme: 'light' })
+  // What the site's own store saved before it used Prismora's theme controller.
+  await ctx.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1')
+      localStorage.setItem(
+        'fyrqo:prefs',
+        JSON.stringify({ v: 1, d: { mode: 'dark', surface: 'glass' } }),
+      )
+    }
+  })
+  const { page, errors } = await open(ctx, '/docs')
+  await page.waitForSelector('h1')
+  const root = () =>
+    page.evaluate(() => ({
+      mode: document.documentElement.dataset.mode,
+      surface: document.documentElement.dataset.surface,
+    }))
+  expect(await root()).toEqual({ mode: 'dark', surface: 'glass' })
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('pm-theme'))) ?? '{}')).toEqual(
+    {
+      mode: 'dark',
+      surface: 'glass',
+    },
+  )
+  // A choice made since wins over the old one: it is carried over once.
+  await page.click('.site-header pm-theme-switch input[value="light"]')
+  await page.waitForFunction(() => document.documentElement.dataset.mode === 'light')
+  await page.reload()
+  await page.waitForSelector('h1')
+  expect((await root()).mode).toBe('light')
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('the cart syncs across tabs and survives a reload (IndexedDB)', async () => {
   const ctx = await browser.newContext()
   const a = await open(ctx, '/showcase')
