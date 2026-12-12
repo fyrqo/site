@@ -54,5 +54,7 @@ export default defineConfig({
   security: { csp: true, hsts: true, frameOptions: true, crossOriginOpenerPolicy: true },
   // clientJs was 20 until Fyrqo 0.9.0 (2026-12-12): its client router grew by about 0.9 KB (form edits, scroll and
   // focus kept across navigations, bounded prefetch), and every script of the site together measures 21.06 KB.
-  budgets: { clientJs: 21.5, css: 40 },
+  // 21.5 → 22 (2026-12-12, Fyrqo 0.10.0): the fixes for the GPT audit's findings 57–77 grew the router by 452 B (forms
+  // keep each record's values) and the runtime by 150 B (control flow follows its data): 21.84 KB measured.
+  budgets: { clientJs: 22, css: 40 },
 })
