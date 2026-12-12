@@ -18,27 +18,39 @@ export default function DocsLayout(props: LayoutProps) {
   return (
     <div class="docs">
       {/* On a phone the docs menu is a bottom sheet opened from a floating button, as an app's would be; the
-          browser's popover gives it a backdrop, light dismiss and Escape, and the router closes it on navigation. */}
+          browser's popover (a Prismora drawer) gives it a backdrop, light dismiss and Escape, and the router closes it on navigation. */}
       <button type="button" class="docs-fab" popovertarget="docs-menu">
         <Icon data={bookOpen} />
         <span>{current ? current.title : 'Docs'}</span>
       </button>
-      <div id="docs-menu" class="sheet" popover="auto" role="dialog" aria-label="Documentation">
-        <div class="sheet-head">
-          <p class="sheet-title">Documentation</p>
-          <button
-            type="button"
-            class="pm-button"
-            data-variant="ghost"
-            data-icon
-            popovertarget="docs-menu"
-            popovertargetaction="hide"
-            aria-label="Close"
-          >
-            <Icon data={x} />
-          </button>
+      <div
+        id="docs-menu"
+        class="pm-drawer"
+        data-side="bottom"
+        data-sheet
+        popover="auto"
+        role="dialog"
+        aria-labelledby="docs-menu-title"
+      >
+        <header>
+          <h2 id="docs-menu-title" class="pm-dialog-title">
+            Documentation
+          </h2>
+        </header>
+        <button
+          type="button"
+          class="pm-button pm-dialog-close"
+          data-variant="ghost"
+          data-icon
+          popovertarget="docs-menu"
+          popovertargetaction="hide"
+          aria-label="Close"
+        >
+          <Icon data={x} />
+        </button>
+        <div class="pm-dialog-body">
+          <DocsNav name="sheet" version={version} current={current} />
         </div>
-        <DocsNav name="sheet" version={version} current={current} />
       </div>
       <aside class="docs-sidebar" aria-label="Documentation">
         <DocsNav name="sidebar" version={version} current={current} />
@@ -54,18 +66,31 @@ function DocsNav(props: { name: string; version: DocVersion; current: DocPage | 
       {older.length ? (
         <VersionSwitcher name={props.name} current={props.version} page={props.current?.id} />
       ) : null}
-      <nav class="docs-nav">
+      {/* Prismora's sidebar navigation in its plain-HTML form: links that work without JavaScript. */}
+      <nav class="pm-nav" aria-label={`Documentation pages (${props.name})`}>
         <For each={props.version.sections}>
-          {(section) => (
-            <div class="docs-nav-group">
-              <p>{section}</p>
-              <For each={props.version.docs.filter((d) => d.section === section)}>
-                {(d) => (
-                  <a href={d.url} aria-current={d === props.current ? 'page' : undefined}>
-                    {d.title}
-                  </a>
-                )}
-              </For>
+          {(section, i) => (
+            <div class="pm-nav-group" data-labelled>
+              <p class="pm-nav-heading" id={`docs-${props.name}-${i}`}>
+                {section}
+              </p>
+              {/* biome-ignore lint/a11y/noRedundantRoles: Prismora's plain-HTML nav draws a labelled group's guide line on
+                  [role="list"]; the role also keeps the list a list where list-style is none (Safari). */}
+              <ul role="list" class="pm-nav-list" aria-labelledby={`docs-${props.name}-${i}`}>
+                <For each={props.version.docs.filter((d) => d.section === section)}>
+                  {(d) => (
+                    <li class="pm-nav-item">
+                      <a
+                        class="pm-nav-link"
+                        href={d.url}
+                        aria-current={d === props.current ? 'page' : undefined}
+                      >
+                        <span class="pm-nav-label">{d.title}</span>
+                      </a>
+                    </li>
+                  )}
+                </For>
+              </ul>
             </div>
           )}
         </For>

@@ -109,12 +109,15 @@ main {
   gap: 0.4rem;
 }
 
-/* Segmented buttons (mode, surface, filters) */
+/* The showcase's mode and surface pickers, side by side. */
 .theme-controls {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.75rem;
 }
+
+/* Segmented buttons (the todo filters of the showcase) */
 /* Labels for assistive tech only. */
 .sr-only {
   position: absolute !important;
@@ -161,8 +164,7 @@ fieldset.seg {
   &:hover {
     color: var(--pm-color-fg);
   }
-  /* Other toggles: their pressed state. Mode and surface buttons follow <html>'s attributes instead (below). */
-  &[aria-pressed="true"]:not([data-mode-option], [data-surface-option]) {
+  &[aria-pressed="true"] {
     background: var(--pm-color-bg-surface);
     color: var(--pm-color-accent-text);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
@@ -172,22 +174,6 @@ fieldset.seg {
     outline-offset: 1px;
   }
 }
-/* The saved mode and surface, as the no-flash script set them on <html> before first paint: right before the
-   switcher's island wakes up (its server HTML can only say System and Flat). */
-:root:not([data-mode]) .seg-btn[data-mode-option="system"],
-:root[data-mode="light"] .seg-btn[data-mode-option="light"],
-:root[data-mode="dark"] .seg-btn[data-mode-option="dark"],
-:root:not([data-surface]) .seg-btn[data-surface-option="flat"],
-:root[data-surface="flat"] .seg-btn[data-surface-option="flat"],
-:root[data-surface="glass"] .seg-btn[data-surface-option="glass"],
-:root[data-surface="gradient"] .seg-btn[data-surface-option="gradient"],
-:root[data-surface="neumorphic"] .seg-btn[data-surface-option="neumorphic"],
-:root[data-surface="outline"] .seg-btn[data-surface-option="outline"] {
-  background: var(--pm-color-bg-surface);
-  color: var(--pm-color-accent-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
-}
-
 /* Search */
 .search-trigger {
   display: inline-flex;
@@ -219,125 +205,20 @@ fieldset.seg {
     padding-inline: 0.6rem;
   }
 }
-.search-dialog {
-  inline-size: min(40rem, 100vw - 1.5rem);
-  max-block-size: min(32rem, 80dvh);
-  margin: 12dvh auto auto;
-  padding: 0;
-  border: 1px solid var(--pm-color-border);
-  border-radius: var(--pm-radius-xl);
-  background: var(--pm-color-bg-surface);
-  color: var(--pm-color-fg);
-  box-shadow: 0 24px 80px rgb(0 0 0 / 0.35);
-  &::backdrop {
-    background: rgb(10 8 14 / 0.45);
-    backdrop-filter: blur(6px);
-  }
-  &[open] {
-    animation: dialog-in var(--pm-duration-normal) var(--pm-ease-decelerate);
-  }
-}
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    translate: 0 -0.75rem;
-    scale: 0.98;
-  }
-}
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
-  border-block-end: 1px solid var(--pm-color-border);
-  color: var(--pm-color-fg-muted);
-  & input {
-    flex: 1;
-    min-inline-size: 0;
-    border: 0;
-    outline: 0;
-    background: none;
-    color: var(--pm-color-fg);
-    font: inherit;
-    font-size: var(--pm-font-size-md);
-  }
-}
-.search-results {
-  margin: 0;
-  padding: 0.5rem;
-  list-style: none;
-  overflow: auto;
-}
-.search-results a {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.1rem 1rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: var(--pm-radius-md);
-  color: var(--pm-color-fg);
-  text-decoration: none;
-  & .icon {
-    grid-row: 1 / 4;
-    grid-column: 2;
-    align-self: center;
-    opacity: 0;
-    color: var(--pm-color-accent-text);
-  }
-  &:hover,
-  &[aria-selected="true"] {
-    background: var(--pm-color-accent-soft);
-    & .icon {
-      opacity: 1;
-    }
-  }
-}
-.search-section {
-  color: var(--pm-color-accent-text);
-  font-size: var(--pm-font-size-xs);
-  font-weight: 600;
-}
-.search-desc {
-  color: var(--pm-color-fg-muted);
-  font-size: var(--pm-font-size-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.search-empty {
-  margin: 0;
-  padding: 1.5rem;
-  color: var(--pm-color-fg-muted);
-  text-align: center;
-}
-
-/* Bottom sheets (the phone menu, the docs menu): native popovers, no JS. They slide up from the bottom edge over a
-   dimmed page, carry a grab handle and a title with a close button, scroll inside, and keep clear of the home
-   indicator, as an app's sheets do. Light dismiss, Escape and the back button close them. */
-.sheet {
-  position: fixed;
-  inset: auto 0 0;
-  box-sizing: border-box;
-  inline-size: 100%;
-  max-inline-size: 100%;
+/* Bottom sheets (the phone menu, the docs menu): Prismora drawers (`.pm-drawer[data-side="bottom"][data-sheet]`) as
+   native popovers, so they open without JavaScript; light dismiss, Escape and the back button close them.
+   Interim until Prismora opens a popover drawer itself (its `fix/dogfood`, for 0.10): 0.9 slides one in only as a
+   `<dialog open>`, so these rules do it for `:popover-open`. Remove them with that release. */
+.pm-drawer[popover] {
   max-block-size: min(85dvh, 44rem);
-  margin: 0;
-  padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 0;
-  border-block-start: 1px solid var(--pm-color-border);
-  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0;
-  background: var(--pm-color-bg-surface);
-  color: var(--pm-color-fg);
-  box-shadow: 0 -16px 48px rgb(0 0 0 / 0.22);
-  translate: 0 100%;
-  transition:
-    translate var(--pm-duration-normal) var(--pm-ease-decelerate),
-    display var(--pm-duration-normal) allow-discrete,
-    overlay var(--pm-duration-normal) allow-discrete;
+  padding-block-end: calc(var(--pm-space-6) + env(safe-area-inset-bottom, 0px));
   &:popover-open {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
     translate: 0 0;
     @starting-style {
+      opacity: 0;
       translate: 0 100%;
     }
   }
@@ -354,40 +235,12 @@ fieldset.seg {
       background: rgb(0 0 0 / 0);
     }
   }
-  /* The grab handle. */
-  &::before {
-    content: "";
-    display: block;
-    inline-size: 2.5rem;
-    block-size: 0.3rem;
-    margin: 0.5rem auto 0;
-    border-radius: 999px;
-    background: var(--pm-color-border-strong, var(--pm-color-border));
-  }
-}
-.sheet-head {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.25rem 0 0.5rem 0.5rem;
-  background: var(--pm-color-bg-surface);
-}
-.sheet-title {
-  margin: 0;
-  font-size: var(--pm-font-size-lg);
-  font-weight: 700;
 }
 
 /* The phone menu: big touch rows, then the colour mode. */
-.mobile-menu {
-  &:popover-open {
-    display: grid;
-    align-content: start;
-  }
+.mobile-menu .pm-dialog-body {
+  display: grid;
+  align-content: start;
   & > a {
     display: flex;
     align-items: center;
@@ -429,8 +282,14 @@ fieldset.seg {
     color: var(--pm-color-accent-text);
     user-select: none;
   }
+  /* Interim until Prismora keeps an undefined copy button's box (reported from here): the box of the sm icon button
+     it draws, so the command does not grow when the element is defined. */
+  & pm-copy-button:not(:defined) {
+    display: inline-block;
+    inline-size: var(--pm-control-height-sm);
+    block-size: var(--pm-control-height-sm);
+  }
 }
-.copy-btn,
 .icon-btn {
   display: inline-grid;
   place-items: center;

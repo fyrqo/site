@@ -5,7 +5,6 @@ import { FYRQO_VERSION } from '../generated/version.ts'
 import { GITHUB, isCurrent, NAV } from '../lib/site.ts'
 import { Icon } from './Icon.tsx'
 import { Search } from './islands/Search.tsx'
-import { ThemeControls } from './islands/ThemeControls.tsx'
 import { Logo } from './Logo.tsx'
 
 export function SiteHeader(props: { url: URL }) {
@@ -32,7 +31,7 @@ export function SiteHeader(props: { url: URL }) {
         <div class="pm-site-actions">
           <Search client:idle />
           <span class="pm-site-wide">
-            <ThemeControls client:idle />
+            <pm-theme-switch />
           </span>
           <a
             class="pm-button pm-site-wide"
@@ -55,26 +54,39 @@ export function SiteHeader(props: { url: URL }) {
           </button>
         </div>
       </header>
-      <nav id="site-menu" class="mobile-menu sheet" popover="auto" aria-label="Menu">
-        <div class="sheet-head">
-          <p class="sheet-title">Menu</p>
-          <button
-            type="button"
-            class="pm-button"
-            data-variant="ghost"
-            data-icon
-            popovertarget="site-menu"
-            popovertargetaction="hide"
-            aria-label="Close menu"
-          >
-            <Icon data={x} />
-          </button>
-        </div>
-        <a href="/">Home</a>
-        <For each={NAV}>{(item) => <a href={item.href}>{item.label}</a>}</For>
-        <a href={GITHUB}>GitHub</a>
-        <div class="mobile-menu-theme">
-          <ThemeControls client:visible labels />
+      {/* A Prismora drawer as a native popover: it opens without JavaScript; light dismiss, Escape and the back
+          button close it, and the router closes it on navigation. */}
+      <nav
+        id="site-menu"
+        class="pm-drawer mobile-menu"
+        data-side="bottom"
+        data-sheet
+        popover="auto"
+        aria-labelledby="site-menu-title"
+      >
+        <header>
+          <h2 id="site-menu-title" class="pm-dialog-title">
+            Menu
+          </h2>
+        </header>
+        <button
+          type="button"
+          class="pm-button pm-dialog-close"
+          data-variant="ghost"
+          data-icon
+          popovertarget="site-menu"
+          popovertargetaction="hide"
+          aria-label="Close menu"
+        >
+          <Icon data={x} />
+        </button>
+        <div class="pm-dialog-body">
+          <a href="/">Home</a>
+          <For each={NAV}>{(item) => <a href={item.href}>{item.label}</a>}</For>
+          <a href={GITHUB}>GitHub</a>
+          <div class="mobile-menu-theme">
+            <pm-theme-switch show-labels />
+          </div>
         </div>
       </nav>
     </>

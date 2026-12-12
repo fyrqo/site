@@ -1,0 +1,18 @@
+/**
+ * The Prismora elements the site's pages use, each with the import that defines it. One dynamic import each, so the
+ * build puts every element in its own chunk (Lit and Prismora's base in one shared chunk), and a page loads only the
+ * ones it has. `pm-command` is not here: the search island loads it when search is first opened.
+ */
+export const DEFINITIONS: Record<string, () => Promise<unknown>> = {
+  'pm-copy-button': () => import('@prismora/elements/copy-button'),
+  'pm-segmented': () => import('@prismora/elements/segmented'),
+  'pm-tabs': () => import('@prismora/elements/tabs'),
+  'pm-theme-switch': () => import('@prismora/elements/theme-switch'),
+}
+
+/** The tags of `DEFINITIONS` that are in `root` and not defined yet. */
+export function undefinedTags(root: ParentNode): string[] {
+  return Object.keys(DEFINITIONS).filter(
+    (tag) => !customElements.get(tag) && root.querySelector(tag) !== null,
+  )
+}

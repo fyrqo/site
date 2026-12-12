@@ -11,7 +11,11 @@
 @import "@prismora/elements/css/components/accordion.css";
 @import "@prismora/elements/css/components/alert.css";
 @import "@prismora/elements/css/components/overlay.css";
+@import "@prismora/elements/css/components/dialog.css";
+@import "@prismora/elements/css/components/drawer.css";
 @import "@prismora/elements/css/components/popover.css";
+@import "@prismora/elements/css/components/table.css";
+@import "@prismora/elements/css/components/nav.css";
 @import "@prismora/elements/css/components/site.css";
 @import "@prismora/elements/css/components/extras.css";
 @import "./styles/site.css";

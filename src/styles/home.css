@@ -372,75 +372,25 @@
   }
 }
 
-/* ---------- Code tabs: radio + :has(), no JS ---------- */
+/* ---------- Code tabs: Prismora's pm-tabs ---------- */
 .code-tabs {
-  position: relative;
-  display: grid;
-  gap: 0.75rem;
+  display: block;
   max-inline-size: 52rem;
   inline-size: 100%;
   margin-inline: auto;
-}
-.code-tab-input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.code-tab-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  justify-self: center;
-  padding: 0.25rem;
-  border: 1px solid var(--pm-color-border);
-  border-radius: 999px;
-  background: var(--pm-color-bg-subtle);
-  & label {
-    padding: 0.4rem 1rem;
-    border-radius: 999px;
-    color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-sm);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  & label:hover {
-    color: var(--pm-color-fg);
-  }
-}
-.code-tab-panel {
-  display: none;
   & .pm-code {
     box-shadow:
       0 20px 50px -24px rgb(0 0 0 / 0.35),
       var(--pm-sf-well-shadow, none);
   }
 }
-.code-tabs:has(#tab-page:checked) :is(label[for="tab-page"]),
-.code-tabs:has(#tab-island:checked) :is(label[for="tab-island"]),
-.code-tabs:has(#tab-store:checked) :is(label[for="tab-store"]),
-.code-tabs:has(#tab-config:checked) :is(label[for="tab-config"]) {
-  background: var(--pm-color-bg-surface);
-  color: var(--pm-color-accent-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
-}
-.code-tabs:has(#tab-page:focus-visible) label[for="tab-page"],
-.code-tabs:has(#tab-island:focus-visible) label[for="tab-island"],
-.code-tabs:has(#tab-store:focus-visible) label[for="tab-store"],
-.code-tabs:has(#tab-config:focus-visible) label[for="tab-config"] {
-  outline: 2px solid var(--pm-color-ring);
-  outline-offset: 2px;
-}
-.code-tabs:has(#tab-page:checked) [data-panel="page"],
-.code-tabs:has(#tab-island:checked) [data-panel="island"],
-.code-tabs:has(#tab-store:checked) [data-panel="store"],
-.code-tabs:has(#tab-config:checked) [data-panel="config"] {
-  display: block;
-  animation: panel-in var(--pm-duration-normal) var(--pm-ease-decelerate);
-}
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    translate: 0 6px;
+/* Interim until Prismora draws undefined tabs itself (its fix/dogfood, for 0.10): before the element is defined, and
+   without JavaScript, the tab names cannot switch anything, so only the panels show, one after another. */
+.code-tabs:not(:defined) {
+  display: grid;
+  gap: 1rem;
+  & > pm-tab {
+    display: none;
   }
 }
 
