@@ -1,13 +1,14 @@
+import { SURFACES } from '@prismora/elements/theme'
+import { For } from 'fyrqo'
 import { CartBadge, CartDemo } from '../../components/islands/Cart.tsx'
 import { NavLab } from '../../components/islands/NavLab.tsx'
 import { ResourceDemo } from '../../components/islands/Resource.tsx'
-import { ThemeControls } from '../../components/islands/ThemeControls.tsx'
 import { TodoDemo } from '../../components/islands/Todos.tsx'
 
 export const head = {
   title: 'Showcase: global state & persistence · Fyrqo',
   description:
-    'Live demos of Fyrqo stores: an IndexedDB cart synced across tabs, URL-synced filters, localStorage todos, cached async data and global theme preferences.',
+    'Live demos of Fyrqo stores: an IndexedDB cart synced across tabs, URL-synced filters, localStorage todos, cached async data, and Prismora theme preferences.',
 }
 
 export default function Showcase() {
@@ -76,13 +77,18 @@ export default function Showcase() {
             <div>
               <h2>Global preferences</h2>
               <p class="muted">
-                The same store as the switch in the header. Change it here and the header updates,
-                along with every other tab. Surfaces come from Prismora.
+                Prismora's theme controller, the same one as the switch in the header. Change it
+                here and the header updates, along with every other tab.
               </p>
             </div>
-            <span class="pm-badge">global store · no flash on load</span>
+            <span class="pm-badge">saved · no flash on load</span>
           </header>
-          <ThemeControls surfaces labels />
+          <div class="theme-controls">
+            <pm-theme-switch show-labels />
+            <pm-segmented label="Surface" data-theme="surface" value="flat">
+              <For each={SURFACES}>{(s) => <pm-segment value={s}>{s}</pm-segment>}</For>
+            </pm-segmented>
+          </div>
           <div class="surface-preview">
             <div class="pm-card">
               <header>

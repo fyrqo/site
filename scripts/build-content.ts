@@ -20,6 +20,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
+import { alertTriangle, badgeInfo, type IconData, icon, info, lightbulb } from '@prismora/icons'
 import { Marked, type Tokens } from 'marked'
 import { createHighlighter } from 'shiki'
 import { docUrl, versionLinks } from '../src/lib/docs-versions.ts'
@@ -111,6 +112,22 @@ function highlight(code: string, lang: string): string {
       colorReplacements: { 'github-light-high-contrast': { '#66707b': '#4b525b' } },
     })
     .replace(/<pre class="shiki[^"]*"[^>]*>/, '<pre class="shiki" tabindex="0">')
+}
+
+type CalloutKind = 'NOTE' | 'TIP' | 'WARNING' | 'IMPORTANT'
+
+/** GitHub's alert kinds (`> [!NOTE]`) as Prismora alert tones, with their title and icon. */
+const CALLOUTS: Record<CalloutKind, { tone: string; title: string; icon: IconData }> = {
+  NOTE: { tone: 'info', title: 'Note', icon: info },
+  TIP: { tone: 'success', title: 'Tip', icon: lightbulb },
+  WARNING: { tone: 'warning', title: 'Warning', icon: alertTriangle },
+  IMPORTANT: { tone: 'accent', title: 'Important', icon: badgeInfo },
+}
+
+/** A Markdown alert as a Prismora alert (its plain-HTML form: no script, drawn by alert.css). */
+export function callout(kind: CalloutKind, body: string): string {
+  const c = CALLOUTS[kind]
+  return `<aside class="pm-alert" data-tone="${c.tone}" role="note"><span class="pm-alert-icon">${icon(c.icon)}</span><p class="pm-alert-title">${c.title}</p><div class="pm-alert-body">${body}</div></aside>`
 }
 
 interface Heading {
@@ -229,8 +246,7 @@ function renderDoc(file: string, minor: string | undefined, version: string): Re
         const inner = this.parser.parse(tokens)
         const m = /^<p>\[!(NOTE|TIP|WARNING|IMPORTANT)\]\s*/.exec(inner)
         if (!m) return `<blockquote>${inner}</blockquote>`
-        const kind = (m[1] as string).toLowerCase()
-        return `<aside class="callout" data-kind="${kind}"><strong>${m[1]?.[0]}${m[1]?.slice(1).toLowerCase()}</strong>${inner.replace(m[0], '<p>')}</aside>`
+        return callout(m[1] as CalloutKind, inner.replace(m[0], '<p>'))
       },
       table(token: Tokens.Table) {
         const head = token.header
@@ -242,7 +258,8 @@ function renderDoc(file: string, minor: string | undefined, version: string): Re
               `<tr>${r.map((c) => `<td>${this.parser.parseInline(c.tokens)}</td>`).join('')}</tr>`,
           )
           .join('')
-        return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
+        // Prismora's plain-HTML table, in its frame; the frame scrolls sideways on a narrow screen.
+        return `<div class="pm-table-wrap"><div class="pm-table-scroll"><table class="pm-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`
       },
     },
   })

@@ -5,9 +5,9 @@
     "": {
       "name": "fyrqo-site",
       "dependencies": {
-        "@prismora/elements": "^0.7.0",
-        "@prismora/fonts": "^0.7.0",
-        "@prismora/icons": "^0.7.0",
+        "@prismora/elements": "^0.9.0",
+        "@prismora/fonts": "^0.9.0",
+        "@prismora/icons": "^0.9.0",
         "fyrqo": "^0.10.0",
       },
       "devDependencies": {
@@ -123,11 +123,11 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.162.0", "", {}, "sha512-SVukuGasuFVkkizEZzNKauDslMfxkN7zxH/62XF81EBwOutSbuiR+ZfhUNB5ub3qPou2Wdr0Pho2Q5fGal2hLQ=="],
 
-    "@prismora/elements": ["@prismora/elements@0.7.0", "", { "dependencies": { "@lit/reactive-element": "^2.1.0", "lit": "^3" }, "peerDependencies": { "@angular/core": ">=20", "@angular/forms": ">=20", "react": ">=18.2", "solid-js": ">=1.8", "svelte": ">=5.25.6", "vue": ">=3.3" }, "optionalPeers": ["@angular/core", "@angular/forms", "react", "solid-js", "svelte", "vue"] }, "sha512-1FuWj6ui9nFodBYNDU4dHDLblZJenMimwDWCgzlwfw/MKcJYeASFO8zf53SeNzXWNcvpog4yhSEDGYEIQTEXfA=="],
+    "@prismora/elements": ["@prismora/elements@0.9.0", "", { "dependencies": { "@lit/reactive-element": "^2.1.0", "lit": "^3" }, "peerDependencies": { "@angular/core": ">=20", "@angular/forms": ">=20", "react": ">=18.2", "solid-js": ">=1.8", "svelte": ">=5.25.6", "vue": ">=3.3" }, "optionalPeers": ["@angular/core", "@angular/forms", "react", "solid-js", "svelte", "vue"] }, "sha512-Gijpg6Zqbxfhe4NF91gHbc2TGvwXPbcJqWBZf9Sc/5rF/AbG9vgCF698BpjB006EY9nsgdI/yvSvEublyAvUSQ=="],
 
-    "@prismora/fonts": ["@prismora/fonts@0.7.0", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.1", "@fontsource-variable/inter": "^5.3.1", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/elements": "^0.7.0" } }, "sha512-NlViqU9k5ruwD9nbvbaFMcEXlziWYJmCwkR8x024vb9h6/5gSSs3LL9R6t4+YfmalVvRdWajRsBvyBWf8P0e+g=="],
+    "@prismora/fonts": ["@prismora/fonts@0.9.0", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.1", "@fontsource-variable/inter": "^5.3.1", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/elements": "^0.9.0" } }, "sha512-4cJx/7YID6lV6s1c6zg94jfhbVrBkZfBGBxihHH9OtdqBQ+XgZC1zW2BeKdbgo7oRaf7+IWNb1o94e/LOkPrjQ=="],
 
-    "@prismora/icons": ["@prismora/icons@0.7.0", "", {}, "sha512-TcQFRA5n1U0JAZRzSz6GbTxhe5D+/aC04aWgySYDoS8H5hmEPihNleuzoGCZaiKx1rBjEiH9LHpJXx2aD4GLqA=="],
+    "@prismora/icons": ["@prismora/icons@0.9.0", "", {}, "sha512-2nDUd9J3f/8RQSZ+AwV0lJ10OylT2SlmqSGjBj6s0rZp2VbrogxxsOBaP6tR9MpG286Lk+fj/zeIgVnJMFDPsw=="],
 
     "@resvg/resvg-wasm": ["@resvg/resvg-wasm@2.6.2", "", {}, "sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw=="],
 

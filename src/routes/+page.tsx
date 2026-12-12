@@ -22,11 +22,11 @@ import {
   vercel,
 } from '@prismora/icons/brands'
 import { For } from 'fyrqo'
+import { CopyCommand } from '../components/CopyCommand.tsx'
 import { FeatureArt, type FeatureArtKind } from '../components/FeatureArt.tsx'
 import { HeroArt } from '../components/HeroArt.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { IslandsDiagram } from '../components/IslandsDiagram.tsx'
-import { CopyCommand } from '../components/islands/CopyCommand.tsx'
 import { HeroField } from '../components/islands/HeroField.tsx'
 import { SparkButton, SparkMeter } from '../components/islands/Spark.tsx'
 import { sizes } from '../generated/sizes.ts'
@@ -499,28 +499,12 @@ export default function Home() {
             File routes, loaders, global stores and a one-line deploy target. All TypeScript.
           </p>
         </div>
-        <div class="code-tabs" data-reveal>
-          <For each={TABS}>
-            {(t, i) => (
-              <input
-                class="code-tab-input"
-                type="radio"
-                name="code-tab"
-                id={`tab-${t.id}`}
-                checked={i === 0}
-                aria-label={t.label}
-              />
-            )}
-          </For>
-          <div class="code-tab-list">
-            <For each={TABS}>{(t) => <label for={`tab-${t.id}`}>{t.label}</label>}</For>
-          </div>
-          <For each={TABS}>
-            {(t) => (
-              <div class="code-tab-panel" data-panel={t.id} innerHTML={snippets[t.id] ?? ''} />
-            )}
-          </For>
-        </div>
+        {/* Prismora tabs, one per snippet. Defined when they come into view (the Elements island); until then, and
+            without JavaScript, every snippet shows, each under its file name. */}
+        <pm-tabs class="code-tabs" label="Example code" variant="pills" data-reveal>
+          <For each={TABS}>{(t) => <pm-tab>{t.label}</pm-tab>}</For>
+          <For each={TABS}>{(t) => <pm-tab-panel innerHTML={snippets[t.id] ?? ''} />}</For>
+        </pm-tabs>
       </section>
 
       <section class="pm-site-section" id="demo">

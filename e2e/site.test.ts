@@ -76,20 +76,57 @@ test('every page renders without console errors', async () => {
   await ctx.close()
 })
 
-test('colour mode is a global persisted store, applied before first paint', async () => {
+test('colour mode is the Prismora theme switch, saved and applied before first paint', async () => {
   const ctx = await browser.newContext({ colorScheme: 'light' })
   const { page, errors } = await open(ctx, '/')
-  await page.click('.site-header button[aria-label="Dark mode"]')
+  // <pm-theme-switch>: its radios are in its shadow root, once the Elements island has defined it.
+  await page.click('.site-header pm-theme-switch input[value="dark"]')
   await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark')
-  // A second tab follows (BroadcastChannel).
+  // A second tab reads it before first paint (Prismora's no-flash script), and follows changes (ThemeController).
   const other = await open(ctx, '/docs')
   expect(await other.page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')
   // Reload: the inline head script applies it before any island loads.
   await page.reload({ waitUntil: 'commit' })
   await page.waitForSelector('h1')
   expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')
-  await page.click('.site-header button[aria-label="System mode"]')
+  await page.click('.site-header pm-theme-switch input[value="system"]')
   await other.page.waitForFunction(() => document.documentElement.dataset.mode === undefined)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('a colour mode and surface saved before Prismora are kept, applied before first paint', async () => {
+  const ctx = await browser.newContext({ colorScheme: 'light' })
+  // What the site's own store saved before it used Prismora's theme controller.
+  await ctx.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1')
+      localStorage.setItem(
+        'fyrqo:prefs',
+        JSON.stringify({ v: 1, d: { mode: 'dark', surface: 'glass' } }),
+      )
+    }
+  })
+  const { page, errors } = await open(ctx, '/docs')
+  await page.waitForSelector('h1')
+  const root = () =>
+    page.evaluate(() => ({
+      mode: document.documentElement.dataset.mode,
+      surface: document.documentElement.dataset.surface,
+    }))
+  expect(await root()).toEqual({ mode: 'dark', surface: 'glass' })
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('pm-theme'))) ?? '{}')).toEqual(
+    {
+      mode: 'dark',
+      surface: 'glass',
+    },
+  )
+  // A choice made since wins over the old one: it is carried over once.
+  await page.click('.site-header pm-theme-switch input[value="light"]')
+  await page.waitForFunction(() => document.documentElement.dataset.mode === 'light')
+  await page.reload()
+  await page.waitForSelector('h1')
+  expect((await root()).mode).toBe('light')
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -174,14 +211,66 @@ test('docs render with a table of contents, and ⌘K search finds pages', async 
   )
   await page.waitForTimeout(100)
   await page.keyboard.press('Control+k')
-  await page.waitForSelector('dialog.search-dialog[open]')
+  // Prismora's command palette, loaded with the index on first open.
+  await page.waitForSelector('pm-command dialog[open]')
   await page.keyboard.type('persist')
-  await page.waitForSelector('.search-results a[href="/docs/persistence"]')
+  await page
+    .locator('pm-command .pm-option[data-active]', { hasText: 'Persistence & sync' })
+    .waitFor()
   await page.keyboard.press('Enter')
   await page.waitForURL(`${origin}/docs/persistence`)
-  expect(await page.textContent('h1')).toBe('Persistence & sync')
+  await page.waitForFunction(
+    () => document.querySelector('h1')?.textContent === 'Persistence & sync',
+  )
+  // The router took it: one document, no reload.
+  expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1)
   const index = (await (await fetch(`${origin}/search.json`)).json()) as { slug: string }[]
   expect(index.length).toBeGreaterThan(15)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('Prismora elements load only where a page has them, and keep working across client navigation', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/docs/signals')
+  await page.waitForLoadState('networkidle')
+  // A docs page has no tabs: their chunk is not loaded.
+  expect(await page.evaluate(() => customElements.get('pm-tabs') === undefined)).toBe(true)
+  /** Clicks a link to `path` and resolves once the router has finished rendering it. */
+  const go = (path: string) =>
+    page.evaluate(
+      (p) =>
+        new Promise<void>((resolve) => {
+          document.addEventListener('fyrqo:navigate-end', () => resolve(), { once: true })
+          const a = document.createElement('a')
+          a.href = p
+          document.body.append(a)
+          a.click()
+        }),
+      path,
+    )
+  const tabs = page.locator('pm-tabs.code-tabs')
+  /** The home page's code tabs: tab `n` shows its panel, and only that one. */
+  const switchTabs = async (n: number) => {
+    await tabs.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => customElements.get('pm-tabs') !== undefined)
+    await tabs.locator('pm-tab').nth(n).click()
+    // Its panels are hidden="until-found" (find-in-page still reaches them), so the attribute says which shows.
+    await page.waitForFunction((n) => {
+      const panels = [...document.querySelectorAll('pm-tabs.code-tabs > pm-tab-panel')]
+      return panels.length === 4 && panels.every((p, i) => p.hasAttribute('hidden') === (i !== n))
+    }, n)
+  }
+  await go('/')
+  await switchTabs(1)
+  // The same page again, then away and back: the element the router keeps or brings back still works.
+  await go('/')
+  await switchTabs(2)
+  await switchTabs(0)
+  await go('/docs')
+  await go('/')
+  await switchTabs(3)
+  expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1)
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -226,7 +315,7 @@ test('docs versions: the menu opens the same page in an older version, which say
   // The sidebar and previous / next stay inside the version.
   const prefix = href.replace(/signals$/, '')
   const links = await page
-    .locator('.docs-sidebar .docs-nav a, .docs-pager a')
+    .locator('.docs-sidebar .pm-nav a, .docs-pager a')
     .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
   expect(links.length).toBeGreaterThan(10)
   expect(links.filter((l) => !l.startsWith(prefix))).toEqual([])

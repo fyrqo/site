@@ -85,18 +85,10 @@
     padding-block-end: 6rem;
   }
 }
-#docs-menu .docs-nav {
-  padding: 0 0.25rem 0.5rem;
-  & a {
-    display: flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-    font-size: var(--pm-font-size-md);
-  }
-}
-.docs-nav {
-  display: grid;
-  gap: 1.25rem;
+/* Prismora's sidebar navigation (.pm-nav, plain HTML). In the phone's sheet, rows big enough for a thumb. */
+#docs-menu .pm-nav-link {
+  min-block-size: 2.75rem;
+  font-size: var(--pm-font-size-md);
 }
 /* The docs version menu (src/components/VersionSwitcher.tsx), above the page list. */
 .docs-version {
@@ -124,35 +116,6 @@
   margin-block-end: 1.5rem;
   & p {
     margin: 0;
-  }
-}
-.docs-nav-group {
-  display: grid;
-  gap: 1px;
-  & p {
-    margin: 0 0 0.3rem;
-    padding-inline: 0.75rem;
-    color: var(--pm-color-fg);
-    font-size: var(--pm-font-size-xs);
-    font-weight: 700;
-    letter-spacing: var(--pm-tracking-wide);
-    text-transform: uppercase;
-  }
-  & a {
-    padding: 0.35rem 0.75rem;
-    border-radius: var(--pm-radius-md);
-    color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-sm);
-    text-decoration: none;
-  }
-  & a:hover {
-    background: var(--pm-color-bg-hover);
-    color: var(--pm-color-fg);
-  }
-  & a[aria-current="page"] {
-    background: var(--pm-color-accent-soft);
-    color: var(--pm-color-accent-text);
-    font-weight: 600;
   }
 }
 .docs-article {
@@ -203,62 +166,18 @@
     font-size: 0.88em;
   }
 }
-.table-wrap {
+/* Prismora's alerts (the Markdown callouts) and tables, spaced as blocks of the article. */
+.doc-body > :is(.pm-alert, .pm-table-wrap) {
   margin-block: 1.25rem;
-  overflow-x: auto;
-  border: 1px solid var(--pm-color-border);
-  border-radius: var(--pm-radius-lg);
 }
-.table-wrap table {
-  inline-size: 100%;
-  margin: 0;
-  border-collapse: collapse;
-  font-size: var(--pm-font-size-sm);
+.doc-body .pm-alert-body > :is(p, ul, ol) {
+  margin-block: 0.25rem 0;
 }
-.table-wrap :is(th, td) {
-  padding: 0.6rem 0.85rem;
-  border-block-end: 1px solid var(--pm-color-border-subtle);
-  text-align: start;
+.doc-body .pm-table :where(th, td) {
   vertical-align: top;
 }
-.table-wrap tr:last-child td {
-  border-block-end: 0;
-}
-.table-wrap th {
-  background: var(--pm-color-bg-subtle);
-  font-weight: 600;
-}
-.table-wrap th:empty {
+.doc-body .pm-table th:empty {
   display: none;
-}
-.callout {
-  --_c: var(--pm-color-info-solid);
-  --_bg: var(--pm-color-info-soft);
-  margin-block: 1.25rem;
-  padding: 0.9rem 1.1rem;
-  border-inline-start: 3px solid var(--_c);
-  border-radius: var(--pm-radius-md);
-  background: var(--_bg);
-  & > strong {
-    display: block;
-    margin-block-end: 0.2rem;
-    font-size: var(--pm-font-size-sm);
-  }
-  & p {
-    margin: 0;
-  }
-  &[data-kind="tip"] {
-    --_c: var(--pm-color-success-solid);
-    --_bg: var(--pm-color-success-soft);
-  }
-  &[data-kind="warning"] {
-    --_c: var(--pm-color-warning-solid);
-    --_bg: var(--pm-color-warning-soft);
-  }
-  &[data-kind="important"] {
-    --_c: var(--pm-color-accent-solid);
-    --_bg: var(--pm-color-accent-soft);
-  }
 }
 .docs-pager {
   display: grid;

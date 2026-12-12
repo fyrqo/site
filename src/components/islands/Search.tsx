@@ -1,7 +1,10 @@
-import { arrowRight, search } from '@prismora/icons'
-import { computed, For, onMount, Show, signal } from 'fyrqo'
+import type { CommandItem, PmCommand } from '@prismora/elements/command'
+import { search } from '@prismora/icons'
+import { onMount } from 'fyrqo'
+import { navigate } from 'fyrqo/navigation'
 import { Icon } from '../Icon.tsx'
 
+/** A page of `/search.json` (src/routes/search.json). */
 interface Entry {
   slug: string
   title: string
@@ -10,43 +13,36 @@ interface Entry {
   text: string
 }
 
-const href = (e: Entry): string => (e.slug ? `/docs/${e.slug}` : '/docs')
-
-function score(e: Entry, q: string): number {
-  const t = e.title.toLowerCase()
-  if (t === q) return 100
-  if (t.startsWith(q)) return 60
-  if (t.includes(q)) return 40
-  if (e.description.toLowerCase().includes(q)) return 20
-  return e.text.toLowerCase().includes(q) ? 10 : 0
+/** A docs page as a palette item: its title, grouped by section, found by the words of its description too. */
+const item = (e: Entry): CommandItem => {
+  const href = e.slug ? `/docs/${e.slug}` : '/docs'
+  return {
+    value: href,
+    label: e.title,
+    group: e.section,
+    keywords: e.description.toLowerCase().split(/\W+/).filter(Boolean),
+    href,
+  }
 }
 
-/** ⌘K docs search. The index is fetched on first open, then searched in memory. */
+/**
+ * Docs search: Prismora's command palette (`<pm-command>`) over `/search.json`. The element and the index are both
+ * loaded when search is first opened (⌘K / Ctrl+K, `/`, or the button), not before: most visits never search.
+ * A chosen page opens through Fyrqo's client router.
+ */
 export function Search() {
-  const query = signal('')
-  const entries = signal<Entry[] | null>(null)
-  const active = signal(0)
-  let dialog: HTMLDialogElement | undefined
-  let input: HTMLInputElement | undefined
-
-  const results = computed(() => {
-    const list = entries.value ?? []
-    const q = query.value.trim().toLowerCase()
-    if (!q) return list.slice(0, 7)
-    return list
-      .map((e) => ({ e, s: score(e, q) }))
-      .filter((r) => r.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 8)
-      .map((r) => r.e)
-  })
-
+  let palette: PmCommand | undefined
+  let ready: Promise<void> | undefined
+  const load = (): Promise<void> =>
+    (ready ??= Promise.all([
+      import('@prismora/elements/command'),
+      fetch('/search.json').then((r) => r.json() as Promise<Entry[]>),
+    ]).then(([, entries]) => {
+      if (palette) palette.items = entries.map(item)
+    }))
   const open = async () => {
-    if (!dialog || dialog.open) return
-    dialog.showModal()
-    input?.select()
-    if (!entries.value)
-      entries.value = (await fetch('/search.json').then((r) => r.json())) as Entry[]
+    await load()
+    palette?.show()
   }
 
   onMount(() => {
@@ -56,27 +52,27 @@ export function Search() {
       )
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (dialog?.open) dialog.close()
+        if (palette?.open) palette.hide()
         else void open()
-      } else if (e.key === '/' && !typing) {
+      } else if (e.key === '/' && !typing && !palette?.open) {
         e.preventDefault()
         void open()
       }
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  })
-
-  const onInputKey = (e: KeyboardEvent) => {
-    const n = results.value.length
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    // The palette would follow the link with a full page load (location.assign): the router takes it instead.
+    const onSelect = (e: Event) => {
+      const { href } = (e as CustomEvent<{ item: CommandItem }>).detail.item
+      if (!href) return
       e.preventDefault()
-      if (n) active.value = (active.value + (e.key === 'ArrowDown' ? 1 : n - 1)) % n
-    } else if (e.key === 'Enter') {
-      const hit = results.value[active.value]
-      if (hit) location.href = href(hit)
+      void navigate(href)
     }
-  }
+    document.addEventListener('keydown', onKey)
+    palette?.addEventListener('pm-select', onSelect)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      palette?.removeEventListener('pm-select', onSelect)
+    }
+  })
 
   return (
     <>
@@ -84,62 +80,21 @@ export function Search() {
         type="button"
         class="search-trigger"
         aria-label="Search docs"
+        aria-keyshortcuts="Control+K Meta+K /"
         onClick={() => void open()}
       >
         <Icon data={search} />
         <span class="search-label">Search docs</span>
         <kbd class="pm-kbd">⌘K</kbd>
       </button>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: closes on a backdrop click; <dialog> handles Esc itself */}
-      <dialog
-        class="search-dialog"
-        aria-label="Search the docs"
-        ref={(el) => (dialog = el as HTMLDialogElement)}
-        onClick={(e) => {
-          if (e.target === dialog) dialog?.close()
-        }}
-      >
-        <div class="search-box">
-          <Icon data={search} />
-          <input
-            ref={(el) => (input = el as HTMLInputElement)}
-            type="search"
-            placeholder="Search the docs…"
-            aria-label="Search the docs"
-            autocomplete="off"
-            onInput={(e) => {
-              query.value = (e.target as HTMLInputElement).value
-              active.value = 0
-            }}
-            onKeyDown={onInputKey}
-          />
-          <kbd class="pm-kbd">Esc</kbd>
-        </div>
-        <Show when={entries.value} fallback={<p class="search-empty">Loading the index…</p>}>
-          <Show
-            when={results.value.length > 0}
-            fallback={<p class="search-empty">No results for “{query.value}”.</p>}
-          >
-            <ul class="search-results">
-              <For each={results.value}>
-                {(r) => (
-                  <li>
-                    <a
-                      href={href(r)}
-                      data-active={results.value[active.value] === r ? '' : undefined}
-                    >
-                      <span class="search-section">{r.section}</span>
-                      <strong>{r.title}</strong>
-                      <span class="search-desc">{r.description}</span>
-                      <Icon data={arrowRight} />
-                    </a>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </Show>
-        </Show>
-      </dialog>
+      {/* Its own shortcut is off (shortcut=""): the island's above also opens it before it is defined. */}
+      <pm-command
+        ref={(el) => (palette = el as PmCommand)}
+        label="Search the docs"
+        placeholder="Search the docs…"
+        empty-text="No page matches."
+        shortcut=""
+      />
     </>
   )
 }
