@@ -20,7 +20,7 @@
     "@prismora/elements": "^0.7.0",
     "@prismora/fonts": "^0.7.0",
     "@prismora/icons": "^0.7.0",
-    "fyrqo": "^0.9.0"
+    "fyrqo": "^0.9.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
