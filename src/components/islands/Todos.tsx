@@ -17,9 +17,9 @@ export function TodoDemo() {
     ),
   )
   return (
-    <div class="todo-demo">
+    <div class="pm-stack pm-gap-4 todo-demo">
       <form
-        class="todo-form"
+        class="pm-cluster pm-gap-2 todo-form"
         onSubmit={(e) => {
           e.preventDefault()
           todos.add(draft.value)
@@ -27,7 +27,7 @@ export function TodoDemo() {
         }}
       >
         <input
-          class="todo-input"
+          class="pm-input pm-grow todo-input"
           placeholder="What needs doing?"
           aria-label="New todo"
           value={draft.value}
@@ -37,43 +37,59 @@ export function TodoDemo() {
           Add
         </button>
       </form>
-      <ul class="todo-list">
+      <ul
+        class="pm-list todo-list" /* biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none, and Prismora resets only role="list" lists */
+        role="list"
+        aria-label="Todos"
+      >
         <For each={shown.value}>
           {(t) => (
-            <li class={{ done: t.done }}>
-              <label>
-                <input type="checkbox" checked={t.done} onChange={() => todos.toggle(t.id)} />
-                <span>{t.title}</span>
+            <li class="pm-list-item">
+              <label class="pm-list-main pm-check-label">
+                <input
+                  type="checkbox"
+                  class="pm-checkbox"
+                  checked={t.done}
+                  onChange={() => todos.toggle(t.id)}
+                />
+                {t.done ? <s class="pm-muted">{t.title}</s> : <span>{t.title}</span>}
               </label>
-              <button
-                type="button"
-                class="icon-btn"
-                aria-label={`Delete ${t.title}`}
-                onClick={() => todos.remove(t.id)}
-              >
-                <Icon data={trash2} />
-              </button>
+              <span class="pm-list-end">
+                <button
+                  type="button"
+                  class="pm-button"
+                  data-variant="ghost"
+                  data-size="sm"
+                  data-icon
+                  aria-label={`Delete ${t.title}`}
+                  onClick={() => todos.remove(t.id)}
+                >
+                  <Icon data={trash2} />
+                </button>
+              </span>
             </li>
           )}
         </For>
       </ul>
-      <footer class="todo-footer">
-        <span>{todos.left.value} left</span>
-        <fieldset class="seg">
-          <legend class="sr-only">Filter</legend>
+      <footer class="pm-cluster pm-justify-between pm-gap-3 todo-footer">
+        <span class="pm-muted pm-text-sm">{todos.left.value} left</span>
+        {/* Prismora's segmented control in its plain-HTML form: one filter at a time (radios). */}
+        <div class="pm-segmented" data-size="sm" role="radiogroup" aria-label="Filter">
           <For each={[...FILTERS]}>
             {(f) => (
+              // biome-ignore lint/a11y/useSemanticElements: Prismora's plain-HTML segmented control: buttons as radios
               <button
                 type="button"
-                class="seg-btn"
-                aria-pressed={filter.value === f ? 'true' : 'false'}
+                class="pm-segment"
+                role="radio"
+                aria-checked={filter.value === f ? 'true' : 'false'}
                 onClick={() => (filter.value = f)}
               >
-                {f}
+                {f.charAt(0).toUpperCase() + f.slice(1)}
               </button>
             )}
           </For>
-        </fieldset>
+        </div>
         <button
           type="button"
           class="pm-button"

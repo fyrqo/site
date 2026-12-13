@@ -14,25 +14,25 @@ export const head = {
 export default function Showcase() {
   return (
     <>
-      <section class="page-hero">
-        <p class="eyebrow">Showcase</p>
-        <h1>State that follows you everywhere</h1>
+      <section class="pm-hero">
+        <p class="pm-eyebrow">Showcase</p>
+        <h1 class="pm-display">State that follows you everywhere</h1>
         <p class="pm-lead">
           Every demo below is a separate island with its own small chunk. They share global stores,
           persist to the browser, and stay in sync across tabs. Open this page twice, side by side.
         </p>
-        <div class="showcase-badge">
+        <div class="pm-cluster pm-justify-center">
           <CartBadge />
-          <span class="muted">← a different island, same cart store</span>
+          <span class="pm-muted">← a different island, same cart store</span>
         </div>
       </section>
 
-      <section class="pm-site-section showcase" data-space="sm">
-        <article class="demo-block" id="cart-demo">
-          <header>
-            <div>
-              <h2>Shopping cart</h2>
-              <p class="muted">
+      <section class="pm-site-section" data-space="sm">
+        <article class="pm-card" id="cart-demo">
+          <header class="pm-cluster pm-justify-between pm-items-start">
+            <div class="pm-stack pm-gap-1">
+              <h2 class="pm-card-title">Shopping cart</h2>
+              <p class="pm-card-description">
                 <code>defineStore</code> + <code>storage: 'indexeddb'</code>. Reload: it's still
                 there. Add in one tab: the other updates.
               </p>
@@ -42,12 +42,12 @@ export default function Showcase() {
           <CartDemo />
         </article>
 
-        <div class="demo-pair">
-          <article class="demo-block">
-            <header>
-              <div>
-                <h2>Todos</h2>
-                <p class="muted">
+        <div class="pm-grid" data-fit data-min="lg">
+          <article class="pm-card">
+            <header class="pm-cluster pm-justify-between pm-items-start">
+              <div class="pm-stack pm-gap-1">
+                <h2 class="pm-card-title">Todos</h2>
+                <p class="pm-card-description">
                   Saved to localStorage. The filter is a <code>searchParam</code>: try it, then copy
                   the URL.
                 </p>
@@ -57,11 +57,11 @@ export default function Showcase() {
             <TodoDemo />
           </article>
 
-          <article class="demo-block">
-            <header>
-              <div>
-                <h2>Async data</h2>
-                <p class="muted">
+          <article class="pm-card">
+            <header class="pm-cluster pm-justify-between pm-items-start">
+              <div class="pm-stack pm-gap-1">
+                <h2 class="pm-card-title">Async data</h2>
+                <p class="pm-card-description">
                   <code>resource()</code> with a session cache: revisit this page and it renders
                   instantly, then revalidates.
                 </p>
@@ -72,30 +72,32 @@ export default function Showcase() {
           </article>
         </div>
 
-        <article class="demo-block">
-          <header>
-            <div>
-              <h2>Global preferences</h2>
-              <p class="muted">
+        <article class="pm-card">
+          <header class="pm-cluster pm-justify-between pm-items-start">
+            <div class="pm-stack pm-gap-1">
+              <h2 class="pm-card-title">Global preferences</h2>
+              <p class="pm-card-description">
                 Prismora's theme controller, the same one as the switch in the header. Change it
                 here and the header updates, along with every other tab.
               </p>
             </div>
             <span class="pm-badge">saved · no flash on load</span>
           </header>
-          <div class="theme-controls">
-            <pm-theme-switch show-labels />
-            <pm-segmented label="Surface" data-theme="surface" value="flat">
-              <For each={SURFACES}>{(s) => <pm-segment value={s}>{s}</pm-segment>}</For>
+          <div class="pm-cluster pm-gap-3">
+            <pm-theme-switch show-labels size="sm" />
+            <pm-segmented label="Surface" data-theme="surface" value="flat" size="sm">
+              <For each={SURFACES}>
+                {(s) => <pm-segment value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</pm-segment>}
+              </For>
             </pm-segmented>
           </div>
-          <div class="surface-preview">
-            <div class="pm-card">
+          <div class="pm-measure" style="--pm-measure-normal: 32rem; margin-inline: 0">
+            <div class="pm-card" data-size="sm">
               <header>
                 <span class="pm-card-title">A Prismora card</span>
                 <span class="pm-card-description">Painted by the surface you picked.</span>
               </header>
-              <div class="surface-preview-actions">
+              <div class="pm-cluster">
                 <button type="button" class="pm-button" data-variant="solid">
                   Primary
                 </button>
@@ -110,11 +112,11 @@ export default function Showcase() {
           </div>
         </article>
 
-        <article class="demo-block" id="nav-lab">
-          <header>
-            <div>
-              <h2>Navigation lab</h2>
-              <p class="muted">
+        <article class="pm-card" id="nav-lab">
+          <header class="pm-cluster pm-justify-between pm-items-start">
+            <div class="pm-stack pm-gap-1">
+              <h2 class="pm-card-title">Navigation lab</h2>
+              <p class="pm-card-description">
                 This site uses client navigation: links update the page in place, and only what
                 changed is touched. Turn on the slow network to see the loading bar, the bolt badge
                 for slow loads and the docs skeleton. Then use your browser's back button.
@@ -125,8 +127,8 @@ export default function Showcase() {
           <NavLab />
         </article>
 
-        <article class="demo-block how">
-          <h2>How it's wired</h2>
+        <article class="pm-card">
+          <h2 class="pm-card-title">How it's wired</h2>
           <div class="pm-prose">
             <p>
               Each store is a module-level <code>defineStore()</code>. Islands call{' '}

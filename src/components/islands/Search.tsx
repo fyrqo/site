@@ -1,5 +1,5 @@
 import type { CommandItem, PmCommand } from '@prismora/elements/command'
-import { search } from '@prismora/icons'
+import { arrowRight, fileText, search } from '@prismora/icons'
 import { onMount } from 'fyrqo'
 import { navigate } from 'fyrqo/navigation'
 import { Icon } from '../Icon.tsx'
@@ -13,13 +13,20 @@ interface Entry {
   text: string
 }
 
-/** A docs page as a palette item: its title, grouped by section, found by the words of its description too. */
+/**
+ * A docs page as a palette item: its section over its title, its description under it, a page icon before and an
+ * arrow after (the palette's `group-display="inline"` keeps the best match first instead of grouping by section).
+ * Found by the words of its description too.
+ */
 const item = (e: Entry): CommandItem => {
   const href = e.slug ? `/docs/${e.slug}` : '/docs'
   return {
     value: href,
     label: e.title,
     group: e.section,
+    description: e.description,
+    icon: fileText.name,
+    iconEnd: arrowRight.name,
     keywords: e.description.toLowerCase().split(/\W+/).filter(Boolean),
     href,
   }
@@ -36,8 +43,10 @@ export function Search() {
   const load = (): Promise<void> =>
     (ready ??= Promise.all([
       import('@prismora/elements/command'),
+      import('@prismora/elements/icon'),
       fetch('/search.json').then((r) => r.json() as Promise<Entry[]>),
-    ]).then(([, entries]) => {
+    ]).then(([, { registerIcons }, entries]) => {
+      registerIcons([fileText, arrowRight])
       if (palette) palette.items = entries.map(item)
     }))
   const open = async () => {
@@ -78,13 +87,13 @@ export function Search() {
     <>
       <button
         type="button"
-        class="search-trigger"
+        class="pm-search-trigger"
         aria-label="Search docs"
         aria-keyshortcuts="Control+K Meta+K /"
         onClick={() => void open()}
       >
         <Icon data={search} />
-        <span class="search-label">Search docs</span>
+        <span class="pm-search-trigger-text">Search docs</span>
         <kbd class="pm-kbd">⌘K</kbd>
       </button>
       {/* Its own shortcut is off (shortcut=""): the island's above also opens it before it is defined. */}
@@ -93,6 +102,7 @@ export function Search() {
         label="Search the docs"
         placeholder="Search the docs…"
         empty-text="No page matches."
+        group-display="inline"
         shortcut=""
       />
     </>

@@ -16,12 +16,18 @@ export default function DocsLayout(props: LayoutProps) {
   const path = props.url.pathname.replace(/\/+$/, '')
   const current = version.docs.find((d) => d.url === path)
   return (
-    <div class="docs">
+    <div class="pm-docs">
       {/* On a phone the docs menu is a bottom sheet opened from a floating button, as an app's would be; the
           browser's popover (a Prismora drawer) gives it a backdrop, light dismiss and Escape, and the router closes it on navigation. */}
-      <button type="button" class="docs-fab" popovertarget="docs-menu">
+      <button
+        type="button"
+        class="pm-button pm-fab pm-docs-open"
+        data-variant="outline"
+        data-position="center"
+        popovertarget="docs-menu"
+      >
         <Icon data={bookOpen} />
-        <span>{current ? current.title : 'Docs'}</span>
+        <span class="pm-truncate">{current ? current.title : 'Docs'}</span>
       </button>
       <div
         id="docs-menu"
@@ -52,7 +58,7 @@ export default function DocsLayout(props: LayoutProps) {
           <DocsNav name="sheet" version={version} current={current} />
         </div>
       </div>
-      <aside class="docs-sidebar" aria-label="Documentation">
+      <aside class="pm-docs-nav" aria-label="Documentation">
         <DocsNav name="sidebar" version={version} current={current} />
       </aside>
       {props.children}

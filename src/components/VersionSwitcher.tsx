@@ -1,8 +1,6 @@
-import { check, chevronsUpDown } from '@prismora/icons'
 import { For } from 'fyrqo'
 import { type DocVersion, versions } from '../generated/docs.ts'
 import { docUrl } from '../lib/docs-versions.ts'
-import { Icon } from './Icon.tsx'
 
 /** Page `id` in version `v`, else that version's docs home. */
 export function urlIn(v: DocVersion, id: string | undefined): string {
@@ -29,15 +27,13 @@ export function VersionSwitcher(props: {
     <div class="docs-version">
       <button
         type="button"
-        class="pm-button"
-        data-variant="outline"
+        class="pm-input pm-picker-trigger"
         popovertarget={menu}
         aria-label={`Docs version: Fyrqo ${versionLabel(props.current)}`}
       >
-        <span>Fyrqo {versionLabel(props.current)}</span>
-        <Icon data={chevronsUpDown} />
+        <span class="pm-picker-value">Fyrqo {versionLabel(props.current)}</span>
       </button>
-      <nav id={menu} class="pm-menu docs-version-menu" popover="auto" aria-label="Docs versions">
+      <nav id={menu} class="pm-menu" popover="auto" aria-label="Docs versions">
         <For each={versions}>
           {(v) => (
             <a
@@ -45,8 +41,7 @@ export function VersionSwitcher(props: {
               href={urlIn(v, props.page)}
               aria-current={v === props.current ? 'true' : undefined}
             >
-              <span>Fyrqo {versionLabel(v)}</span>
-              {v === props.current ? <Icon data={check} /> : null}
+              Fyrqo {versionLabel(v)}
             </a>
           )}
         </For>

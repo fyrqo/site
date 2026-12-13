@@ -1,13 +1,14 @@
 import { noFlashScript } from '@prismora/elements/theme'
+import { CODE_VARIANTS_KEY, codeVariantScript } from '@prismora/elements/utils/code-variants'
 import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'
 
 /**
- * Applies the saved language of code examples before first paint (no flash). Reads the envelope `{ v, d }` that the
- * `prefs` store persists under `fyrqo:prefs`. Once the document is parsed it also marks the saved choice
- * `aria-pressed` in the code blocks' TS / JS switches, before the CodeCopy island wakes up.
+ * Carries the language of code examples saved before the site used Prismora's code block (the `prefs` store under
+ * `fyrqo:prefs`, `codeLang`) over to the key Prismora's code blocks share (`pm-code-variants`, sync key `code-lang`),
+ * once. Runs before Prismora's codeVariantScript, which then shows the saved version before first paint.
  */
-const CODE_LANG = `<script>try{var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null'),d=p&&p.d,r=document.documentElement;if(d&&d.codeLang==='js')r.dataset.codeLang='js';document.addEventListener('DOMContentLoaded',function(){var l=r.dataset.codeLang||'ts';document.querySelectorAll('[data-set-lang]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.setLang===l))})})}catch(e){}</script>`
+const CARRY_CODE_LANG = `<script>try{var k='${CODE_VARIANTS_KEY}',v=JSON.parse(localStorage.getItem(k)||'{}');if(!v['code-lang']){var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null');if(p&&p.d&&p.d.codeLang==='js'){v['code-lang']='js';localStorage.setItem(k,JSON.stringify(v))}}}catch(e){}</script>`
 
 /**
  * Carries a colour mode and surface saved before the site used Prismora's theme controller (the `prefs` store under
@@ -46,7 +47,9 @@ export default defineConfig({
       // Colour mode and surface are Prismora's: its script applies the saved ones (ThemeController) before first paint.
       CARRY_THEME,
       `<script>${noFlashScript}</script>`,
-      CODE_LANG,
+      // The version of a code example the reader chose (TSX or JSX), on every code block before first paint.
+      CARRY_CODE_LANG,
+      `<script>${codeVariantScript}</script>`,
       PAGE_TURN,
       '<meta property="og:site_name" content="Fyrqo">',
       '<meta name="twitter:card" content="summary_large_image">',
@@ -68,10 +71,12 @@ export default defineConfig({
   // 21.5 → 22 (2026-12-12, Fyrqo 0.10.0): the fixes for the GPT audit's findings 57–77 grew the router by 452 B (forms
   // keep each record's values) and the runtime by 150 B (control flow follows its data): 21.84 KB measured.
   // 22 → 51 (2026-12-13): the site is built from Prismora's elements (docs/prismora-usage.md), 50.71 KB measured.
-  // Every element is its own chunk, loaded only on a page that has its tag (the Elements island): Lit with
-  // Prismora's base and foundation sheet, shared by all of them, 7.43 KB; pm-command 5.60 (on first search);
-  // pm-tabs 3.89, pm-segmented 2.87, pm-theme-switch 1.47 and pm-copy-button 0.85, with their shared stylesheets
-  // 2.9; the theme controller 3.51 (with the first switch). The heavy part is Prismora's floor of 7.43 KB for one
-  // element on a page, reported to Prismora; per page it is +10.4 KB on a docs page (+14 with the controller).
-  budgets: { clientJs: 51, css: 40 },
+  // 51 → 60 (2026-12-13): 58.76 KB measured (+8.05): pm-code-block for code blocks and their TSX/JSX switch +4.65 KB,
+  // pm-icon and the search result icons +1.72, rich pm-command items +1.31, pm-tabs align +0.20, the rest the
+  // showcase's islands on Prismora's classes. This budget adds up every script of every page; a reader loads one page's
+  // share, as each element is its own chunk loaded only where its tag is (the Elements island): / 43.85 KB, /showcase
+  // 39.76, a docs page 34.12, /brand and the 404 28.44 (inline scripts included). Shared by all elements: Lit with
+  // Prismora's base and foundation sheet, 7.49 KB. A budget per page would check what a reader pays; that is a Fyrqo
+  // option still to propose (an RFC).
+  budgets: { clientJs: 60, css: 40 },
 })

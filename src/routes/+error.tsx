@@ -16,12 +16,16 @@ const TITLES: Record<number, string> = {
 /** Shown for any error under this folder that no closer `+error.tsx` handles. */
 export default function ErrorPage(props: ErrorProps) {
   return (
-    <section class="pm-hero not-found">
-      <p class="eyebrow">Error {props.status}</p>
-      <h1>{TITLES[props.status] ?? 'This spark went out.'}</h1>
+    <section class="pm-hero" data-fill>
+      <p class="pm-eyebrow">Error {props.status}</p>
+      <h1 class="pm-display">{TITLES[props.status] ?? 'This spark went out.'}</h1>
       <p class="pm-lead">{props.message}</p>
-      {props.stack ? <pre class="error-stack">{props.stack}</pre> : null}
-      <div class="hero-actions">
+      {props.stack ? (
+        <pm-code-block label="Stack" hide-wrap class="pm-measure">
+          <pre>{props.stack}</pre>
+        </pm-code-block>
+      ) : null}
+      <div class="pm-cluster pm-justify-center">
         <a class="pm-button" data-variant="solid" href={props.url.pathname}>
           Try again
         </a>

@@ -20,49 +20,67 @@ export function NavLab() {
   })
 
   return (
-    <div class="nav-lab">
-      <dl class="nav-readout" aria-live="polite">
+    <div class="pm-stack pm-gap-5 nav-lab">
+      <dl class="pm-dl nav-readout" data-divided aria-live="polite">
         <div>
           <dt>state</dt>
-          <dd class="nav-state" data-state={nav.state.value}>
-            {nav.state.value}
+          <dd>
+            <span
+              class="pm-status nav-state"
+              data-state={nav.state.value}
+              data-tone={
+                nav.state.value === 'idle'
+                  ? 'neutral'
+                  : nav.state.value === 'submitting'
+                    ? 'warning'
+                    : 'accent'
+              }
+              data-pulse={nav.state.value === 'idle' ? undefined : ''}
+            >
+              <span class="pm-status-dot" aria-hidden="true" />
+              {nav.state.value}
+            </span>
           </dd>
         </div>
         <div>
           <dt>going to</dt>
-          <dd>{nav.to.value ? nav.to.value.pathname : '—'}</dd>
+          <dd class="pm-font-mono pm-text-sm">{nav.to.value ? nav.to.value.pathname : '—'}</dd>
         </div>
         <div>
           <dt>progress</dt>
           <dd>
-            <span class="nav-meter" style={{ '--p': String(nav.progress.value) }} />
+            <div class="pm-meter" data-size="sm">
+              <div class="pm-meter-track">
+                <div class="pm-meter-fill" style={`--pm-value:${nav.progress.value * 100}`} />
+              </div>
+            </div>
           </dd>
         </div>
       </dl>
-      <div class="nav-lab-controls">
-        <label class="nav-check">
-          <input
-            type="checkbox"
-            checked={slow.value}
-            onChange={(e) => {
-              slow.value = (e.currentTarget as HTMLInputElement).checked
-            }}
-          />
-          Slow network: add 1.5 s to every navigation
-        </label>
-        <label class="nav-draft">
-          <span>Unsaved draft (type, then click a link)</span>
-          <input
-            class="pm-input"
-            value={draft.value}
-            placeholder="Something worth keeping…"
-            onInput={(e) => {
-              draft.value = (e.currentTarget as HTMLInputElement).value
-            }}
-          />
-        </label>
+      <label class="pm-check-label nav-check">
+        <input
+          type="checkbox"
+          class="pm-checkbox"
+          checked={slow.value}
+          onChange={(e) => {
+            slow.value = (e.currentTarget as HTMLInputElement).checked
+          }}
+        />
+        Slow network: add 1.5 s to every navigation
+      </label>
+      <div class="pm-field">
+        <label for="nav-draft">Unsaved draft (type, then click a link)</label>
+        <input
+          id="nav-draft"
+          class="pm-input"
+          value={draft.value}
+          placeholder="Something worth keeping…"
+          onInput={(e) => {
+            draft.value = (e.currentTarget as HTMLInputElement).value
+          }}
+        />
       </div>
-      <nav class="nav-lab-links" aria-label="Try a navigation">
+      <nav class="pm-cluster nav-lab-links" aria-label="Try a navigation">
         <a class="pm-button" data-variant="soft" href="/docs/navigation">
           Docs: Navigation
         </a>

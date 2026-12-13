@@ -10,17 +10,26 @@ const money = (n: number): string => `€${n.toFixed(2)}`
 export function CartDemo() {
   const cart = useStore(cartStore)
   return (
-    <div class="cart-demo">
-      <ul class="products">
+    <div class="pm-split cart-demo" data-side="end" style="--pm-side: 18rem">
+      <ul
+        class="pm-grid pm-gap-3 products"
+        data-fit
+        data-min="sm"
+        // biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none, and Prismora resets only role="list" lists
+        role="list"
+        aria-label="Products"
+      >
         <For each={PRODUCTS}>
           {(p) => (
-            <li class="product">
-              <div class="product-art" data-tone={p.tone} aria-hidden="true">
-                <span>{p.name.slice(0, 1)}</span>
-              </div>
-              <div class="product-info">
-                <strong>{p.name}</strong>
-                <span>{money(p.price)}</span>
+            <li class="pm-card product" data-size="sm">
+              <div class="pm-cluster pm-gap-3">
+                <div class="pm-art" data-size="sm" data-tone={p.tone} aria-hidden="true">
+                  {p.name.slice(0, 1)}
+                </div>
+                <div class="pm-stack pm-gap-0">
+                  <strong>{p.name}</strong>
+                  <span class="pm-muted pm-text-sm pm-tabular">{money(p.price)}</span>
+                </div>
               </div>
               <button
                 type="button"
@@ -35,35 +44,49 @@ export function CartDemo() {
           )}
         </For>
       </ul>
-      <section class="cart" aria-label="Cart">
-        <header>
+      <section class="pm-card cart" aria-label="Cart">
+        <header class="pm-cluster">
           <Icon data={shoppingCart} />
           <strong>Cart</strong>
           <span class="pm-badge" data-variant="solid">
             {cart.count.value}
           </span>
         </header>
-        <Show when={cart.$hydrated.value} fallback={<p class="muted">Opening IndexedDB…</p>}>
+        <Show when={cart.$hydrated.value} fallback={<p class="pm-muted">Opening IndexedDB…</p>}>
           <Show
             when={cart.lines.value.length > 0}
-            fallback={<p class="muted">Empty. Add something, then reload the page.</p>}
+            fallback={<p class="pm-muted">Empty. Add something, then reload the page.</p>}
           >
-            <ul class="lines">
+            <ul
+              class="pm-list" /* biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none, and Prismora resets only role="list" lists */
+              role="list"
+              aria-label="Cart lines"
+            >
               <For each={cart.lines.value}>
                 {(line) => (
-                  <li>
-                    <span>{cart.product(line.id)?.name}</span>
-                    <span class="qty">
+                  <li class="pm-list-item">
+                    <span class="pm-list-main">{cart.product(line.id)?.name}</span>
+                    <span class="pm-list-end pm-button-group">
                       <button
                         type="button"
+                        class="pm-button"
+                        data-variant="outline"
+                        data-size="sm"
+                        data-icon
                         aria-label={`Remove one ${line.id}`}
                         onClick={() => cart.decrement(line.id)}
                       >
                         <Icon data={minus} />
                       </button>
-                      <output>{line.qty}</output>
+                      <output class="pm-button" data-variant="outline" data-size="sm">
+                        {line.qty}
+                      </output>
                       <button
                         type="button"
+                        class="pm-button"
+                        data-variant="outline"
+                        data-size="sm"
+                        data-icon
                         aria-label={`Add one ${line.id}`}
                         onClick={() => cart.add(line.id)}
                       >
@@ -76,7 +99,7 @@ export function CartDemo() {
             </ul>
             <footer>
               <span>
-                Total <strong>{money(cart.total.value)}</strong>
+                Total <strong class="pm-tabular">{money(cart.total.value)}</strong>
               </span>
               <button
                 type="button"
@@ -99,7 +122,7 @@ export function CartDemo() {
 export function CartBadge() {
   const cart = useStore(cartStore)
   return (
-    <a class="cart-badge" href="#cart-demo">
+    <a class="pm-button cart-badge" data-variant="outline" data-size="sm" href="#cart-demo">
       <Icon data={shoppingCart} />
       <span>Cart</span>
       <span class="pm-badge" data-variant="solid">

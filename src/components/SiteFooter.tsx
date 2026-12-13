@@ -7,11 +7,11 @@ export function SiteFooter() {
     <footer class="pm-site-footer">
       <div class="pm-site-footer-cols">
         <div>
-          <a class="brand" href="/">
+          <a class="pm-brand" href="/">
             <Logo />
-            <span class="brand-name">Fyrqo</span>
+            <span class="pm-brand-name pm-font-display">Fyrqo</span>
           </a>
-          <p class="muted">
+          <p class="pm-muted">
             Ship HTML, not JavaScript. An open-source TypeScript framework with compiled signals and
             inferred islands.
           </p>

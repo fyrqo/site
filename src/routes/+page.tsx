@@ -301,10 +301,10 @@ const FAQ = [
 export default function Home() {
   return (
     <>
-      <section class="home-hero">
+      <section class="pm-hero home-hero" data-layout="split">
         <HeroField client:idle />
-        <div class="home-hero-copy">
-          <a class="announce" href="/docs/routing#typed-routes">
+        <div class="pm-hero-copy">
+          <a class="pm-announce" href="/docs/routing#typed-routes">
             <span class="pm-badge" data-variant="solid">
               0.5
             </span>
@@ -313,14 +313,16 @@ export default function Home() {
           <h1>
             Ship HTML,
             <br />
-            <span class="gradient-text">not JavaScript.</span>
+            <span class="pm-gradient-text" data-motion="sweep">
+              not JavaScript.
+            </span>
           </h1>
           <p class="pm-lead">
             Fyrqo is a TypeScript framework where pages are server-rendered HTML and only the
             interactive parts load code. The compiler finds them for you, and can build the server
             side as native Rust.
           </p>
-          <div class="hero-actions">
+          <div class="pm-cluster pm-gap-3">
             <a class="pm-button" data-variant="solid" data-size="lg" href="/docs/quick-start">
               Get started <Icon data={arrowRight} />
             </a>
@@ -329,7 +331,7 @@ export default function Home() {
             </a>
           </div>
           <CopyCommand command="bun create fyrqo my-app" />
-          <ul class="hero-facts" aria-label="At a glance">
+          <ul class="pm-facts" aria-label="At a glance">
             <li>
               <strong>0 KB</strong> static pages
             </li>
@@ -341,30 +343,40 @@ export default function Home() {
             </li>
           </ul>
         </div>
-        <div class="home-hero-art">
-          <HeroArt />
-        </div>
+        <HeroArt />
       </section>
 
-      <section class="runs-on" aria-label="Runs on">
-        <p class="runs-on-title">One build, every runtime and host</p>
-        <div class="marquee">
-          <ul class="marquee-track">
-            <For each={[...RUNTIMES, ...RUNTIMES.map((r) => ({ ...r, copy: true }))]}>
+      <section class="pm-stack pm-gap-3 runs-on" aria-label="Runs on">
+        <p class="pm-caption pm-text-center">One build, every runtime and host</p>
+        {/* Prismora's marquee: pauses on hover and focus, and is a row to scroll with reduced motion. */}
+        {/* biome-ignore lint/a11y/useSemanticElements: a scrollable group of logos, not a form fieldset */}
+        <div class="pm-marquee" tabindex="0" role="group" aria-label="Runtimes and hosts">
+          <div class="pm-marquee-track">
+            <For each={RUNTIMES}>
               {(r) => (
-                <li aria-hidden={'copy' in r ? 'true' : undefined}>
+                <span class="pm-logo">
                   <Icon data={r.icon} />
-                  <span>{r.name}</span>
-                </li>
+                  {r.name}
+                </span>
               )}
             </For>
-          </ul>
+            <span aria-hidden="true" style="display: contents">
+              <For each={RUNTIMES}>
+                {(r) => (
+                  <span class="pm-logo">
+                    <Icon data={r.icon} />
+                    {r.name}
+                  </span>
+                )}
+              </For>
+            </span>
+          </div>
         </div>
       </section>
 
       <section class="pm-site-section" id="islands">
         <div class="pm-site-intro">
-          <p class="eyebrow">How it works</p>
+          <p class="pm-eyebrow">How it works</p>
           <h2>The page arrives complete. Code goes only where it's needed.</h2>
           <p class="pm-lead">
             The server sends finished HTML, readable and indexable immediately. Each island loads on
@@ -372,42 +384,44 @@ export default function Home() {
             replayed once it's ready.
           </p>
         </div>
-        <div class="diagram-frame" data-reveal>
+        <figure class="pm-card" data-reveal>
           <IslandsDiagram />
-        </div>
-        <ol class="steps">
-          <li data-reveal>
-            <span class="step-n">1</span>
-            <strong>Render</strong>
-            <span>Every route renders to HTML on the server, at build time or per request.</span>
-          </li>
-          <li data-reveal>
-            <span class="step-n">2</span>
-            <strong>Infer</strong>
-            <span>
-              The compiler marks components that use signals, stores or events as islands.
-            </span>
-          </li>
-          <li data-reveal>
-            <span class="step-n">3</span>
-            <strong>Wake</strong>
-            <span>
+        </figure>
+        {/* biome-ignore lint/a11y/useSemanticElements: a grid of cards read as a list; Prismora styles the grid on any element */}
+        <div class="pm-grid" data-fit data-min="sm" role="list">
+          {/* biome-ignore lint/a11y/useSemanticElements: as above */}
+          <div class="pm-card pm-feature" data-size="sm" role="listitem" data-reveal>
+            <span class="pm-feature-icon">1</span>
+            <h3>Render</h3>
+            <p>Every route renders to HTML on the server, at build time or per request.</p>
+          </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: as above */}
+          <div class="pm-card pm-feature" data-size="sm" role="listitem" data-reveal>
+            <span class="pm-feature-icon">2</span>
+            <h3>Infer</h3>
+            <p>The compiler marks components that use signals, stores or events as islands.</p>
+          </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: as above */}
+          <div class="pm-card pm-feature" data-size="sm" role="listitem" data-reveal>
+            <span class="pm-feature-icon">3</span>
+            <h3>Wake</h3>
+            <p>
               A {kb(sizes.loader.kb, 1)} loader brings islands to life on visibility, idle time or
               first interaction.
-            </span>
-          </li>
-        </ol>
+            </p>
+          </div>
+        </div>
       </section>
 
       <section class="pm-site-section">
         <div class="pm-site-intro">
-          <p class="eyebrow">Features</p>
+          <p class="pm-eyebrow">Features</p>
           <h2>Everything you need, nothing you ship by accident</h2>
         </div>
-        <div class="feature-grid">
+        <div class="pm-grid" data-fit>
           <For each={FEATURES}>
             {(f) => (
-              <article class="pm-feature feature-card" data-tone={f.tone} data-reveal>
+              <article class="pm-card pm-feature" data-tone={f.tone} data-reveal>
                 <FeatureArt kind={f.art} />
                 <h3>{f.title}</h3>
                 <p>{f.body}</p>
@@ -419,24 +433,24 @@ export default function Home() {
 
       <section class="pm-site-section" id="runtimes">
         <div class="pm-site-intro">
-          <p class="eyebrow">Two runtimes</p>
+          <p class="pm-eyebrow">Two runtimes</p>
           <h2>Write TypeScript. Ship it as TypeScript or Rust.</h2>
           <p class="pm-lead">
             The same app builds for either runtime, as a full app or API only. Both serve the same
             HTML byte for byte, checked in CI.
           </p>
         </div>
-        <div class="runtime-grid">
+        <div class="pm-grid" data-fit data-min="lg">
           <For each={MATRIX}>
             {(r) => (
-              <a class="runtime-card" href="/docs/runtimes" data-reveal>
-                <span class="deploy-icon">
+              <a class="pm-card pm-feature" data-interactive href="/docs/runtimes" data-reveal>
+                <span class="pm-feature-icon">
                   <Icon data={r.icon} />
                 </span>
-                <strong>{r.name}</strong>
-                <code>{r.cmd}</code>
-                <span>{r.hosts}</span>
-                <span class="runtime-note">{r.note}</span>
+                <h3>{r.name}</h3>
+                <code class="pm-text-accent pm-text-sm">{r.cmd}</code>
+                <p>{r.hosts}</p>
+                <p class="pm-text-fg">{r.note}</p>
               </a>
             )}
           </For>
@@ -445,45 +459,48 @@ export default function Home() {
 
       <section class="pm-site-section numbers">
         <div class="pm-site-intro">
-          <p class="eyebrow">Measured, not promised</p>
+          <p class="pm-eyebrow">Measured, not promised</p>
           <h2>Small enough to stop thinking about</h2>
           <p class="pm-lead">
             Brotli sizes, measured when this site was built by the same script that gates CI. Each
             bar is drawn against its budget; going over fails the build.
           </p>
         </div>
-        <div class="numbers-grid">
-          <div class="size-bars" data-reveal>
+        <div class="pm-grid numbers" data-fit data-min="lg">
+          <div class="pm-card" data-reveal>
             <For each={SIZES}>
               {(s) => (
-                <div class="size-row" style={`--w:${Math.max(s.kb / s.budget, 0.012)}`}>
-                  <div class="size-head">
+                <div class="pm-meter" data-fill="gradient" data-reveal>
+                  <div class="pm-meter-head">
                     <span>{s.name}</span>
-                    <span class="size-value">
-                      <strong>{s.kb === 0 ? '0 KB' : kb(s.kb)}</strong>
-                      {s.kb === 0 ? null : <span> / {kb(s.budget)}</span>}
+                    <span class="pm-meter-value">
+                      <strong class="pm-text-fg">{s.kb === 0 ? '0 KB' : kb(s.kb)}</strong>
+                      {s.kb === 0 ? null : ` / ${kb(s.budget)}`}
                     </span>
                   </div>
-                  <div class="size-track">
-                    <span class="size-fill" />
+                  <div class="pm-meter-track">
+                    <div
+                      class="pm-meter-fill"
+                      style={`--pm-value:${Math.max((s.kb / s.budget) * 100, 1.2)}`}
+                    />
                   </div>
-                  <span class="size-note">{s.note}</span>
+                  <span class="pm-caption">{s.note}</span>
                 </div>
               )}
             </For>
           </div>
-          <div class="rings" data-reveal>
-            <For each={['Performance', 'Accessibility', 'Best practices', 'SEO']}>
-              {(label) => (
-                <div class="ring">
-                  <div class="ring-dial">
-                    <span>100</span>
+          <div class="pm-card pm-items-center" data-reveal>
+            <div class="pm-grid pm-gap-6" style="grid-template-columns: repeat(2, 1fr)">
+              <For each={['Performance', 'Accessibility', 'Best practices', 'SEO']}>
+                {(label) => (
+                  <div class="pm-score" data-tone="success" data-reveal style="--pm-value: 100">
+                    <span class="pm-score-value">100</span>
+                    <span class="pm-score-label">{label}</span>
                   </div>
-                  <span class="ring-label">{label}</span>
-                </div>
-              )}
-            </For>
-            <p class="rings-note">
+                )}
+              </For>
+            </div>
+            <p class="pm-caption pm-text-center">
               Lighthouse (mobile) on this site’s home, docs and showcase pages. The examples are
               gated in CI.
             </p>
@@ -493,7 +510,7 @@ export default function Home() {
 
       <section class="pm-site-section">
         <div class="pm-site-intro">
-          <p class="eyebrow">Developer experience</p>
+          <p class="pm-eyebrow">Developer experience</p>
           <h2>Write components. Get islands.</h2>
           <p class="pm-lead">
             File routes, loaders, global stores and a one-line deploy target. All TypeScript.
@@ -501,7 +518,14 @@ export default function Home() {
         </div>
         {/* Prismora tabs, one per snippet. Defined when they come into view (the Elements island); until then, and
             without JavaScript, every snippet shows, each under its file name. */}
-        <pm-tabs class="code-tabs" label="Example code" variant="pills" data-reveal>
+        <pm-tabs
+          class="pm-measure"
+          style="--pm-measure-normal: 52rem"
+          label="Example code"
+          variant="pills"
+          align="center"
+          data-reveal
+        >
           <For each={TABS}>{(t) => <pm-tab>{t.label}</pm-tab>}</For>
           <For each={TABS}>{(t) => <pm-tab-panel innerHTML={snippets[t.id] ?? ''} />}</For>
         </pm-tabs>
@@ -509,27 +533,38 @@ export default function Home() {
 
       <section class="pm-site-section" id="demo">
         <div class="pm-site-intro">
-          <p class="eyebrow">Live demo</p>
+          <p class="pm-eyebrow">Live demo</p>
           <h2>Two islands. One store. Every tab.</h2>
           <p class="pm-lead">
             The button and the meter are separate islands that load independently. They share one
             global store saved to localStorage. Open this page in a second tab and press Ignite.
           </p>
         </div>
-        <div class="demo-card" data-reveal>
-          <div class="demo-pane">
-            <span class="demo-tag">island · SparkButton</span>
+        <div class="pm-card pm-grid demo" data-fit data-min="lg" data-reveal>
+          <div class="pm-stack pm-items-center pm-gap-5">
+            <span class="pm-badge pm-font-mono" data-variant="outline">
+              island · SparkButton
+            </span>
             <SparkButton />
-            <a class="demo-tab-link" href="/#demo" target="_blank" rel="noopener">
+            <a
+              class="pm-button"
+              data-variant="link"
+              data-size="sm"
+              href="/#demo"
+              target="_blank"
+              rel="noopener"
+            >
               Open a second tab <Icon data={arrowUpRight} />
             </a>
           </div>
-          <div class="demo-pane">
-            <span class="demo-tag">island · SparkMeter</span>
+          <div class="pm-stack pm-items-center pm-gap-5">
+            <span class="pm-badge pm-font-mono" data-variant="outline">
+              island · SparkMeter
+            </span>
             <SparkMeter />
           </div>
         </div>
-        <p class="demo-more">
+        <p class="pm-muted pm-text-center">
           More in the <a href="/showcase">showcase</a>: an IndexedDB cart, URL-synced filters and
           cached async data.
         </p>
@@ -537,23 +572,29 @@ export default function Home() {
 
       <section class="pm-site-section">
         <div class="pm-site-intro">
-          <p class="eyebrow">Deploy anywhere</p>
+          <p class="pm-eyebrow">Deploy anywhere</p>
           <h2>One app, every host</h2>
           <p class="pm-lead">
             Switch hosts by changing one line in fyrqo.config.ts. Desktop and mobile apps build with
             Tauri.
           </p>
         </div>
-        <div class="deploy-grid">
+        <div class="pm-grid" data-fit data-min="sm">
           <For each={DEPLOY}>
             {(d) => (
-              <a class="deploy-card" href="/docs/deployment" data-reveal>
-                <span class="deploy-icon">
+              <a
+                class="pm-card pm-feature"
+                data-size="sm"
+                data-interactive
+                href="/docs/deployment"
+                data-reveal
+              >
+                <span class="pm-feature-icon">
                   <Icon data={d.icon} />
                 </span>
-                <strong>{d.name}</strong>
-                <code>fyrqo/adapters/{d.pkg}</code>
-                <span class="deploy-cmd">{d.cmd}</span>
+                <h3>{d.name}</h3>
+                <code class="pm-text-accent pm-text-xs">fyrqo/adapters/{d.pkg}</code>
+                <code class="pm-text-xs pm-muted">{d.cmd}</code>
               </a>
             )}
           </For>
@@ -562,10 +603,10 @@ export default function Home() {
 
       <section class="pm-site-section">
         <div class="pm-site-intro">
-          <p class="eyebrow">FAQ</p>
+          <p class="pm-eyebrow">FAQ</p>
           <h2>Questions, answered</h2>
         </div>
-        <div class="pm-accordion pm-measure faq">
+        <div class="pm-accordion pm-measure">
           <For each={FAQ}>
             {(item) => (
               <details class="pm-accordion-item" name="faq">
@@ -578,14 +619,16 @@ export default function Home() {
       </section>
 
       <section class="pm-site-section">
-        <div class="pm-cta cta">
-          <Icon data={rocket} size="2rem" />
+        <div class="pm-cta">
+          <span class="pm-text-accent">
+            <Icon data={rocket} size="2rem" />
+          </span>
           <h2>Build something that loads instantly</h2>
           <p class="pm-lead">
             One command to start. Deploy wherever you like, as TypeScript or Rust.
           </p>
           <CopyCommand command="bun create fyrqo my-app" />
-          <div class="hero-actions">
+          <div class="pm-cluster pm-gap-3">
             <a class="pm-button" data-variant="solid" data-size="lg" href="/docs/quick-start">
               Read the quick start <Icon data={arrowRight} />
             </a>

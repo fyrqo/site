@@ -2,27 +2,15 @@
  * Navigation overlay, written only against what the router exposes:
  *   <html data-nav="loading|submitting">  set after `showAfter` ms (fast navigations never flash)
  *   --fyrqo-nav-progress                  0 → 1
- * Any design works here: this one is an ember progress bar, plus a pulsing bolt for slow loads.
+ * Prismora's page progress bar reads them (the element is in +layout.tsx); the pulsing bolt for slow loads is the site's.
  */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 1000;
-  block-size: 3px;
-  background: linear-gradient(90deg, var(--pm-color-accent), #ff2d75);
-  box-shadow: 0 0 12px color-mix(in oklab, var(--pm-color-accent) 70%, transparent);
-  transform: scaleX(var(--fyrqo-nav-progress, 0));
-  transform-origin: left;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 0.3s ease-out,
-    opacity 0.4s 0.2s;
+:root {
+  --pm-progress: var(--fyrqo-nav-progress, 0);
+  --pm-progress-visible: 0;
+  --pm-page-progress-end: #ff2d75;
 }
-:root[data-nav] body::before {
-  opacity: 1;
-  transition: transform 0.3s ease-out;
+:root[data-nav] {
+  --pm-progress-visible: 1;
 }
 
 /* Slow load (> 0.9 s): a bolt badge pulses in the corner. */
@@ -71,7 +59,7 @@ body::after {
  * Only on navigations: `data-page-turn` is set by the script in fyrqo.config.ts (theme flips also
  * use view transitions, and keep their plain cross-fade).
  */
-.docs-sidebar {
+.pm-docs-nav {
   view-transition-name: docs-sidebar;
 }
 main {
@@ -115,57 +103,9 @@ main {
   transition: opacity 0.2s;
 }
 
-/* `+loading` skeletons */
-.sk {
-  display: block;
-  block-size: 1rem;
-  margin-block: 0.85rem;
-  border-radius: 0.5rem;
-  background:
-    linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in oklab, var(--pm-color-fg) 7%, transparent),
-      transparent
-    )
-    0 0 / 200% 100%,
-    color-mix(in oklab, var(--pm-color-fg) 7%, transparent);
-  animation: sk-shimmer 1.4s linear infinite;
-}
-.sk.short {
-  inline-size: 60%;
-}
-.sk-eyebrow {
-  inline-size: 7rem;
-  block-size: 0.75rem;
-}
-.sk-title {
-  inline-size: 55%;
-  block-size: 2.75rem;
-}
-.sk-lead {
-  block-size: 1.25rem;
-}
-.sk-line {
-  margin-block-start: 1.25rem;
-}
-.sk-block {
-  block-size: 12rem;
-  margin-block-start: 2rem;
-  border-radius: 1rem;
-}
-@keyframes sk-shimmer {
-  to {
-    background-position:
-      -200% 0,
-      0 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   body::before,
-  body::after,
-  .sk {
+  body::after {
     animation: none;
     transition: none;
   }

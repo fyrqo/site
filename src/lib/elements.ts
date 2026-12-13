@@ -4,6 +4,7 @@
  * ones it has. `pm-command` is not here: the search island loads it when search is first opened.
  */
 export const DEFINITIONS: Record<string, () => Promise<unknown>> = {
+  'pm-code-block': () => import('@prismora/elements/code-block'),
   'pm-copy-button': () => import('@prismora/elements/copy-button'),
   'pm-segmented': () => import('@prismora/elements/segmented'),
   'pm-tabs': () => import('@prismora/elements/tabs'),

@@ -11,12 +11,12 @@ export function SiteHeader(props: { url: URL }) {
   return (
     <>
       <header class="pm-site-header site-header">
-        <a class="brand" href="/">
+        <a class="pm-brand" href="/">
           <Logo />
-          <span class="brand-name">Fyrqo</span>
-          <span class="pm-badge brand-version">v{FYRQO_VERSION}</span>
+          <span class="pm-brand-name pm-font-display">Fyrqo</span>
+          <span class="pm-badge">v{FYRQO_VERSION}</span>
         </a>
-        <nav class="pm-site-nav" aria-label="Main">
+        <nav class="pm-site-nav" data-current="accent" aria-label="Main">
           <For each={NAV}>
             {(item) => (
               <a
@@ -30,9 +30,7 @@ export function SiteHeader(props: { url: URL }) {
         </nav>
         <div class="pm-site-actions">
           <Search client:idle />
-          <span class="pm-site-wide">
-            <pm-theme-switch />
-          </span>
+          <pm-theme-switch class="pm-site-wide" size="md" />
           <a
             class="pm-button pm-site-wide"
             data-variant="ghost"
@@ -80,13 +78,29 @@ export function SiteHeader(props: { url: URL }) {
         >
           <Icon data={x} />
         </button>
-        <div class="pm-dialog-body">
-          <a href="/">Home</a>
-          <For each={NAV}>{(item) => <a href={item.href}>{item.label}</a>}</For>
-          <a href={GITHUB}>GitHub</a>
-          <div class="mobile-menu-theme">
-            <pm-theme-switch show-labels />
+        <div class="pm-dialog-body pm-stack">
+          <div class="pm-nav">
+            {/* biome-ignore lint/a11y/useSemanticElements: Prismora's documented nav markup */}
+            <div class="pm-nav-group" role="list">
+              <For each={[{ href: '/', label: 'Home' }, ...NAV, { href: GITHUB, label: 'GitHub' }]}>
+                {(item) => (
+                  // biome-ignore lint/a11y/useSemanticElements: Prismora's documented nav markup
+                  <div class="pm-nav-item" role="listitem">
+                    <a
+                      class="pm-nav-link"
+                      href={item.href}
+                      aria-current={isCurrent(props.url, item.href) ? 'page' : undefined}
+                    >
+                      <span class="pm-nav-label">{item.label}</span>
+                    </a>
+                  </div>
+                )}
+              </For>
+            </div>
           </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: Prismora's documented separator markup */}
+          <div class="pm-separator" role="separator" />
+          <pm-theme-switch show-labels size="md" />
         </div>
       </nav>
     </>

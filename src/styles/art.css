@@ -1,5 +1,6 @@
 /* ---------- Hero illustration ---------- */
 .hero-art {
+  justify-self: center;
   inline-size: 100%;
   max-inline-size: 36rem;
   block-size: auto;

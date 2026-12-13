@@ -7,6 +7,11 @@ import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { chromium, devices } from 'playwright-core'
 
+/** The banner on a page of older docs. */
+const OLDER_DOCS = '.pm-docs-main > .pm-alert'
+/** The link to a page's source, only on the latest docs. */
+const EDIT_LINK = 'a[href*="/edit/main/docs/guide/"]'
+
 const site = join(import.meta.dir, '..')
 // A port the OS has free (its ephemeral range): a random one in 4900-5199 sometimes hit 5060 or 5061, which Chrome
 // refuses (ERR_UNSAFE_PORT), or one in use.
@@ -182,15 +187,15 @@ test('todo filter lives in the URL; todos persist to localStorage', async () => 
   await page.waitForFunction(() =>
     document.querySelector('.todo-list')?.textContent?.includes('Write e2e tests'),
   )
-  await page.click('.todo-footer button:text-is("done")')
+  await page.click('.todo-footer button:text-is("Done")')
   await page.waitForFunction(() => location.search === '?filter=done')
   expect(await page.locator('.todo-list li').count()).toBe(1)
   await page.reload()
   await page.evaluate(() => document.querySelector('.todo-demo')?.scrollIntoView())
   await page.waitForFunction(
-    () => document.querySelector('.todo-footer [aria-pressed="true"]')?.textContent === 'done',
+    () => document.querySelector('.todo-footer [aria-checked="true"]')?.textContent === 'Done',
   )
-  await page.click('.todo-footer button:text-is("all")')
+  await page.click('.todo-footer button:text-is("All")')
   await page.waitForFunction(() =>
     document.querySelector('.todo-list')?.textContent?.includes('Write e2e tests'),
   )
@@ -203,7 +208,7 @@ test('docs render with a table of contents, and ⌘K search finds pages', async 
   const { page, errors } = await open(ctx, '/docs/state-management')
   expect(await page.textContent('h1')).toBe('State management')
   expect(await page.locator('.pm-toc a').count()).toBeGreaterThan(1)
-  expect(await page.locator('.docs-sidebar a[aria-current="page"]').textContent()).toBe(
+  expect(await page.locator('.pm-docs-nav a[aria-current="page"]').textContent()).toBe(
     'State management',
   )
   await page.waitForFunction(() =>
@@ -214,9 +219,12 @@ test('docs render with a table of contents, and ⌘K search finds pages', async 
   // Prismora's command palette, loaded with the index on first open.
   await page.waitForSelector('pm-command dialog[open]')
   await page.keyboard.type('persist')
-  await page
-    .locator('pm-command .pm-option[data-active]', { hasText: 'Persistence & sync' })
-    .waitFor()
+  const hit = page.locator('pm-command .pm-option[data-active]', { hasText: 'Persistence & sync' })
+  await hit.waitFor()
+  // A result reads like the old site's: section, title, description, with an icon at each end.
+  expect(await hit.locator('.pm-command-group').textContent()).toBe('State')
+  expect((await hit.locator('.pm-command-description').textContent())?.length).toBeGreaterThan(20)
+  expect(await hit.locator('svg').count()).toBe(2)
   await page.keyboard.press('Enter')
   await page.waitForURL(`${origin}/docs/persistence`)
   await page.waitForFunction(
@@ -249,7 +257,7 @@ test('Prismora elements load only where a page has them, and keep working across
         }),
       path,
     )
-  const tabs = page.locator('pm-tabs.code-tabs')
+  const tabs = page.locator('main pm-tabs')
   /** The home page's code tabs: tab `n` shows its panel, and only that one. */
   const switchTabs = async (n: number) => {
     await tabs.scrollIntoViewIfNeeded()
@@ -257,7 +265,7 @@ test('Prismora elements load only where a page has them, and keep working across
     await tabs.locator('pm-tab').nth(n).click()
     // Its panels are hidden="until-found" (find-in-page still reaches them), so the attribute says which shows.
     await page.waitForFunction((n) => {
-      const panels = [...document.querySelectorAll('pm-tabs.code-tabs > pm-tab-panel')]
+      const panels = [...document.querySelectorAll('main pm-tabs > pm-tab-panel')]
       return panels.length === 4 && panels.every((p, i) => p.hasAttribute('hidden') === (i !== n))
     }, n)
   }
@@ -275,24 +283,97 @@ test('Prismora elements load only where a page has them, and keep working across
   await ctx.close()
 })
 
+test('the header controls share one height, and the home code tabs are centred', async () => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    const ctx = await browser.newContext({ viewport })
+    const { page, errors } = await open(ctx, '/')
+    // On a wide screen the theme switch is in the header, defined by the Elements island (its radios are in its shadow
+    // root); on a phone it waits in the closed menu, and the header holds only search and the menu button.
+    if (viewport.width > 1000) {
+      await page
+        .locator('.site-header pm-theme-switch input')
+        .first()
+        .waitFor({ state: 'attached' })
+    }
+    const heights = await page.evaluate(() =>
+      [
+        '.pm-search-trigger',
+        '.site-header pm-theme-switch.pm-site-wide',
+        '.site-header .pm-site-actions > .pm-button.pm-site-wide',
+        '.site-header .pm-site-menu',
+      ]
+        .map((sel) => document.querySelector<HTMLElement>(sel))
+        .filter((el) => el !== null && el.getBoundingClientRect().width > 0)
+        .map((el) => Math.round(el?.getBoundingClientRect().height ?? 0)),
+    )
+    expect(heights.length).toBeGreaterThan(0)
+    expect(new Set(heights).size).toBe(1)
+    if (viewport.width > 1000) {
+      const tabs = page.locator('main pm-tabs')
+      await tabs.scrollIntoViewIfNeeded()
+      await page.waitForFunction(() => customElements.get('pm-tabs') !== undefined)
+      const offset = await tabs.evaluate((t) => {
+        const list = t.shadowRoot?.querySelector('[role="tablist"]')
+        const tab = t.getBoundingClientRect()
+        const row = [...t.querySelectorAll('pm-tab')].map((x) => x.getBoundingClientRect())
+        const first = row[0]
+        const last = row[row.length - 1]
+        if (!list || !first || !last) return Number.NaN
+        return Math.abs(first.left - tab.left - (tab.right - last.right))
+      })
+      expect(offset).toBeLessThan(4)
+    }
+    expect(errors).toEqual([])
+    await ctx.close()
+  }
+})
+
 test('code blocks switch between TSX and JSX, site-wide and before first paint', async () => {
   const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })
   const { page, errors } = await open(ctx, '/docs/error-handling')
   await page.waitForLoadState('networkidle')
-  const block = page.locator('.pm-code[data-variants]').first()
-  expect(await block.locator('.pm-code-label [data-v]:visible').textContent()).toBe('TSX')
-  await block.locator('[data-set-lang="js"]').click()
-  await page.waitForFunction(() => document.documentElement.dataset.codeLang === 'js')
-  expect(await block.locator('[data-set-lang="js"]').getAttribute('aria-pressed')).toBe('true')
-  await block.locator('[data-copy]').click()
+  await page.waitForFunction(() => customElements.get('pm-code-block') !== undefined)
+  const block = page.locator('pm-code-block[sync="code-lang"]').first()
+  const pressed = () =>
+    block.evaluate((b) =>
+      [...(b.shadowRoot?.querySelectorAll('[part="switch"] button') ?? [])].map(
+        (x) => `${x.textContent}:${x.getAttribute('aria-pressed')}`,
+      ),
+    )
+  expect(await pressed()).toEqual(['TSX:true', 'JSX:false'])
+  await block.locator('[part="switch"] button:text-is("JSX")').click()
+  expect(await pressed()).toEqual(['TSX:false', 'JSX:true'])
+  // Every block on the page follows, and the choice is saved for the next pages.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('pm-code-block[sync="code-lang"]')].every(
+      (b) => b.getAttribute('variant') === 'js',
+    ),
+  )
+  expect(
+    JSON.parse((await page.evaluate(() => localStorage.getItem('pm-code-variants'))) ?? '{}'),
+  ).toEqual({ 'code-lang': 'js' })
+  await block.locator('[part="copy"]').click()
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   expect(copied).toContain('function ErrorPage({ status, message, stack })')
   expect(copied).not.toContain('ErrorProps')
-  // Another page: the choice is applied by the inline head script, before any island loads.
-  await page.goto(`${origin}/docs/islands`, { waitUntil: 'commit' })
-  await page.waitForSelector('[data-variants]', { state: 'attached' })
-  expect(await page.evaluate(() => document.documentElement.dataset.codeLang)).toBe('js')
-  expect(errors).toEqual([])
+  // Another page: the head script shows the JSX before any element is defined.
+  await page.route(/\.js$/, (route) =>
+    route.request().resourceType() === 'script' ? route.abort() : route.continue(),
+  )
+  await page.goto(`${origin}/docs/islands`)
+  await page.waitForSelector('pm-code-block[sync="code-lang"]', { state: 'attached' })
+  expect(await page.evaluate(() => document.getElementById('pm-code-variants') !== null)).toBe(true)
+  const shown = await page.evaluate(() => {
+    const b = document.querySelector('pm-code-block[sync="code-lang"]')
+    return [...(b?.querySelectorAll(':scope > pre') ?? [])]
+      .filter((p) => getComputedStyle(p).display !== 'none')
+      .map((p) => p.getAttribute('data-variant'))
+  })
+  expect(shown).toEqual(['js'])
+  expect(errors.filter((e) => !e.includes('ERR_FAILED'))).toEqual([])
   await ctx.close()
 })
 
@@ -300,32 +381,32 @@ test('docs versions: the menu opens the same page in an older version, which say
   const ctx = await browser.newContext()
   const { page, errors } = await open(ctx, '/docs/signals')
   await page.waitForLoadState('networkidle')
-  const sidebar = page.locator('.docs-sidebar')
+  const sidebar = page.locator('.pm-docs-nav')
   await sidebar.locator('.docs-version > button').click()
-  const older = sidebar.locator('.docs-version-menu a:not([aria-current])').first()
+  const older = sidebar.locator('.docs-version .pm-menu a:not([aria-current])').first()
   await older.waitFor({ state: 'visible' })
   const href = (await older.getAttribute('href')) ?? ''
   expect(href).toMatch(/^\/docs\/v\d+\.\d+\/signals$/)
   await older.click()
   await page.waitForURL(origin + href)
-  await page.waitForSelector('.docs-old')
+  await page.waitForSelector(OLDER_DOCS)
   expect(await page.textContent('h1')).toBe('Signals')
-  expect(await page.locator('.docs-old').textContent()).toContain('These are the docs for Fyrqo')
+  expect(await page.locator(OLDER_DOCS).textContent()).toContain('These are the docs for Fyrqo')
   expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex')
   // The sidebar and previous / next stay inside the version.
   const prefix = href.replace(/signals$/, '')
   const links = await page
-    .locator('.docs-sidebar .pm-nav a, .docs-pager a')
+    .locator('.pm-docs-nav .pm-nav a, .pm-pager a')
     .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
   expect(links.length).toBeGreaterThan(10)
   expect(links.filter((l) => !l.startsWith(prefix))).toEqual([])
-  expect(await page.locator('.edit-link').count()).toBe(0)
+  expect(await page.locator(EDIT_LINK).count()).toBe(0)
   // The banner leads back to the same page in the latest docs.
-  await page.click('.docs-old a')
+  await page.click(`${OLDER_DOCS} a`)
   await page.waitForURL(`${origin}/docs/signals`)
   // The edit link is on the latest docs only (the +loading skeleton has neither it nor the banner).
-  await page.waitForSelector('.edit-link')
-  expect(await page.locator('.docs-old').count()).toBe(0)
+  await page.waitForSelector(EDIT_LINK)
+  expect(await page.locator(OLDER_DOCS).count()).toBe(0)
   expect(await page.locator('meta[name="robots"]').count()).toBe(0)
   expect(errors).toEqual([])
   await ctx.close()
@@ -345,19 +426,19 @@ test('client navigation updates the page in place, keeping islands, stores and l
   await page.waitForLoadState('networkidle')
   await page.evaluate(() => {
     ;(window as unknown as { marker: number }).marker = 1
-    const s = document.querySelector('.docs-sidebar') as HTMLElement & { tag?: string }
+    const s = document.querySelector('.pm-docs-nav') as HTMLElement & { tag?: string }
     s.scrollTop = 120
     s.tag = 'same node'
   })
-  await page.click('.docs-sidebar a[href="/docs/signals"]')
+  await page.click('.pm-docs-nav a[href="/docs/signals"]')
   await page.waitForFunction(() => document.title.startsWith('Signals'))
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
   const sidebar = await page.evaluate(() => {
-    const s = document.querySelector('.docs-sidebar') as HTMLElement & { tag?: string }
+    const s = document.querySelector('.pm-docs-nav') as HTMLElement & { tag?: string }
     return [s.tag, s.scrollTop]
   })
   expect(sidebar).toEqual(['same node', 120])
-  expect(await page.locator('.docs-sidebar [aria-current="page"]').textContent()).toBe('Signals')
+  expect(await page.locator('.pm-docs-nav [aria-current="page"]').textContent()).toBe('Signals')
   expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain('signal')
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('H1')
   // A store-backed island elsewhere on the site keeps working after client navigation.
@@ -422,7 +503,7 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
     downloadThroughput: 500_000,
     uploadThroughput: 500_000,
   })
-  await page.click('.docs-sidebar a[href="/docs/islands"]')
+  await page.click('.pm-docs-nav a[href="/docs/islands"]')
   await page.waitForSelector('fyrqo-outlet[data-loading] .docs-skeleton')
   await page.waitForFunction(
     () => location.pathname === '/docs/islands' && !document.querySelector('.docs-skeleton'),
@@ -439,12 +520,12 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
   await page.locator('#nav-lab').scrollIntoViewIfNeeded()
   await islandLoaded(page, 'NavLab')
   await page.waitForTimeout(200)
-  await page.fill('.nav-draft input', 'keep me')
+  await page.fill('#nav-draft', 'keep me')
   page.once('dialog', (d) => d.dismiss())
   await page.click('.nav-lab-links a[href="/brand"]')
   await page.waitForFunction(() => document.querySelector('.nav-state')?.textContent === 'idle')
   expect(new URL(page.url()).pathname).toBe('/showcase')
-  expect(await page.inputValue('.nav-draft input')).toBe('keep me')
+  expect(await page.inputValue('#nav-draft')).toBe('keep me')
   expect(errors).toEqual([])
   await ctx.close()
 })

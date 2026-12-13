@@ -7,10 +7,10 @@ import { Icon } from '../Icon.tsx'
 export function SparkButton() {
   const spark = useStore(sparkStore)
   return (
-    <div class="spark-controls">
+    <div class="pm-cluster pm-justify-center pm-gap-3">
       <button
         type="button"
-        class="pm-button ignite"
+        class="pm-button"
         data-variant="solid"
         data-size="lg"
         onClick={spark.ignite}
@@ -35,11 +35,13 @@ export function SparkMeter() {
       <output class="spark-count" aria-live="polite">
         {spark.count.value}
       </output>
-      <span class="spark-caption">
+      <span class="pm-caption">
         {spark.count.value === 1 ? 'spark' : 'sparks'} · saved to localStorage
       </span>
-      <div class="spark-bar" aria-hidden="true">
-        <span />
+      <div class="pm-meter" data-fill="gradient" aria-hidden="true">
+        <div class="pm-meter-track">
+          <div class="pm-meter-fill" style={`--pm-value:${spark.level.value * 100}`} />
+        </div>
       </div>
     </div>
   )

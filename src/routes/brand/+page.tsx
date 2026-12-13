@@ -1,4 +1,4 @@
-import { download } from '@prismora/icons'
+import { check, download, x } from '@prismora/icons'
 import { For } from 'fyrqo'
 import { Icon } from '../../components/Icon.tsx'
 
@@ -27,20 +27,23 @@ const COLORS = [
 export default function Brand() {
   return (
     <>
-      <section class="page-hero">
-        <p class="eyebrow">Brand</p>
-        <h1>The Fyrqo spark</h1>
+      <section class="pm-hero">
+        <p class="pm-eyebrow">Brand</p>
+        <h1 class="pm-display">The Fyrqo spark</h1>
         <p class="pm-lead">
           A spark in four shards, one lifted and lit, on an ember gradient: a static page where only
           the islands ignite. Download the files below for articles, talks and integrations.
         </p>
       </section>
       <section class="pm-site-section" data-space="sm">
-        <div class="brand-grid">
+        <div class="pm-grid brand-grid" data-fit>
           <For each={ASSETS}>
             {(a) => (
-              <figure class={{ 'brand-tile': true, wide: !!a.wide }} data-reveal>
-                <div class="brand-art" data-bg={a.bg}>
+              <figure
+                class={a.wide ? 'pm-stack pm-gap-2 brand-wide' : 'pm-stack pm-gap-2'}
+                data-reveal
+              >
+                <div class="pm-card brand-art" data-bg={a.bg}>
                   <img
                     src={`/brand/${a.file}`}
                     alt={`Fyrqo ${a.label.toLowerCase()}`}
@@ -49,8 +52,8 @@ export default function Brand() {
                     loading="lazy"
                   />
                 </div>
-                <figcaption>
-                  <span>{a.label}</span>
+                <figcaption class="pm-cluster pm-justify-between">
+                  <strong class="pm-text-sm">{a.label}</strong>
                   <a
                     class="pm-button"
                     data-variant="ghost"
@@ -65,29 +68,32 @@ export default function Brand() {
             )}
           </For>
         </div>
-        <p class="muted">
+        <p class="pm-muted">
           PNG: <a href="/brand/fyrqo-1024.png">1024 px</a> ·{' '}
           <a href="/brand/fyrqo-512.png">512 px</a> · <a href="/brand/fyrqo-180.png">180 px</a>
         </p>
 
-        <h2 class="section-title">Colours</h2>
-        <div class="swatches">
+        <h2 class="pm-heading pm-text-2xl">Colours</h2>
+        <div class="pm-grid" data-fit style="--pm-grid-min: 9rem">
           <For each={COLORS}>
             {(c) => (
-              <div class="swatch" data-reveal>
-                <span class="swatch-chip" style={`background:${c.hex}`} />
-                <strong>{c.name}</strong>
-                <code>{c.hex}</code>
+              <div class="pm-stack pm-gap-1" data-reveal>
+                <span class="pm-card brand-swatch" style={`background:${c.hex}`} />
+                <strong class="pm-text-sm">{c.name}</strong>
+                <code class="pm-muted pm-text-xs">{c.hex}</code>
               </div>
             )}
           </For>
         </div>
 
-        <h2 class="section-title">Usage</h2>
-        <div class="usage-grid">
-          <div class="usage do">
-            <h3>Do</h3>
-            <ul>
+        <h2 class="pm-heading pm-text-2xl">Usage</h2>
+        <div class="pm-grid brand-usage" data-fit data-min="lg">
+          <div class="pm-alert" data-tone="success" data-variant="outline" role="note">
+            <span class="pm-alert-icon">
+              <Icon data={check} />
+            </span>
+            <p class="pm-alert-title">Do</p>
+            <ul class="pm-alert-body">
               <li>
                 Use the files as they are, with clear space of at least a quarter of the mark's
                 width.
@@ -96,9 +102,12 @@ export default function Brand() {
               <li>Write the name as “Fyrqo”: one word, capital F.</li>
             </ul>
           </div>
-          <div class="usage dont">
-            <h3>Don't</h3>
-            <ul>
+          <div class="pm-alert" data-tone="danger" data-variant="outline" role="note">
+            <span class="pm-alert-icon">
+              <Icon data={x} />
+            </span>
+            <p class="pm-alert-title">Don't</p>
+            <ul class="pm-alert-body">
               <li>Recolour, stretch, rotate or redraw the mark.</li>
               <li>Combine it with another logo into a new mark.</li>
               <li>Use it in a way that suggests endorsement by the project.</li>

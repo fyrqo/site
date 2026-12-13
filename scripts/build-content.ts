@@ -75,7 +75,7 @@ const VARIANTS: Record<string, { js: string; labels: [string, string] }> = {
 /**
  * Highlighted code inside a Prismora code block with a label and a copy button.
  * TypeScript examples also get a JavaScript version (types stripped at build time) and a
- * TSX ⇄ JSX switch; the choice is site-wide and remembered (see `prefsStore.codeLang`).
+ * TSX ⇄ JSX switch (Prismora's `pm-code-block` variants); the choice is site-wide and remembered (`sync="code-lang"`).
  */
 export function codeBlock(code: string, rawLang = 'ts', title?: string): string {
   const lang = LANG_ALIAS[rawLang] ?? rawLang
@@ -94,14 +94,26 @@ export function codeBlock(code: string, rawLang = 'ts', title?: string): string 
     if (js !== null) {
       const label = title ?? LABELS[lang] ?? lang
       const [tsName, jsName] = variant.labels
-      return `<div class="pm-code" data-variants><div class="pm-code-bar"><span class="pm-code-label"><span data-v="ts">${escapeHtml(label)}</span><span data-v="js">${escapeHtml(title ? jsLabel(title) : (LABELS[variant.js] ?? variant.js))}</span></span><span class="code-lang" role="group" aria-label="Code language"><button type="button" data-set-lang="ts" aria-pressed="true">${tsName}</button><button type="button" data-set-lang="js" aria-pressed="false">${jsName}</button></span><button type="button" class="pm-code-btn" data-copy>Copy</button></div><div data-v="ts">${highlight(code, lang)}</div><div data-v="js">${highlight(js, variant.js)}</div></div>`
+      const jsTitle = title ? jsLabel(title) : (LABELS[variant.js] ?? variant.js)
+      // One Prismora code block with both versions; `sync` shares the reader's choice with every block of the site
+      // and keeps it (Prismora's codeVariantScript in the head shows it before first paint). Without JavaScript the
+      // TypeScript version shows.
+      return `<pm-code-block label="${escapeHtml(label)}" sync="code-lang" hide-wrap>${highlight(code, lang, { variant: 'ts', name: tsName, label })}${highlight(js, variant.js, { variant: 'js', name: jsName, label: jsTitle })}</pm-code-block>`
     }
   }
   const label = title ?? LABELS[lang] ?? lang
-  return `<div class="pm-code"><div class="pm-code-bar"><span class="pm-code-label">${escapeHtml(label)}</span><button type="button" class="pm-code-btn" data-copy>Copy</button></div>${highlight(code, lang)}</div>`
+  return `<pm-code-block label="${escapeHtml(label)}" hide-wrap>${highlight(code, lang)}</pm-code-block>`
 }
 
-function highlight(code: string, lang: string): string {
+/** Shiki's light and dark colours on one `<pre>`, as Prismora's code block shows it; a version of a snippet says which. */
+export function highlight(
+  code: string,
+  lang: string,
+  version?: { variant: string; name: string; label: string },
+): string {
+  const attrs = version
+    ? ` data-variant="${version.variant}" data-variant-label="${escapeHtml(version.name)}" data-label="${escapeHtml(version.label)}"`
+    : ''
   const known = highlighter.getLoadedLanguages().includes(lang)
   return highlighter
     .codeToHtml(code.replace(/\n$/, ''), {
@@ -111,7 +123,7 @@ function highlight(code: string, lang: string): string {
       // The light theme's comment grey is too faint on our tinted code background (WCAG AA).
       colorReplacements: { 'github-light-high-contrast': { '#66707b': '#4b525b' } },
     })
-    .replace(/<pre class="shiki[^"]*"[^>]*>/, '<pre class="shiki" tabindex="0">')
+    .replace(/<pre class="shiki[^"]*"[^>]*>/, `<pre class="shiki"${attrs}>`)
 }
 
 type CalloutKind = 'NOTE' | 'TIP' | 'WARNING' | 'IMPORTANT'
@@ -235,7 +247,7 @@ function renderDoc(file: string, minor: string | undefined, version: string): Re
         if (depth === 1) return ''
         const id = slugify(inner)
         if (depth <= 3) toc.push({ id, text: htmlText(inner), depth })
-        return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>`
+        return `<h${depth} id="${id}"><a class="pm-anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>`
       },
       code({ text, lang }: Tokens.Code) {
         const [l, ...rest] = (lang ?? 'ts').split(/\s+/)

@@ -1,228 +1,33 @@
-/* ---------- Docs layout ---------- */
-.docs {
-  display: grid;
-  gap: 2rem;
-  inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-width-page));
-  margin-inline: auto;
-  padding-block: 2rem 4rem;
-}
-@media (width >= 50rem) {
-  .docs {
-    grid-template-columns: 15rem minmax(0, 1fr);
-  }
-}
-@media (width >= 72rem) {
-  .docs {
-    grid-template-columns: 15rem minmax(0, 1fr) 13rem;
-  }
-}
-.docs-sidebar,
-.docs-toc {
-  display: none;
-}
-@media (width >= 50rem) {
-  .docs-sidebar {
-    display: block;
-    position: sticky;
-    inset-block-start: 5rem;
-    align-self: start;
-    max-block-size: calc(100dvh - 6rem);
-    scrollbar-width: thin;
-    overflow: auto;
-    padding-inline-end: 0.5rem;
-  }
-  .docs-fab,
-  #docs-menu {
-    display: none;
-  }
-}
-@media (width >= 72rem) {
-  .docs-toc {
-    display: block;
-    position: sticky;
-    inset-block-start: 5rem;
-    align-self: start;
-  }
-}
-/* The phone's docs menu button: floating at the bottom, above the home indicator, the current page on it. */
-.docs-fab {
-  position: fixed;
-  inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
-  inset-inline-start: 50%;
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-inline-size: calc(100% - 2rem);
-  min-block-size: 3rem;
-  padding-inline: 1.1rem 1.25rem;
-  translate: -50% 0;
-  border: 1px solid var(--pm-color-border);
-  border-radius: 999px;
-  background: var(--pm-color-bg-surface);
-  color: var(--pm-color-fg);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  & span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  & svg {
-    flex: none;
-    color: var(--pm-color-accent-text);
-  }
-  &:active {
-    scale: 0.97;
-  }
-}
-/* Room under the article for the floating button. */
-@media (width < 50rem) {
-  .docs {
-    padding-block-end: 6rem;
-  }
-}
-/* Prismora's sidebar navigation (.pm-nav, plain HTML). In the phone's sheet, rows big enough for a thumb. */
-#docs-menu .pm-nav-link {
-  min-block-size: 2.75rem;
-  font-size: var(--pm-font-size-md);
-}
-/* The docs version menu (src/components/VersionSwitcher.tsx), above the page list. */
-.docs-version {
-  margin-block-end: 1.25rem;
-  & > .pm-button {
-    inline-size: 100%;
-    justify-content: space-between;
-  }
-}
+/* ---------- Docs ----------
+   The layout is Prismora's (.pm-docs: page list, article, contents; .pm-prose[data-divided], .pm-pager, .pm-toc). What
+   is left is spacing between the blocks of an article that Prismora's prose leaves to the page. */
+.pm-docs-nav .docs-version,
 #docs-menu .docs-version {
-  padding-inline: 0.25rem;
+  margin-block-end: var(--pm-space-5);
 }
-.docs-version-menu {
-  min-inline-size: 13rem;
-  & .pm-menu-item {
-    justify-content: space-between;
-  }
-  & [aria-current] {
-    color: var(--pm-color-accent-text);
-    font-weight: 600;
-  }
+.pm-docs-main > .pm-alert {
+  margin-block-end: var(--pm-space-6);
 }
-/* On older docs: which version this is, and the way to the latest. */
-.docs-old {
-  margin-block-end: 1.5rem;
-  & p {
-    margin: 0;
-  }
+.docs-head {
+  margin-block-end: var(--pm-space-8);
 }
-.docs-article {
-  min-inline-size: 0;
-  max-inline-size: 48rem;
-  & > h1 {
-    margin: 0.35rem 0 0.5rem;
-    font-family: var(--pm-font-display);
-    font-size: clamp(2rem, 4vw, 2.75rem);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-  }
+.docs-head > * {
+  margin: 0;
 }
-.docs-lead {
-  margin: 0 0 2rem;
+.pm-docs-toc > .pm-eyebrow {
+  margin: 0 0 var(--pm-space-3);
 }
-.doc-body {
-  max-inline-size: none;
-  & :is(h2, h3) {
-    position: relative;
-    font-family: var(--pm-font-display);
-    letter-spacing: -0.015em;
-    scroll-margin-block-start: 5rem;
-  }
-  & h2 {
-    margin-block-start: 2.75rem;
-    padding-block-start: 1.25rem;
-    border-block-start: 1px solid var(--pm-color-border-subtle);
-  }
-  & .anchor {
-    position: absolute;
-    inset-inline-start: -1.1em;
-    color: var(--pm-color-accent-text);
-    text-decoration: none;
-    opacity: 0;
-    transition: opacity var(--pm-duration-fast);
-  }
-  & :is(h2, h3):hover .anchor {
-    opacity: 1;
-  }
-  & .pm-code {
-    margin-block: 1.25rem;
-  }
-  & :not(pre) > code {
-    padding: 0.1em 0.35em;
-    border-radius: var(--pm-radius-sm);
-    background: var(--pm-color-bg-muted);
-    font-size: 0.88em;
-  }
+.pm-docs-main > .pm-pager {
+  margin-block-start: var(--pm-space-12);
 }
-/* Prismora's alerts (the Markdown callouts) and tables, spaced as blocks of the article. */
-.doc-body > :is(.pm-alert, .pm-table-wrap) {
-  margin-block: 1.25rem;
+.pm-docs-main > .pm-pager + .pm-button {
+  margin-block-start: var(--pm-space-6);
 }
-.doc-body .pm-alert-body > :is(p, ul, ol) {
-  margin-block: 0.25rem 0;
-}
-.doc-body .pm-table :where(th, td) {
-  vertical-align: top;
-}
+/* A table's empty header row (Markdown tables need one) takes no room. */
 .doc-body .pm-table th:empty {
   display: none;
 }
-.docs-pager {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-block-start: 3rem;
-}
-.pager-link {
-  display: grid;
-  gap: 0.2rem;
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--pm-color-border);
-  border-radius: var(--pm-radius-lg);
-  color: var(--pm-color-fg);
-  text-decoration: none;
-  transition: border-color var(--pm-duration-fast);
-  &:hover {
-    border-color: var(--pm-color-accent-border-strong);
-  }
-  & > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-sm);
-  }
-}
-.pager-next {
-  text-align: end;
-  justify-items: end;
-}
-.edit-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-block-start: 1.5rem;
-  font-size: var(--pm-font-size-sm);
-}
-.toc-title {
-  margin: 0 0 0.75rem;
-  font-size: var(--pm-font-size-xs);
-  font-weight: 700;
-  letter-spacing: var(--pm-tracking-wide);
-  text-transform: uppercase;
-}
-.pm-toc .toc-sub {
-  padding-inline-start: 1.5rem;
+/* The article's column (.pm-docs-main, 48rem) is the measure; the prose does not narrow it further. */
+.doc-body {
+  --pm-prose-measure: none;
 }

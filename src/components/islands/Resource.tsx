@@ -30,10 +30,14 @@ export function ResourceDemo() {
     { cacheKey: 'showcase:docs-summary' },
   )
   return (
-    <div class="resource-demo" aria-busy={docs.loading.value ? 'true' : 'false'}>
-      <div class="resource-head">
-        <span class={{ 'status-dot': true, loading: docs.loading.value }} aria-hidden="true" />
-        <span>
+    <div class="pm-stack pm-gap-4 resource-demo" aria-busy={docs.loading.value ? 'true' : 'false'}>
+      <div class="pm-cluster pm-justify-between">
+        <span
+          class="pm-status"
+          data-tone={docs.loading.value ? 'warning' : 'success'}
+          data-pulse={docs.loading.value ? '' : undefined}
+        >
+          <span class="pm-status-dot" aria-hidden="true" />
           {docs.loading.value
             ? docs.data.value
               ? 'Showing cache, revalidating…'
@@ -53,24 +57,31 @@ export function ResourceDemo() {
       <Show
         when={docs.data.value}
         fallback={
-          <div class="skeleton-rows" aria-hidden="true">
-            <span />
-            <span />
-            <span />
+          <div class="pm-stack pm-gap-3" aria-hidden="true">
+            <span class="pm-skeleton" data-shape="text" />
+            <span class="pm-skeleton" data-shape="text" />
+            <span class="pm-skeleton" data-shape="text" style="inline-size: 60%" />
           </div>
         }
       >
-        <div class="resource-body">
-          <p>
+        <div class="pm-stack pm-gap-3">
+          <p class="pm-text-sm">
             <strong>{docs.data.value?.pages}</strong> docs pages, fetched at{' '}
             {docs.data.value?.fetchedAt} · {fetches.value} request(s) this visit
           </p>
-          <ul class="resource-list">
+          <ul
+            class="pm-list"
+            data-bordered /* biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none, and Prismora resets only role="list" lists */
+            role="list"
+            aria-label="Sections"
+          >
             <For each={docs.data.value?.sections ?? []}>
               {(s) => (
-                <li>
-                  <span>{s.name}</span>
-                  <span class="pm-badge">{s.count}</span>
+                <li class="pm-list-item">
+                  <span class="pm-list-main">{s.name}</span>
+                  <span class="pm-list-end">
+                    <span class="pm-badge">{s.count}</span>
+                  </span>
                 </li>
               )}
             </For>
@@ -78,7 +89,9 @@ export function ResourceDemo() {
         </div>
       </Show>
       <Show when={docs.error.value}>
-        <p role="alert">Couldn't load: {String(docs.error.value)}</p>
+        <div class="pm-alert" data-tone="danger" role="alert">
+          <p class="pm-alert-title">Couldn't load: {String(docs.error.value)}</p>
+        </div>
       </Show>
     </div>
   )

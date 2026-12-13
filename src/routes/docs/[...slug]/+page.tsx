@@ -1,4 +1,4 @@
-import { arrowLeft, arrowRight, externalLink, history } from '@prismora/icons'
+import { externalLink, history } from '@prismora/icons'
 import { For, type PageProps, type RequestContext } from 'fyrqo'
 import { notFound } from 'fyrqo/server'
 import { Icon } from '../../../components/Icon.tsx'
@@ -57,9 +57,9 @@ export default function DocsPage({ data }: PageProps<Data>) {
   const { doc, prev, next, version, current } = data
   return (
     <>
-      <article class="docs-article">
+      <article class="pm-docs-main">
         {version.latest ? null : (
-          <div class="pm-alert docs-old" data-tone="warning" role="note">
+          <div class="pm-alert" data-tone="warning" role="note">
             <span class="pm-alert-icon">
               <Icon data={history} />
             </span>
@@ -75,54 +75,53 @@ export default function DocsPage({ data }: PageProps<Data>) {
             </p>
           </div>
         )}
-        <p class="eyebrow">{doc.section}</p>
-        <h1>{doc.title}</h1>
-        <p class="pm-lead docs-lead">{doc.description}</p>
-        <div class="doc-body pm-prose" innerHTML={doc.html} />
-        <nav class="docs-pager" aria-label="Previous and next">
+        <header class="pm-stack pm-gap-2 docs-head">
+          <p class="pm-eyebrow">{doc.section}</p>
+          <h1 class="pm-heading pm-text-4xl">{doc.title}</h1>
+          <p class="pm-lead">{doc.description}</p>
+        </header>
+        <div class="doc-body pm-prose" data-divided innerHTML={doc.html} />
+        <nav class="pm-pager" aria-label="Previous and next">
           {prev ? (
-            <a class="pager-link" href={prev.url}>
-              <span>
-                <Icon data={arrowLeft} /> Previous
-              </span>
-              <strong>{prev.title}</strong>
+            <a class="pm-card" data-size="sm" data-interactive rel="prev" href={prev.url}>
+              <span class="pm-caption">Previous</span>
+              <span class="pm-card-title">{prev.title}</span>
             </a>
-          ) : (
-            <span />
-          )}
+          ) : null}
           {next ? (
-            <a class="pager-link pager-next" href={next.url}>
-              <span>
-                Next <Icon data={arrowRight} />
-              </span>
-              <strong>{next.title}</strong>
+            <a class="pm-card" data-size="sm" data-interactive rel="next" href={next.url}>
+              <span class="pm-caption">Next</span>
+              <span class="pm-card-title">{next.title}</span>
             </a>
           ) : null}
         </nav>
         {/* Docs are edited where they live, in the core repo; only the latest docs are still edited. */}
         {version.latest ? (
-          <a class="edit-link" href={`${GITHUB}/edit/main/docs/guide/${doc.file}.md`}>
+          <a
+            class="pm-button"
+            data-variant="link"
+            data-size="sm"
+            href={`${GITHUB}/edit/main/docs/guide/${doc.file}.md`}
+          >
             Edit this page on GitHub <Icon data={externalLink} />
           </a>
         ) : null}
       </article>
-      <aside class="docs-toc" aria-label="On this page">
-        {doc.toc.length > 0 ? (
-          <>
-            <p class="toc-title">On this page</p>
-            <nav class="pm-toc">
-              <For each={doc.toc}>
-                {(h) => (
-                  <a href={`#${h.id}`} class={h.depth === 3 ? 'toc-sub' : ''}>
-                    {h.text}
-                  </a>
-                )}
-              </For>
-            </nav>
-            <TocSpy client:idle />
-          </>
-        ) : null}
-      </aside>
+      {doc.toc.length > 0 ? (
+        <aside class="pm-docs-toc" aria-label="On this page">
+          <p class="pm-eyebrow pm-text-fg">On this page</p>
+          <nav class="pm-toc">
+            <For each={doc.toc}>
+              {(h) => (
+                <a href={`#${h.id}`} data-level={h.depth === 3 ? '3' : undefined}>
+                  {h.text}
+                </a>
+              )}
+            </For>
+          </nav>
+          <TocSpy client:idle />
+        </aside>
+      ) : null}
     </>
   )
 }
