@@ -283,6 +283,44 @@ test('Prismora elements load only where a page has them, and keep working across
   await ctx.close()
 })
 
+test('home: the hero proof counts, the rendering visual stays beside its text, a card has one link', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const { page, errors } = await open(ctx, '/')
+  // The proof shows the island's real source, and the button under it is that island, live.
+  expect(await page.locator('.home-proof pm-code-block').textContent()).toContain('signal(0)')
+  const counter = page.locator('.home-proof-result button')
+  await counter.scrollIntoViewIfNeeded()
+  // The island hydrates when it comes into view; until then a click does nothing, so click until it counts.
+  await page.waitForFunction(() => {
+    const b = document.querySelector('.home-proof-result button')
+    if (!(b instanceof HTMLButtonElement)) return false
+    if (/Count: [1-9]/.test(b.textContent ?? '')) return true
+    b.click()
+    return false
+  })
+  // A visual is never wider than half the content, and sits beside its text.
+  const box = await page.evaluate(() => {
+    const r = (s: string) => document.querySelector(s)?.getBoundingClientRect()
+    const split = r('.pm-site-split')
+    const visual = r('.pm-site-split-visual')
+    const copy = r('.pm-site-split-copy')
+    return split && visual && copy
+      ? { half: visual.width <= split.width / 2 + 1, beside: visual.left > copy.right }
+      : null
+  })
+  expect(box).toEqual({ half: true, beside: true })
+  // Runtime and host cards: one link each, their title.
+  const links = await page.evaluate(() =>
+    [...document.querySelectorAll('.pm-card:has(.pm-card-link)')].map(
+      (c) => c.querySelectorAll('a').length,
+    ),
+  )
+  expect(links.length).toBeGreaterThan(0)
+  expect(links.every((n) => n === 1)).toBe(true)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('the header controls share one height, and the home code tabs are centred', async () => {
   for (const viewport of [
     { width: 1440, height: 900 },
