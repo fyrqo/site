@@ -89,6 +89,8 @@ export default function Showcase() {
               </a>
             )}
           </For>
+          {/* Another island on the cart's store, in view all the way down: add from the demo and it counts. */}
+          <CartBadge />
         </div>
       </nav>
 
@@ -110,20 +112,6 @@ export default function Showcase() {
           </section>
         )}
       </For>
-
-      <section class="pm-site-section" data-space="sm">
-        <div class="pm-site-intro">
-          <p class="pm-eyebrow">Open this page twice</p>
-          <h2>One store, every tab</h2>
-          <p class="pm-lead">
-            The cart below and the one in the demo above are different islands on the same store.
-            Add from either, in either tab.
-          </p>
-          <div class="pm-cluster pm-justify-center">
-            <CartBadge />
-          </div>
-        </div>
-      </section>
     </>
   )
 }

@@ -153,7 +153,7 @@ export const FEATURES: Feature[] = [
     group: 'state',
     title: 'Global stores',
     claim:
-      'defineStore with storage: "indexeddb": reload and it is still there, add in one tab and the other updates.',
+      'defineStore with storage: "indexeddb": reload and it is still there, add in one tab and the other updates. The cart in the bar above is another island on the same store.',
     doc: 'state-management',
     demo: 'cart',
     code: { site: 'src/stores/cart.ts' },
