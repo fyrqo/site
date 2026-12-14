@@ -8,7 +8,7 @@ export const loader = ({ params }: RequestContext<'/posts/[slug]'>) => {
   return post
 }
 
-export const head = ({ data }: { data: { title: string } }) => ({ title: data.title })
+export const head = ({ data }: { data: ReturnType<typeof loader> }) => ({ title: data.title })
 
 export default function Post({ data }: PageProps<'/posts/[slug]'>) {
   return (

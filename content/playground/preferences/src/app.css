@@ -1,5 +1,5 @@
 :root { color-scheme: light dark; }
-body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; }
+body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem; }
 button { font: inherit; padding: 0.25rem 0.75rem; }
 nav a { margin-inline-end: 1rem; }
 html[data-text-size='large'] { font-size: 1.3rem; }

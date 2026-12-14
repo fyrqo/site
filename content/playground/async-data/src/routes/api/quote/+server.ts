@@ -6,5 +6,8 @@ let served = 0
 export async function GET() {
   // Slow on purpose, so the loading state shows.
   await sleep(400)
-  return json({ text: QUOTES[served++ % QUOTES.length], served })
+  served++
+  // Every fourth answer is an error, so the error state shows too.
+  if (served % 4 === 0) return json({ title: 'Busy, try again' }, { status: 503 })
+  return json({ text: QUOTES[served % QUOTES.length], served })
 }

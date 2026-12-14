@@ -1,5 +1,4 @@
 import { TextSize } from '../components/TextSize.tsx'
-import '../prefs.ts'
 import '../app.css'
 
 export default function Home() {

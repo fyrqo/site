@@ -1,4 +1,4 @@
-import { Await, Suspense } from 'fyrqo'
+import { Await, type PageProps, Suspense } from 'fyrqo'
 import { defer, sleep } from 'fyrqo/server'
 import '../app.css'
 
@@ -9,12 +9,12 @@ export function loader() {
   }
 }
 
-export default function Stats(props: { data: ReturnType<typeof loader> }) {
+export default function Stats({ data }: PageProps<'/'>) {
   return (
     <main>
-      <h1>{props.data.title}</h1>
+      <h1>{data.title}</h1>
       <Suspense fallback={<p>Loading stats… (the rest of the page is already here)</p>}>
-        <Await value={props.data.stats}>{(s) => <p>{s.downloads} downloads</p>}</Await>
+        <Await value={data.stats}>{(s) => <p>{s.downloads} downloads</p>}</Await>
       </Suspense>
     </main>
   )

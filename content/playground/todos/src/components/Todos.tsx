@@ -18,7 +18,7 @@ export function Todos() {
           draft.value = ''
         }}
       >
-        <input value={draft.value} onInput={(e) => (draft.value = e.currentTarget.value)} placeholder="What needs doing?" />
+        <input value={draft.value} onInput={(e) => (draft.value = e.currentTarget.value)} aria-label="New todo" placeholder="What needs doing?" />
         <button type="submit">Add</button>
       </form>
       <ul>

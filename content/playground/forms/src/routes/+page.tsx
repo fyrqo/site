@@ -15,12 +15,26 @@ export default function Subscribe({ form }: PageProps<'/'>) {
   return (
     <main>
       <h1>Subscribe</h1>
-      <form method="post">
+      {/* novalidate: the server's check is the point here; the browser's would answer first. */}
+      <form method="post" novalidate>
         <label>
-          Email <input name="email" value={form?.email ?? ''} />
+          Email{' '}
+          <input
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            value={form?.email ?? ''}
+            aria-invalid={form?.error ? 'true' : undefined}
+            aria-describedby={form?.error ? 'email-error' : undefined}
+          />
         </label>{' '}
         <button type="submit">Subscribe</button>
-        {form?.error ? <p role="alert">{form.error}</p> : null}
+        {form?.error ? (
+          <p id="email-error" role="alert">
+            {form.error}
+          </p>
+        ) : null}
       </form>
     </main>
   )

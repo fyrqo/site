@@ -59,7 +59,7 @@
     "id": "api",
     "group": "Routes & data",
     "title": "Typed endpoint",
-    "description": "route() validates params and answers problems as RFC 9457 JSON; the page calls it.",
+    "description": "route() validates params and answers problems as RFC 9457 JSON; the page links to it.",
     "doc": "/docs/openapi",
     "open": "src/routes/api/notes/[id]/+server.ts",
     "path": "/api/notes/1"
@@ -76,7 +76,7 @@
     "id": "errors",
     "group": "Routes & data",
     "title": "Error pages",
-    "description": "notFound() and thrown errors render the nearest +404 or +error page, with the right status.",
+    "description": "A missing page and a thrown error(503) render the nearest +404 or +error page, with the right status.",
     "doc": "/docs/error-handling",
     "open": "src/routes/+error.tsx"
   },

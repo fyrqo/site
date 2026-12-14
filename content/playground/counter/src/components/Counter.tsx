@@ -5,8 +5,14 @@ export function Counter(props: { start: number }) {
   const double = computed(() => count.value * 2)
   return (
     <p>
-      <button onClick={() => count.value--}>-</button> <strong>{count.value}</strong>{' '}
-      <button onClick={() => count.value++}>+</button> doubled: {double.value}
+      <button aria-label="Decrease" onClick={() => count.value--}>
+        -
+      </button>{' '}
+      <strong aria-live="polite">{count.value}</strong>{' '}
+      <button aria-label="Increase" onClick={() => count.value++}>
+        +
+      </button>{' '}
+      doubled: {double.value}
     </p>
   )
 }
