@@ -158,7 +158,8 @@ export function measure(page: Page): Promise<PageCensus> {
     }
     probe.remove()
     for (const el of all) {
-      if (!shown(el)) continue
+      // A colour in mid-transition (the table of contents following the scroll) is between two tokens, not a third.
+      if (!shown(el) || el.getAnimations().length > 0) continue
       const cs = getComputedStyle(el)
       const own = [cs.color, cs.backgroundColor]
       if (Number.parseFloat(cs.borderTopWidth) > 0) own.push(cs.borderTopColor)

@@ -260,13 +260,22 @@ test('playground: client navigation in the preview, with its loading page and a 
       .getEntriesByType('resource')
       .some((e) => e.name.includes('/_app/src/components/Draft.tsx')),
   )
-  await page.waitForTimeout(200)
   await frame.fill('input', 'keep me')
-  page.once('dialog', (d) => d.dismiss())
+  // The guard asks; dismissed, the router does not start: no loading page, the address stays, the input keeps its text.
+  let asked = 0
+  page.once('dialog', (d) => {
+    asked++
+    void d.dismiss()
+  })
   await frame.click('a[href$="/slow"]')
-  await page.waitForTimeout(300)
+  await until(page, async () => asked === 1, 'the guard to ask')
+  expect(await frame.evaluate(() => document.documentElement.dataset.nav ?? '')).toBe('')
+  expect(await page.inputValue('#pg-url')).toBe('/')
   expect(await frame.inputValue('input')).toBe('keep me')
-  page.once('dialog', (d) => d.accept())
+  page.once('dialog', (d) => {
+    asked++
+    void d.accept()
+  })
   await frame.click('a[href$="/slow"]')
   // The +loading page stands in while the slow loader runs, as the built app's router shows it.
   await shows(page, 'Loading the next page')
@@ -727,6 +736,12 @@ function same(html: string, base = ''): string {
 /** The examples as their folders hold them now (the build the preview runs has just read the same). */
 const examples = readExamples(docs)
 
+/** The examples' build folders, removed once the file is done. */
+const builds: string[] = []
+afterAll(() => {
+  for (const dir of builds) rmSync(dir, { recursive: true, force: true })
+})
+
 /** The example's download, built with `fyrqo build` in a folder of its own; its handler answers each request. */
 async function built(id: string): Promise<(ask: Ask) => Promise<Answer>> {
   const ex = examples.find((e) => e.id === id)
@@ -747,7 +762,7 @@ async function built(id: string): Promise<(ask: Ask) => Promise<Answer>> {
   const app: unknown = await import(join(dir, 'dist/server/entry.js'))
   const handler = typeof app === 'object' && app !== null ? Reflect.get(app, 'handler') : undefined
   if (typeof handler !== 'function') throw new Error(`${id}: no handler`)
-  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+  builds.push(dir)
   return async (ask) => {
     const res: unknown = await handler(
       new Request(`http://localhost${ask.path}`, {
@@ -812,10 +827,10 @@ describe('playground examples render what fyrqo build renders', () => {
     test(ex.id, async () => {
       const real = await built(ex.id)
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-      const { page } = await open(ctx, `/playground?example=${ex.id}`)
+      const { page, errors } = await open(ctx, `/playground?example=${ex.id}`)
       const frame = await preview(page)
       const base = new URL(frame.url()).pathname.split('/').slice(0, 4).join('/')
-      for (const ask of ASK[ex.id] ?? [{ path: '/' }]) {
+      for (const ask of ASK[ex.id] ?? []) {
         const want = await real(ask)
         // A cookie the app's page sets reaches the app's server, as a browser sends it (the session's jar).
         const name = (ask.cookie ?? '').split('=')[0] ?? ''
@@ -831,8 +846,17 @@ describe('playground examples render what fyrqo build renders', () => {
         for (const [k, v] of Object.entries(want.headers))
           if (!UNCOMPARED.has(k))
             expect(`${label} ${k}: ${got.headers[k]}`).toBe(`${label} ${k}: ${v}`)
+        // Nor does the preview add headers of its own.
+        expect(
+          Object.keys(got.headers).filter((k) => !UNCOMPARED.has(k) && !(k in want.headers)),
+        ).toEqual([])
         if (!ask.varies) expect(same(got.body, base)).toBe(same(want.body))
       }
+      expect(unexpected(errors, /40\d|50\d/)).toEqual([])
       await ctx.close()
     }, 60_000)
+
+  test('every example is asked, and only examples are', () => {
+    expect(Object.keys(ASK).sort()).toEqual(examples.map((e) => e.id).sort())
+  })
 })

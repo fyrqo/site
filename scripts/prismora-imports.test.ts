@@ -19,7 +19,7 @@ export function prismoraImports(text: string): string[] {
   for (const m of text.matchAll(
     /(?:\bfrom\s*|\bimport\s*\(?\s*|@import\s+(?:url\()?\s*)['"](@prismora\/[a-z0-9-]+)/g,
   ))
-    names.push(m[1] as string)
+    if (m[1]) names.push(m[1])
   return names
 }
 
@@ -29,6 +29,8 @@ function sourceFiles(): string[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], {
     cwd: root,
   })
+  // Outside a git work tree the list would be empty, and every check below would pass on nothing.
+  if (listed.exitCode !== 0) throw new Error(`git ls-files failed: ${listed.stderr.toString()}`)
   return listed.stdout
     .toString()
     .split('\n')
@@ -40,12 +42,14 @@ function sourceFiles(): string[] {
     )
 }
 
-const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
-  dependencies?: Record<string, string>
-  devDependencies?: Record<string, string>
+const pkg: unknown = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+/** The names in one of package.json's dependency maps. */
+const namesOf = (key: string): string[] => {
+  const deps = typeof pkg === 'object' && pkg !== null ? Reflect.get(pkg, key) : undefined
+  return typeof deps === 'object' && deps !== null ? Object.keys(deps) : []
 }
 const installed = new Set(
-  Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((n) =>
+  [...namesOf('dependencies'), ...namesOf('devDependencies')].filter((n) =>
     n.startsWith('@prismora/'),
   ),
 )

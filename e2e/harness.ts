@@ -3,23 +3,31 @@
  * a Chrome, each file starting and stopping its own server and browser, and the helpers that open pages and read the
  * playground's preview.
  */
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Frame, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
 
 export const site = join(import.meta.dir, '..')
-// A port the OS has free (its ephemeral range): a random one in 4900-5199 sometimes hit 5060 or 5061, which Chrome
-// refuses (ERR_UNSAFE_PORT), or one in use.
-export const port = (() => {
+/**
+ * A port the OS has free (its ephemeral range), new for each file's server, so one never meets the last one's dying
+ * process. A random one in 4900-5199 sometimes hit 5060 or 5061, which Chrome refuses (ERR_UNSAFE_PORT).
+ */
+function freePort(): number {
   const probe = Bun.serve({ port: 0, fetch: () => new Response() })
   const free = probe.port
   probe.stop(true)
+  if (free === undefined) throw new Error('e2e: no free port')
   return free
-})()
-export const origin = `http://localhost:${port}`
+}
+/** The running file's server (set by `setup`). */
+export let port = 0
+export let origin = ''
 
 let built = false
-let server: ReturnType<typeof Bun.spawn> | undefined
+let server: Bun.Subprocess<'ignore', 'ignore', 'pipe'> | undefined
+/** What the server wrote to stderr, read as it comes (an unread pipe fills and stalls the server). */
+let serverErrors = ''
 let chrome: Browser | undefined
 
 /** The browser of the running file (set by `setup`). */
@@ -30,6 +38,12 @@ export function browser(): Browser {
 
 /** Builds the site (once per run), starts its preview server and a browser. */
 export async function setup(): Promise<void> {
+  // E2E_BUILT=1: CI built the site in a step of its own (with its own time and log); use that build.
+  if (!built && process.env.E2E_BUILT === '1') {
+    if (!existsSync(join(site, 'dist', 'static', 'index.html')))
+      throw new Error('e2e: E2E_BUILT=1 but dist/static has no build; run bun run build first')
+    built = true
+  }
   if (!built) {
     const build = Bun.spawnSync(['bun', 'run', 'build'], {
       cwd: site,
@@ -39,19 +53,33 @@ export async function setup(): Promise<void> {
     if (build.exitCode !== 0) throw new Error(build.stderr.toString() + build.stdout.toString())
     built = true
   }
-  server = Bun.spawn(['bun', 'run', 'preview', '--port', String(port)], {
+  port = freePort()
+  origin = `http://localhost:${port}`
+  serverErrors = ''
+  const started = Bun.spawn(['bun', 'run', 'preview', '--port', String(port)], {
     cwd: site,
-    stdout: 'pipe',
+    stdin: 'ignore',
+    stdout: 'ignore',
     stderr: 'pipe',
   })
-  for (let i = 0; i < 80; i++) {
+  server = started
+  void (async () => {
+    for await (const chunk of started.stderr.pipeThrough(new TextDecoderStream()))
+      serverErrors = (serverErrors + chunk).slice(-8000)
+  })()
+  let ready = false
+  for (let i = 0; i < 100 && !ready; i++) {
+    if (started.exitCode !== null) break
     try {
-      await fetch(origin)
-      break
+      ready = (await fetch(origin)).ok
     } catch {
       await Bun.sleep(100)
     }
   }
+  if (!ready)
+    throw new Error(
+      `e2e: the preview server did not start on ${origin} (exit ${started.exitCode}):\n${serverErrors}`,
+    )
   chrome = await chromium.launch({
     executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome',
   })
@@ -62,13 +90,18 @@ export async function teardown(): Promise<void> {
   await chrome?.close()
   chrome = undefined
   server?.kill()
+  await server?.exited
   server = undefined
 }
 
-/** Opens a page and records console errors and uncaught exceptions. */
+/**
+ * Opens a page and records console errors and uncaught exceptions. The page must answer `status` (200 unless said),
+ * so a missing page that renders the 404 page is not taken for the page.
+ */
 export async function open(
   ctx: BrowserContext,
   path: string,
+  status = 200,
 ): Promise<{ page: Page; errors: string[] }> {
   const page = await ctx.newPage()
   const errors: string[] = []
@@ -76,7 +109,9 @@ export async function open(
     if (m.type() === 'error') errors.push(m.text())
   })
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(origin + path)
+  const response = await page.goto(origin + path)
+  if (response && response.status() !== status)
+    throw new Error(`e2e: ${path} answered ${response.status()}, not ${status}`)
   return { page, errors }
 }
 

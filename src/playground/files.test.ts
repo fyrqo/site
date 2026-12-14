@@ -11,7 +11,7 @@ import {
   shown,
   treeOf,
   urlOf,
-} from '../src/playground/files.ts'
+} from './files.ts'
 
 const files = {
   'src/routes/+page.tsx': 'home',

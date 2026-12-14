@@ -23,18 +23,9 @@ beforeAll(async () => {
 
 afterAll(teardown)
 
-test('every page renders without console errors', async () => {
-  const ctx = await browser.newContext()
-  for (const path of ['/', '/docs', '/docs/state-management', '/playground', '/brand']) {
-    const { page, errors } = await open(ctx, path)
-    await page.waitForLoadState('networkidle')
-    expect(await page.locator('h1').count()).toBeGreaterThan(0)
-    expect(errors).toEqual([])
-    await page.close()
-  }
-  const missing = await fetch(`${origin}/nope`)
-  expect(missing.status).toBe(404)
-  await ctx.close()
+test('an unknown URL answers 404', async () => {
+  // Every page answering 200, without errors, is pages.test.ts.
+  expect((await fetch(`${origin}/nope`)).status).toBe(404)
 })
 
 test('colour mode is the Prismora theme switch, saved and applied before first paint', async () => {
