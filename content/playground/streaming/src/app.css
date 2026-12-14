@@ -1,0 +1,4 @@
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; }
+button { font: inherit; padding: 0.25rem 0.75rem; }
+nav a { margin-inline-end: 1rem; }
