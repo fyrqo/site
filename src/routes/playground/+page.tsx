@@ -241,7 +241,11 @@ export default function PlaygroundPage() {
                 id="pg-code"
                 style="--pm-gap: var(--pm-space-2)"
               >
-                <nav class="pm-cluster pm-gap-1 pm-text-sm" aria-label="Open file">
+                <nav
+                  class="pm-cluster pm-gap-1 pm-text-sm"
+                  aria-label="Open file"
+                  style="padding-inline: var(--pm-space-2)"
+                >
                   <ol
                     class="pm-breadcrumb pm-font-mono"
                     id="pg-crumbs"
