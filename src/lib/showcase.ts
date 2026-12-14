@@ -260,7 +260,7 @@ export const FEATURES: Feature[] = [
     title: 'Middleware',
     claim: 'One handle function in src/hooks.ts runs around every page, endpoint and form post.',
     doc: 'middleware',
-    recordings: ['headers'],
+    recordings: ['middleware'],
     code: { app: 'src/hooks.ts' },
   },
   {
@@ -279,7 +279,7 @@ export const FEATURES: Feature[] = [
     claim:
       'A CSP with hashes of the inline scripts, frame and sniffing protection: one line of config.',
     doc: 'security',
-    recordings: ['headers'],
+    recordings: ['security'],
     code: { app: 'fyrqo.config.ts' },
   },
   {
@@ -348,6 +348,7 @@ export const FEATURES: Feature[] = [
     claim:
       'Links update the page in place and touch only what changed; try the slow network, then go back.',
     doc: 'navigation',
+    anchor: 'client-mode',
     demo: 'navigation',
     code: { doc: true },
   },

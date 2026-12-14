@@ -1,6 +1,8 @@
 import type { PageProps, RequestContext } from 'fyrqo'
 import { redirect } from 'fyrqo/server'
 
+export const head = { title: 'Subscribe' }
+
 export const action = async (ctx: RequestContext<'/subscribe'>) => {
   const form = await ctx.request.formData()
   const email = String(form.get('email') ?? '')

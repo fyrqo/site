@@ -63,7 +63,16 @@ const RECORDINGS: Record<string, Step[]> = {
     { method: 'POST', path: '/api/views', show: [], body: 'json' },
     { method: 'POST', path: '/api/views', show: [], body: 'json' },
   ],
-  headers: [
+  // The header src/hooks.ts sets on the way out, with the visitor it put in locals on the way in.
+  middleware: [
+    {
+      path: '/posts/hello',
+      headers: { accept: 'text/html', 'x-visitor': 'ada' },
+      show: ['x-handled-by'],
+      body: 'page',
+    },
+  ],
+  security: [
     {
       path: '/posts/hello',
       headers: { accept: 'text/html' },
@@ -72,7 +81,7 @@ const RECORDINGS: Record<string, Step[]> = {
         'x-frame-options',
         'x-content-type-options',
         'referrer-policy',
-        'x-handled-by',
+        'cross-origin-opener-policy',
       ],
       body: 'none',
     },
