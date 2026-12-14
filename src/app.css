@@ -7,6 +7,8 @@
 @import "@prismora/elements/css/components/button.css";
 @import "@prismora/elements/css/components/badge.css";
 @import "@prismora/elements/css/components/kbd.css";
+@import "@prismora/elements/css/components/search-trigger.css";
+@import "@prismora/elements/css/components/icon.css";
 @import "@prismora/elements/css/components/card.css";
 @import "@prismora/elements/css/components/accordion.css";
 @import "@prismora/elements/css/components/alert.css";
@@ -32,9 +34,9 @@
 @import "@prismora/elements/css/components/site.css";
 @import "@prismora/elements/css/components/code.css";
 @import "@prismora/elements/css/components/helpers.css";
-@import "./styles/site.css";
 @import "./styles/home.css";
 @import "./styles/features.css";
+@import "./styles/art.css";
 @import "./styles/docs.css";
 @import "./styles/showcase.css";
 @import "./styles/nav.css";

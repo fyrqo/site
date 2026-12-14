@@ -85,7 +85,7 @@ test('colour mode is the Prismora theme switch, saved and applied before first p
   const ctx = await browser.newContext({ colorScheme: 'light' })
   const { page, errors } = await open(ctx, '/')
   // <pm-theme-switch>: its radios are in its shadow root, once the Elements island has defined it.
-  await page.click('.site-header pm-theme-switch input[value="dark"]')
+  await page.click('[data-test="site-header"] pm-theme-switch input[value="dark"]')
   await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark')
   // A second tab reads it before first paint (Prismora's no-flash script), and follows changes (ThemeController).
   const other = await open(ctx, '/docs')
@@ -94,7 +94,7 @@ test('colour mode is the Prismora theme switch, saved and applied before first p
   await page.reload({ waitUntil: 'commit' })
   await page.waitForSelector('h1')
   expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark')
-  await page.click('.site-header pm-theme-switch input[value="system"]')
+  await page.click('[data-test="site-header"] pm-theme-switch input[value="system"]')
   await other.page.waitForFunction(() => document.documentElement.dataset.mode === undefined)
   expect(errors).toEqual([])
   await ctx.close()
@@ -127,7 +127,7 @@ test('a colour mode and surface saved before Prismora are kept, applied before f
     },
   )
   // A choice made since wins over the old one: it is carried over once.
-  await page.click('.site-header pm-theme-switch input[value="light"]')
+  await page.click('[data-test="site-header"] pm-theme-switch input[value="light"]')
   await page.waitForFunction(() => document.documentElement.dataset.mode === 'light')
   await page.reload()
   await page.waitForSelector('h1')
@@ -140,34 +140,36 @@ test('the cart syncs across tabs and survives a reload (IndexedDB)', async () =>
   const ctx = await browser.newContext()
   const a = await open(ctx, '/showcase')
   const b = await open(ctx, '/showcase')
-  const badge = (p: Page) => p.locator('.cart-badge .pm-badge').textContent()
+  const badge = (p: Page) => p.locator('[data-test="cart-badge"] .pm-badge').textContent()
   await a.page.locator('#cart-demo').scrollIntoViewIfNeeded()
   await b.page.locator('#cart-demo').scrollIntoViewIfNeeded()
   await a.page.waitForFunction(
-    () => !document.querySelector('.cart')?.textContent?.includes('Opening IndexedDB'),
+    () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening IndexedDB'),
   )
   await b.page.waitForFunction(
-    () => !document.querySelector('.cart')?.textContent?.includes('Opening IndexedDB'),
+    () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening IndexedDB'),
   )
-  await a.page.locator('.product', { hasText: 'Ember tee' }).locator('button').click()
-  await a.page.locator('.product', { hasText: 'Spark mug' }).locator('button').click()
+  await a.page.locator('[data-test="product"]', { hasText: 'Ember tee' }).locator('button').click()
+  await a.page.locator('[data-test="product"]', { hasText: 'Spark mug' }).locator('button').click()
   await a.page.waitForFunction(
-    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '2',
+    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '2',
   )
   // Tab B was already open: it updates live.
   await b.page.waitForFunction(
-    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '2',
+    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '2',
   )
-  expect((await b.page.locator('.cart').textContent())?.includes('Spark mug')).toBe(true)
+  expect((await b.page.locator('[data-test="cart"]').textContent())?.includes('Spark mug')).toBe(
+    true,
+  )
   // Reload B: the cart comes back from IndexedDB.
   await b.page.reload()
   await b.page.evaluate(() => document.querySelector('#cart-demo')?.scrollIntoView())
   await b.page.waitForFunction(
-    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '2',
+    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '2',
   )
   expect((await badge(b.page))?.trim()).toBe('2')
   expect(
-    await b.page.evaluate(() => document.querySelector('.cart footer')?.textContent),
+    await b.page.evaluate(() => document.querySelector('[data-test="cart"] footer')?.textContent),
   ).toContain('€38.00')
   expect([...a.errors, ...b.errors]).toEqual([])
   await ctx.close()
@@ -176,28 +178,30 @@ test('the cart syncs across tabs and survives a reload (IndexedDB)', async () =>
 test('todo filter lives in the URL; todos persist to localStorage', async () => {
   const ctx = await browser.newContext()
   const { page, errors } = await open(ctx, '/showcase')
-  await page.evaluate(() => document.querySelector('.todo-demo')?.scrollIntoView())
+  await page.evaluate(() => document.querySelector('[data-test="todo-demo"]')?.scrollIntoView())
   // Wait until the island's code has loaded and replaced the server HTML.
   await page.waitForFunction(() =>
     performance.getEntriesByType('resource').some((e) => e.name.includes('/Todos-')),
   )
   await page.waitForLoadState('networkidle')
-  await page.fill('.todo-input', 'Write e2e tests')
-  await page.press('.todo-input', 'Enter')
+  await page.fill('[data-test="todo-input"]', 'Write e2e tests')
+  await page.press('[data-test="todo-input"]', 'Enter')
   await page.waitForFunction(() =>
-    document.querySelector('.todo-list')?.textContent?.includes('Write e2e tests'),
+    document.querySelector('[data-test="todo-list"]')?.textContent?.includes('Write e2e tests'),
   )
-  await page.click('.todo-footer button:text-is("Done")')
+  await page.click('[data-test="todo-footer"] button:text-is("Done")')
   await page.waitForFunction(() => location.search === '?filter=done')
-  expect(await page.locator('.todo-list li').count()).toBe(1)
+  expect(await page.locator('[data-test="todo-list"] li').count()).toBe(1)
   await page.reload()
-  await page.evaluate(() => document.querySelector('.todo-demo')?.scrollIntoView())
+  await page.evaluate(() => document.querySelector('[data-test="todo-demo"]')?.scrollIntoView())
   await page.waitForFunction(
-    () => document.querySelector('.todo-footer [aria-checked="true"]')?.textContent === 'Done',
+    () =>
+      document.querySelector('[data-test="todo-footer"] [aria-checked="true"]')?.textContent ===
+      'Done',
   )
-  await page.click('.todo-footer button:text-is("All")')
+  await page.click('[data-test="todo-footer"] button:text-is("All")')
   await page.waitForFunction(() =>
-    document.querySelector('.todo-list')?.textContent?.includes('Write e2e tests'),
+    document.querySelector('[data-test="todo-list"]')?.textContent?.includes('Write e2e tests'),
   )
   expect(errors).toEqual([])
   await ctx.close()
@@ -332,16 +336,16 @@ test('the header controls share one height, and the home code tabs are centred',
     // root); on a phone it waits in the closed menu, and the header holds only search and the menu button.
     if (viewport.width > 1000) {
       await page
-        .locator('.site-header pm-theme-switch input')
+        .locator('[data-test="site-header"] pm-theme-switch input')
         .first()
         .waitFor({ state: 'attached' })
     }
     const heights = await page.evaluate(() =>
       [
         '.pm-search-trigger',
-        '.site-header pm-theme-switch.pm-site-wide',
-        '.site-header .pm-site-actions > .pm-button.pm-site-wide',
-        '.site-header .pm-site-menu',
+        '[data-test="site-header"] pm-theme-switch.pm-site-wide',
+        '[data-test="site-header"] .pm-site-actions > .pm-button.pm-site-wide',
+        '[data-test="site-header"] .pm-site-menu',
       ]
         .map((sel) => document.querySelector<HTMLElement>(sel))
         .filter((el) => el !== null && el.getBoundingClientRect().width > 0)
@@ -420,8 +424,8 @@ test('docs versions: the menu opens the same page in an older version, which say
   const { page, errors } = await open(ctx, '/docs/signals')
   await page.waitForLoadState('networkidle')
   const sidebar = page.locator('.pm-docs-nav')
-  await sidebar.locator('.docs-version > button').click()
-  const older = sidebar.locator('.docs-version .pm-menu a:not([aria-current])').first()
+  await sidebar.locator('[data-test="docs-version"] > button').click()
+  const older = sidebar.locator('[data-test="docs-version"] .pm-menu a:not([aria-current])').first()
   await older.waitFor({ state: 'visible' })
   const href = (await older.getAttribute('href')) ?? ''
   expect(href).toMatch(/^\/docs\/v\d+\.\d+\/signals$/)
@@ -484,11 +488,11 @@ test('client navigation updates the page in place, keeping islands, stores and l
   await page.waitForFunction(() => location.pathname === '/showcase')
   await page.locator('#cart-demo').scrollIntoViewIfNeeded()
   await page.waitForFunction(
-    () => !document.querySelector('.cart')?.textContent?.includes('Opening'),
+    () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening'),
   )
-  await page.locator('.product button').first().click()
+  await page.locator('[data-test="product"] button').first().click()
   await page.waitForFunction(
-    () => document.querySelector('.cart-badge .pm-badge')?.textContent?.trim() === '1',
+    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '1',
   )
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
   // Unknown URLs render the 404 page in place.
@@ -516,11 +520,13 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
   await page.locator('#nav-lab').scrollIntoViewIfNeeded()
   await islandLoaded(page, 'NavLab')
   await page.waitForTimeout(200)
-  await page.check('.nav-check input')
-  await page.click('.nav-lab-links a[href="/docs/navigation"]')
+  await page.check('[data-test="nav-check"] input')
+  await page.click('[data-test="nav-lab-links"] a[href="/docs/navigation"]')
   await page.waitForFunction(() => document.documentElement.dataset.nav === 'loading')
-  expect(await page.textContent('.nav-state')).toBe('loading')
-  expect(await page.locator('.nav-readout dd').nth(1).textContent()).toBe('/docs/navigation')
+  expect(await page.textContent('[data-test="nav-state"]')).toBe('loading')
+  expect(await page.locator('[data-test="nav-readout"] dd').nth(1).textContent()).toBe(
+    '/docs/navigation',
+  )
   await page.waitForFunction(
     () => location.pathname === '/docs/navigation' && !document.documentElement.dataset.nav,
   )
@@ -542,9 +548,11 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
     uploadThroughput: 500_000,
   })
   await page.click('.pm-docs-nav a[href="/docs/islands"]')
-  await page.waitForSelector('fyrqo-outlet[data-loading] .docs-skeleton')
+  await page.waitForSelector('fyrqo-outlet[data-loading] [data-test="docs-skeleton"]')
   await page.waitForFunction(
-    () => location.pathname === '/docs/islands' && !document.querySelector('.docs-skeleton'),
+    () =>
+      location.pathname === '/docs/islands' &&
+      !document.querySelector('[data-test="docs-skeleton"]'),
   )
   await cdp.send('Network.emulateNetworkConditions', {
     offline: false,
@@ -560,8 +568,10 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
   await page.waitForTimeout(200)
   await page.fill('#nav-draft', 'keep me')
   page.once('dialog', (d) => d.dismiss())
-  await page.click('.nav-lab-links a[href="/brand"]')
-  await page.waitForFunction(() => document.querySelector('.nav-state')?.textContent === 'idle')
+  await page.click('[data-test="nav-lab-links"] a[href="/brand"]')
+  await page.waitForFunction(
+    () => document.querySelector('[data-test="nav-state"]')?.textContent === 'idle',
+  )
   expect(new URL(page.url()).pathname).toBe('/showcase')
   expect(await page.inputValue('#nav-draft')).toBe('keep me')
   expect(errors).toEqual([])

@@ -10,26 +10,25 @@ const money = (n: number): string => `€${n.toFixed(2)}`
 export function CartDemo() {
   const cart = useStore(cartStore)
   return (
-    <div class="pm-split cart-demo" data-side="end" style="--pm-side: 18rem">
+    <div class="pm-split" data-side="end">
       <ul
-        class="pm-grid pm-gap-3 products"
+        class="pm-grid pm-gap-3"
         data-fit
         data-min="sm"
+        data-narrow="scroll"
         // biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none, and Prismora resets only role="list" lists
         role="list"
         aria-label="Products"
       >
         <For each={PRODUCTS}>
           {(p) => (
-            <li class="pm-card product" data-size="sm">
-              <div class="pm-cluster pm-gap-3">
-                <div class="pm-art" data-size="sm" data-tone={p.tone} aria-hidden="true">
-                  {p.name.slice(0, 1)}
-                </div>
-                <div class="pm-stack pm-gap-0">
-                  <strong>{p.name}</strong>
-                  <span class="pm-muted pm-text-sm pm-tabular">{money(p.price)}</span>
-                </div>
+            <li class="pm-card" data-test="product" data-size="sm">
+              <div class="pm-art" data-tone={p.tone} aria-hidden="true">
+                {p.name.slice(0, 1)}
+              </div>
+              <div class="pm-stack pm-gap-0">
+                <strong>{p.name}</strong>
+                <span class="pm-muted pm-text-sm pm-tabular">{money(p.price)}</span>
               </div>
               <button
                 type="button"
@@ -44,7 +43,7 @@ export function CartDemo() {
           )}
         </For>
       </ul>
-      <section class="pm-card cart" aria-label="Cart">
+      <section class="pm-card" data-test="cart" aria-label="Cart">
         <header class="pm-cluster">
           <Icon data={shoppingCart} />
           <strong>Cart</strong>
@@ -101,6 +100,7 @@ export function CartDemo() {
               <span>
                 Total <strong class="pm-tabular">{money(cart.total.value)}</strong>
               </span>
+              <span class="pm-spacer" />
               <button
                 type="button"
                 class="pm-button"
@@ -122,7 +122,13 @@ export function CartDemo() {
 export function CartBadge() {
   const cart = useStore(cartStore)
   return (
-    <a class="pm-button cart-badge" data-variant="outline" data-size="sm" href="#cart-demo">
+    <a
+      class="pm-button"
+      data-test="cart-badge"
+      data-variant="outline"
+      data-size="sm"
+      href="#cart-demo"
+    >
       <Icon data={shoppingCart} />
       <span>Cart</span>
       <span class="pm-badge" data-variant="solid">

@@ -96,7 +96,7 @@ function Art(props: { kind: FeatureArtKind }) {
         <>
           <path class="fa-wire" d="M18 44 H122" />
           <circle class="fa-dot fa-travel" cx="30" cy="44" r="5" />
-          <circle class="fa-dot fa-travel" cx="30" cy="44" r="5" style="animation-delay:1s" />
+          <circle class="fa-dot fa-travel" cx="30" cy="44" r="5" style="--d:1s" />
           <rect class="fa-soft" x="62" y="16" width="26" height="56" rx="8" />
           <rect class="fa-solid fa-beat" x="71" y="26" width="8" height="36" rx="4" />
           <rect class="fa-frame" x="122" y="14" width="64" height="60" rx="8" />

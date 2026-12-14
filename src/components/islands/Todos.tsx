@@ -17,9 +17,9 @@ export function TodoDemo() {
     ),
   )
   return (
-    <div class="pm-stack pm-gap-4 todo-demo">
+    <div class="pm-stack pm-gap-4" data-test="todo-demo">
       <form
-        class="pm-cluster pm-gap-2 todo-form"
+        class="pm-cluster pm-gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           todos.add(draft.value)
@@ -27,7 +27,8 @@ export function TodoDemo() {
         }}
       >
         <input
-          class="pm-input pm-grow todo-input"
+          class="pm-input pm-grow"
+          data-test="todo-input"
           placeholder="What needs doing?"
           aria-label="New todo"
           value={draft.value}
@@ -38,7 +39,8 @@ export function TodoDemo() {
         </button>
       </form>
       <ul
-        class="pm-list todo-list" /* biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none, and Prismora resets only role="list" lists */
+        class="pm-list"
+        data-test="todo-list" /* biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none, and Prismora resets only role="list" lists */
         role="list"
         aria-label="Todos"
       >
@@ -71,7 +73,7 @@ export function TodoDemo() {
           )}
         </For>
       </ul>
-      <footer class="pm-cluster pm-justify-between pm-gap-3 todo-footer">
+      <footer class="pm-cluster pm-justify-between pm-gap-3" data-test="todo-footer">
         <span class="pm-muted pm-text-sm">{todos.left.value} left</span>
         {/* Prismora's segmented control in its plain-HTML form: one filter at a time (radios). */}
         <div class="pm-segmented" data-size="sm" role="radiogroup" aria-label="Filter">

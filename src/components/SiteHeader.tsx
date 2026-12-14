@@ -10,7 +10,7 @@ import { Logo } from './Logo.tsx'
 export function SiteHeader(props: { url: URL }) {
   return (
     <>
-      <header class="pm-site-header site-header">
+      <header class="pm-site-header" data-test="site-header">
         <a class="pm-brand" href="/">
           <Logo />
           <span class="pm-brand-name pm-font-display">Fyrqo</span>
@@ -56,7 +56,7 @@ export function SiteHeader(props: { url: URL }) {
           button close it, and the router closes it on navigation. */}
       <nav
         id="site-menu"
-        class="pm-drawer mobile-menu"
+        class="pm-drawer"
         data-side="bottom"
         data-sheet
         popover="auto"

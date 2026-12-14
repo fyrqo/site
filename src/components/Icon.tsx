@@ -17,7 +17,6 @@ export function Icon(props: { data: IconData; label?: string; size?: string }) {
       stroke-linejoin="round"
       class="pm-icon"
       data-icon={props.data.name}
-      style="stroke-width: var(--pm-icon-stroke, 2); flex: none"
       role={props.label ? 'img' : undefined}
       aria-label={props.label}
       aria-hidden={props.label ? undefined : 'true'}

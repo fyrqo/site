@@ -20,13 +20,14 @@ export function NavLab() {
   })
 
   return (
-    <div class="pm-stack pm-gap-5 nav-lab">
-      <dl class="pm-dl nav-readout" data-divided aria-live="polite">
+    <div class="pm-stack pm-gap-5" data-test="nav-lab">
+      <dl class="pm-dl" data-test="nav-readout" data-divided aria-live="polite">
         <div>
           <dt>state</dt>
           <dd>
             <span
-              class="pm-status nav-state"
+              class="pm-status"
+              data-test="nav-state"
               data-state={nav.state.value}
               data-tone={
                 nav.state.value === 'idle'
@@ -57,7 +58,7 @@ export function NavLab() {
           </dd>
         </div>
       </dl>
-      <label class="pm-check-label nav-check">
+      <label class="pm-check-label" data-test="nav-check">
         <input
           type="checkbox"
           class="pm-checkbox"
@@ -80,7 +81,7 @@ export function NavLab() {
           }}
         />
       </div>
-      <nav class="pm-cluster nav-lab-links" aria-label="Try a navigation">
+      <nav class="pm-cluster" data-test="nav-lab-links" aria-label="Try a navigation">
         <a class="pm-button" data-variant="soft" href="/docs/navigation">
           Docs: Navigation
         </a>

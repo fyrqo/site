@@ -59,7 +59,7 @@ is a Fyrqo option still to propose.
 | Install command | `.pm-shell-command` with `pm-copy-button` | class + element | |
 | Hero | `.pm-hero[data-layout=split]`, `.pm-hero-copy`, `.pm-announce`, `.pm-gradient-text[data-motion=sweep]`, `.pm-facts` | class | The spark field and the hero illustration stay the site's art |
 | Runtimes row | `.pm-marquee` with `.pm-logo` | class | |
-| Steps, features, runtime and deploy cards | `.pm-grid[data-fit]` of `.pm-card.pm-feature` | class | The feature illustrations (`features.css`) stay the site's art; the hero art and the islands diagram are gone (the home redesign) |
+| Steps, features, runtime and deploy cards | `.pm-grid[data-fit]` of `.pm-card.pm-feature` | class | The feature illustrations (`features.css`, `art.css`) stay the site's art |
 | Size numbers | `.pm-meter[data-fill=gradient][data-reveal]`, `.pm-score` rings | class | |
 | FAQ | `.pm-accordion` on `<details name>` | class | Works without JavaScript |
 | Call to action | `.pm-cta` | class | |

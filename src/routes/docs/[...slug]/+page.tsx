@@ -75,12 +75,12 @@ export default function DocsPage({ data }: PageProps<Data>) {
             </p>
           </div>
         )}
-        <header class="pm-stack pm-gap-2 docs-head">
+        <header class="pm-stack pm-gap-2">
           <p class="pm-eyebrow">{doc.section}</p>
           <h1 class="pm-heading pm-text-4xl">{doc.title}</h1>
           <p class="pm-lead">{doc.description}</p>
         </header>
-        <div class="doc-body pm-prose" data-divided innerHTML={doc.html} />
+        <div class="pm-prose" data-divided data-measure="none" innerHTML={doc.html} />
         <nav class="pm-pager" aria-label="Previous and next">
           {prev ? (
             <a class="pm-card" data-size="sm" data-interactive rel="prev" href={prev.url}>

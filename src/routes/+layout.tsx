@@ -11,7 +11,7 @@ export const head = {
 
 export default function Layout(props: LayoutProps) {
   return (
-    <>
+    <div class="pm-shell">
       <div class="pm-page-progress" aria-hidden="true" />
       <a class="pm-skip-link" href="#main">
         Skip to content
@@ -21,6 +21,6 @@ export default function Layout(props: LayoutProps) {
       <SiteFooter />
       <Theme client:idle />
       <Elements client:idle />
-    </>
+    </div>
   )
 }

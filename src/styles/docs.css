@@ -1,33 +1,10 @@
 /* ---------- Docs ----------
-   The layout is Prismora's (.pm-docs: page list, article, contents; .pm-prose[data-divided], .pm-pager, .pm-toc). What
-   is left is spacing between the blocks of an article that Prismora's prose leaves to the page. */
-.pm-docs-nav .docs-version,
-#docs-menu .docs-version {
+   Layout, article rhythm, the version picker and empty table headers are Prismora's (.pm-docs, .pm-docs-main,
+   .pm-prose[data-divided], .pm-pager, .pm-toc). Left: the drawer's version picker and the contents' eyebrow, until
+   Prismora covers them. */
+#docs-menu [data-test="docs-version"] {
   margin-block-end: var(--pm-space-5);
-}
-.pm-docs-main > .pm-alert {
-  margin-block-end: var(--pm-space-6);
-}
-.docs-head {
-  margin-block-end: var(--pm-space-8);
-}
-.docs-head > * {
-  margin: 0;
 }
 .pm-docs-toc > .pm-eyebrow {
   margin: 0 0 var(--pm-space-3);
-}
-.pm-docs-main > .pm-pager {
-  margin-block-start: var(--pm-space-12);
-}
-.pm-docs-main > .pm-pager + .pm-button {
-  margin-block-start: var(--pm-space-6);
-}
-/* A table's empty header row (Markdown tables need one) takes no room. */
-.doc-body .pm-table th:empty {
-  display: none;
-}
-/* The article's column (.pm-docs-main, 48rem) is the measure; the prose does not narrow it further. */
-.doc-body {
-  --pm-prose-measure: none;
 }

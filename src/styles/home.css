@@ -1,3 +1,21 @@
+/* Heat ribbons behind the hero (islands/HeroField.tsx): full width, fading out at the bottom. */
+.hero-field {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 100vw;
+  translate: -50% 0;
+  block-size: 100%;
+  color: var(--pm-color-fg);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  & canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
 .spark-meter {
   --level: 0;
   display: grid;
@@ -30,49 +48,4 @@
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-/* Hero: no glow behind the copy (one accent, used sparingly), and the headline on the site's type scale. */
-.home-hero {
-  /* On the sections' twelve columns: the copy over five, the proof over six, one column apart. */
-  --pm-hero-columns: minmax(0, 5fr) minmax(0, 6fr);
-  --pm-hero-title-size: clamp(2.5rem, 5vw, 4rem);
-  --pm-hero-space: var(--pm-space-16);
-  padding-block-end: var(--pm-section-space);
-  @media (width >= 62rem) {
-    column-gap: calc((100% - 11 * var(--pm-space-8)) / 12 + 2 * var(--pm-space-8));
-  }
-}
-.home-hero::before {
-  display: none;
-}
-/* The proof: the code block is the surface; the button it renders and its cost sit under it, on the page. */
-.home-proof {
-  display: grid;
-  gap: var(--pm-space-4);
-  margin: 0;
-}
-.home-proof-result {
-  display: flex;
-  align-items: center;
-  gap: var(--pm-space-4);
-  & > .pm-button {
-    flex: none;
-  }
-  & .pm-caption {
-    margin: 0;
-    max-inline-size: 40ch;
-  }
-}
-
-/* The cost of the first island: one figure, then its parts on one scale. */
-.home-cost {
-  gap: var(--pm-space-6);
-}
-.home-cost-figure {
-  font-family: var(--pm-font-display);
-  font-size: var(--pm-font-size-5xl);
-  font-weight: var(--pm-font-weight-bold);
-  line-height: 1;
-  letter-spacing: var(--pm-tracking-tight);
 }

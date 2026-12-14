@@ -30,7 +30,7 @@ export function ResourceDemo() {
     { cacheKey: 'showcase:docs-summary' },
   )
   return (
-    <div class="pm-stack pm-gap-4 resource-demo" aria-busy={docs.loading.value ? 'true' : 'false'}>
+    <div class="pm-stack pm-gap-4" aria-busy={docs.loading.value ? 'true' : 'false'}>
       <div class="pm-cluster pm-justify-between">
         <span
           class="pm-status"
@@ -60,7 +60,7 @@ export function ResourceDemo() {
           <div class="pm-stack pm-gap-3" aria-hidden="true">
             <span class="pm-skeleton" data-shape="text" />
             <span class="pm-skeleton" data-shape="text" />
-            <span class="pm-skeleton" data-shape="text" style="inline-size: 60%" />
+            <span class="pm-skeleton" data-shape="text" data-width="half" />
           </div>
         }
       >

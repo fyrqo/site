@@ -17,8 +17,11 @@ const CARRY_CODE_LANG = `<script>try{var k='${CODE_VARIANTS_KEY}',v=JSON.parse(l
  */
 const CARRY_THEME = `<script>try{if(!localStorage.getItem('pm-theme')){var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null'),d=p&&p.d,t={};if(d){if(d.mode==='light'||d.mode==='dark')t.mode=d.mode;if(typeof d.surface==='string'&&d.surface!=='flat')t.surface=d.surface;if(t.mode||t.surface)localStorage.setItem('pm-theme',JSON.stringify(t))}}}catch(e){}</script>`
 
-/** Marks client navigations for the page transition in src/styles/nav.css (theme flips keep a plain fade). */
-const PAGE_TURN = `<script>(function(r,t){document.addEventListener('fyrqo:navigate-start',function(){r.setAttribute('data-page-turn','');clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-turn')},900)})})(document.documentElement)</script>`
+/**
+ * Connects Fyrqo's navigation to Prismora's page patterns: `data-page-transition` only while a client navigation runs
+ * (theme flips keep a plain fade), and `data-busy` whenever the router marks a slow navigation (`data-nav`).
+ */
+const PAGE_TURN = `<script>(function(r,t){document.addEventListener('fyrqo:navigate-start',function(){r.setAttribute('data-page-transition','');clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-transition')},900)});new MutationObserver(function(){var n=r.getAttribute('data-nav');n?r.setAttribute('data-busy',n==='submitting'?'':'Loading…'):r.removeAttribute('data-busy')}).observe(r,{attributes:true,attributeFilter:['data-nav']})})(document.documentElement)</script>`
 
 export default defineConfig({
   // No noTransform: Cloudflare would stop compressing every response. The analytics beacon is off in the dashboard.

@@ -24,7 +24,7 @@ export function VersionSwitcher(props: {
 }) {
   const menu = `docs-versions-${props.name}`
   return (
-    <div class="docs-version">
+    <div class="pm-field" data-test="docs-version">
       <button
         type="button"
         class="pm-input pm-picker-trigger"

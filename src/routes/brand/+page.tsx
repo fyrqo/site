@@ -74,11 +74,11 @@ export default function Brand() {
         </p>
 
         <h2 class="pm-heading pm-text-2xl">Colours</h2>
-        <div class="pm-grid" data-fit style="--pm-grid-min: 9rem">
+        <div class="pm-grid" data-fit data-min="xs">
           <For each={COLORS}>
             {(c) => (
               <div class="pm-stack pm-gap-1" data-reveal>
-                <span class="pm-card brand-swatch" style={`background:${c.hex}`} />
+                <span class="pm-card brand-swatch" style={`--swatch:${c.hex}`} />
                 <strong class="pm-text-sm">{c.name}</strong>
                 <code class="pm-muted pm-text-xs">{c.hex}</code>
               </div>

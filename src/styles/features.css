@@ -134,7 +134,7 @@
     animation-delay: var(--d, 0s);
   }
   .fa-travel {
-    animation: fa-travel 2s var(--pm-ease-standard) infinite;
+    animation: fa-travel 2s var(--pm-ease-standard) var(--d, 0s) infinite;
   }
   .fa-count {
     animation: fa-count 8s steps(1) infinite;

@@ -1,24 +1,5 @@
 /* Showcase and brand: what Prismora's cards, lists and grids leave to the page. */
 
-/* The cart's footer: total on one side, clear on the other. */
-.cart > footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pm-space-3);
-  padding-block-start: var(--pm-space-3);
-  border-block-start: 1px solid var(--pm-sf-border);
-}
-.cart .pm-list-item {
-  padding-inline: 0;
-}
-.products .pm-art {
-  font-size: var(--pm-font-size-lg);
-  font-weight: var(--pm-font-weight-semibold);
-  block-size: 2.5rem;
-  inline-size: 2.5rem;
-}
-
 /* Brand: the logo files on the backgrounds they are made for (fixed colours: the files themselves are). */
 .brand-art {
   display: grid;
@@ -39,6 +20,7 @@
 }
 .brand-swatch {
   display: block;
+  background: var(--swatch);
   block-size: 5rem;
   padding: 0;
 }

@@ -91,7 +91,7 @@ export default function Showcase() {
               </For>
             </pm-segmented>
           </div>
-          <div class="pm-measure" style="--pm-measure-normal: 32rem; margin-inline: 0">
+          <div class="pm-measure" data-measure="narrow">
             <div class="pm-card" data-size="sm">
               <header>
                 <span class="pm-card-title">A Prismora card</span>

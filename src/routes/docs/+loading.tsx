@@ -5,18 +5,19 @@
 export default function DocsLoading() {
   return (
     <article
-      class="pm-docs-main pm-stack pm-gap-4 docs-skeleton"
+      class="pm-docs-main pm-stack pm-gap-4"
+      data-test="docs-skeleton"
       aria-busy="true"
       aria-label="Loading page"
     >
-      <span class="pm-skeleton" style="inline-size: 7rem; block-size: 0.75rem" />
-      <span class="pm-skeleton" style="inline-size: 55%; block-size: 2.75rem" />
-      <span class="pm-skeleton" style="block-size: 1.25rem" />
-      <span class="pm-skeleton" style="inline-size: 60%; block-size: 1.25rem" />
+      <span class="pm-skeleton" data-shape="eyebrow" />
+      <span class="pm-skeleton" data-shape="heading" />
+      <span class="pm-skeleton" data-shape="lead" />
+      <span class="pm-skeleton" data-shape="lead" data-width="long" />
       <span class="pm-skeleton" data-shape="text" />
       <span class="pm-skeleton" data-shape="text" />
-      <span class="pm-skeleton" data-shape="text" style="inline-size: 60%" />
-      <span class="pm-skeleton" style="block-size: 12rem; border-radius: var(--pm-radius-lg)" />
+      <span class="pm-skeleton" data-shape="text" data-width="half" />
+      <span class="pm-skeleton" data-shape="block" />
     </article>
   )
 }
