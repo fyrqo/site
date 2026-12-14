@@ -9,6 +9,8 @@ import type { PlaygroundExample } from '../../scripts/playground-examples.ts'
 import { examples } from '../generated/playground.ts'
 import { FYRQO_VERSION } from '../generated/version.ts'
 import { createEditor, type Editor } from './editor.ts'
+import { changedDot, createFileTree } from './file-tree.ts'
+import { followRename, moved, removed, renamed, shown } from './files.ts'
 import {
   canWriteFolder,
   decodeShared,
@@ -72,9 +74,8 @@ export function start(root: HTMLElement): () => void {
   const openLink = $('pg-open', HTMLAnchorElement)
   const consoleList = $('pg-console', HTMLOListElement)
   const consoleEmpty = $('pg-console-empty', HTMLElement)
-  const filesBar = $('pg-files', HTMLElement)
-  const nameForm = $('pg-name', HTMLFormElement)
-  const nameInput = nameForm.elements.namedItem('path')
+  const crumbs = $('pg-crumbs', HTMLOListElement)
+  const copyPath = $('pg-copy-path', HTMLElement)
   const overlay = $('pg-overlay', HTMLElement)
   const viewsWide = $('pg-views', HTMLElement)
   const viewsNarrow = $('pg-views-narrow', HTMLElement)
@@ -88,15 +89,10 @@ export function start(root: HTMLElement): () => void {
     reset: $('pg-reset', HTMLButtonElement),
     zip: $('pg-zip', HTMLButtonElement),
     folder: $('pg-folder', HTMLButtonElement),
-    create: $('pg-new', HTMLButtonElement),
-    rename: $('pg-rename', HTMLButtonElement),
-    remove: $('pg-delete', HTMLButtonElement),
     reload: $('pg-reload', HTMLButtonElement),
     back: $('pg-back', HTMLButtonElement),
     place: $('pg-overlay-place', HTMLButtonElement),
   }
-  if (!(nameInput instanceof HTMLInputElement))
-    throw new Error('playground: the file name field is missing')
 
   const session = newId()
   const base = `${PREVIEW}/${session}`
@@ -109,13 +105,14 @@ export function start(root: HTMLElement): () => void {
   // ---- State ----
   let example: PlaygroundExample = examples[0] ?? fail('no examples')
   let files: Files = {}
+  /** Folders made in the tree that hold no file yet: shared, zipped and saved like the files. */
+  let folders: string[] = []
   let open = ''
   let path = '/'
   let modules: Record<string, CompiledModule> = {}
   let errors: Record<string, CompileFailure> = {}
   let view: View = 'preview'
   let mode: 'dom' | 'ssr' = 'dom'
-  let naming: 'create' | 'rename' | undefined
   let compileId = 0
   let loadId = 0
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -247,6 +244,7 @@ export function start(root: HTMLElement): () => void {
     onChange(file, doc) {
       if (file !== open) return
       files[file] = doc
+      markChanged()
       schedule()
     },
   })
@@ -486,82 +484,95 @@ export function start(root: HTMLElement): () => void {
     islandsBody.replaceChildren(...rows)
   }
 
-  // ---- Files ----
-  function renderFiles() {
-    const names = Object.keys(files).sort(fileOrder)
-    filesBar.replaceChildren(
-      ...names.map((f) => {
-        const s = page.createElement('pm-segment')
-        s.setAttribute('value', f)
-        s.textContent = f.replace(/^src\//, '')
-        s.title = f
-        return s
+  // ---- Files: the tree in the side navigation, and the open file's path above the editor ----
+  const modified = (file: string) => example.files[file] !== files[file]
+  const tree = createFileTree(
+    $('pg-tree-region', HTMLElement),
+    $('pg-file-menu', HTMLElement),
+    $('pg-confirm', HTMLDialogElement),
+    {
+      files: () => files,
+      folders: () => folders,
+      open: () => open,
+      modified,
+      openFile(file) {
+        openFile(file)
+        if (narrow.matches) {
+          layout.dataset.view = 'detail'
+          show('code')
+        }
+      },
+      create(file, folder, text) {
+        if (folder) folders = [...folders, file]
+        else {
+          files[file] = text ?? ''
+          folders = folders.filter((d) => !file.startsWith(`${d}/`))
+          openFile(file)
+          schedule()
+        }
+      },
+      rename(from, to) {
+        const next = renamed(files, folders, from, to)
+        files = next.files
+        folders = next.folders
+        const followed = followRename(path, from, to)
+        if (followed) path = followed
+        openFile(moved(open, from, to) ?? open)
+        schedule()
+      },
+      remove(target) {
+        const next = removed(files, folders, target)
+        files = next.files
+        folders = next.folders
+        if (!(open in files)) openFile(Object.keys(files).sort(fileOrder)[0] ?? '')
+        schedule()
+      },
+    },
+  )
+  off.push(() => tree.destroy())
+  let openChanged = false
+  /** The open file's path, its parts as a breadcrumb, with a dot when it differs from the example's. */
+  function showCrumbs() {
+    const parts = shown(open).split('/')
+    crumbs.replaceChildren(
+      ...parts.map((part, i) => {
+        const li = page.createElement('li')
+        const span = page.createElement('span')
+        span.className = 'pm-breadcrumb-link'
+        span.textContent = part
+        if (i === parts.length - 1) span.setAttribute('aria-current', 'page')
+        li.append(span)
+        return li
       }),
     )
-    filesBar.setAttribute('value', open)
+    copyPath.setAttribute('value', open)
+    openChanged = modified(open)
+    crumbs.parentElement?.querySelector('[data-changed]')?.remove()
+    if (openChanged) crumbs.after(changedDot(page))
+  }
+  /** An edit: the dots follow when the open file starts or stops differing from the example's. */
+  function markChanged() {
+    if (modified(open) === openChanged) return
+    showCrumbs()
+    tree.render()
   }
   function openFile(file: string) {
     if (!(file in files)) return
     open = file
-    filesBar.setAttribute('value', file)
     editor.open(file, files[file] ?? '')
+    showCrumbs()
+    tree.render()
     renderCompiled()
   }
-  on(filesBar, 'pm-change', (e) => {
-    const f = detailValue(e)
-    if (f && f !== open) openFile(f)
-  })
-  const startNaming = (what: 'create' | 'rename') => {
-    naming = what
-    nameForm.hidden = false
-    nameInput.value = what === 'rename' ? open : `${open.slice(0, open.lastIndexOf('/') + 1)}`
-    nameInput.focus()
-  }
-  on(buttons.create, 'click', () => startNaming('create'))
-  on(buttons.rename, 'click', () => startNaming('rename'))
-  on(nameForm, 'reset', () => {
-    naming = undefined
-    nameForm.hidden = true
-  })
-  on(nameForm, 'submit', (e) => {
-    e.preventDefault()
-    const name = nameInput.value.trim().replace(/^\.?\/+/, '')
-    const problem =
-      !name || name.endsWith('/')
-        ? 'Give the file a name.'
-        : name in files && !(naming === 'rename' && name === open)
-          ? `${name} exists already.`
-          : name.split('/').some((p) => p === '..' || p === '.')
-            ? 'A path in the example, without . or .. parts.'
-            : ''
-    nameInput.setCustomValidity(problem)
-    if (problem) {
-      nameInput.reportValidity()
-      return
-    }
-    if (naming === 'rename') {
-      const text = files[open] ?? ''
-      delete files[open]
-      files[name] = text
-    } else files[name] = ''
-    nameForm.reset()
-    renderFiles()
-    openFile(name)
-    schedule()
-  })
-  on(nameInput, 'input', () => nameInput.setCustomValidity(''))
-  on(buttons.remove, 'click', () => {
-    if (Object.keys(files).length < 2 || !confirm(`Delete ${open}?`)) return
-    delete files[open]
-    renderFiles()
-    openFile(Object.keys(files).sort(fileOrder)[0] ?? '')
-    schedule()
-  })
 
   // ---- Examples ----
-  function load(next: PlaygroundExample, from?: { files: Files; open: string }) {
+  function load(
+    next: PlaygroundExample,
+    from?: { files: Files; folders?: string[]; open: string },
+  ) {
     example = next
     files = { ...(from?.files ?? next.files) }
+    folders = [...(from?.folders ?? [])]
     path = next.path
     $('pg-title', HTMLElement).textContent = next.title
     const description = $('pg-description', HTMLElement)
@@ -569,11 +580,13 @@ export function start(root: HTMLElement): () => void {
     doc.href = next.doc
     description.replaceChildren(`${next.description} `, doc)
     for (const a of root.querySelectorAll<HTMLAnchorElement>('a[data-example]'))
-      if (a.dataset.example === next.id) a.setAttribute('aria-current', 'page')
-      else a.removeAttribute('aria-current')
+      if (a.dataset.example === next.id) {
+        a.setAttribute('aria-current', 'page')
+        // The example's files open under it in the list; the one before folds away.
+        tree.placeUnder(a.parentElement ?? a)
+      } else a.removeAttribute('aria-current')
     clearConsole()
     hideOverlay()
-    renderFiles()
     openFile(
       from && from.open in files
         ? from.open
@@ -600,6 +613,7 @@ export function start(root: HTMLElement): () => void {
     e.preventDefault()
     if (dirty() && !confirm('Leave your changes to this example?')) return
     history.pushState(null, '', `/playground?example=${next.id}`)
+    address = location.search + location.hash
     load(next)
     layout.dataset.view = 'detail'
     if (narrow.matches) show('preview')
@@ -607,13 +621,20 @@ export function start(root: HTMLElement): () => void {
   on(buttons.back, 'click', () => {
     delete layout.dataset.view
   })
-  on(window, 'popstate', () => void fromAddress())
+  // Back and forward between examples. A popstate that keeps the address (the router's history entry for an open
+  // menu or dialog, which Back closes) is not one: the example stays as it is.
+  let address = ''
+  on(window, 'popstate', () => {
+    if (location.search + location.hash !== address) void fromAddress()
+  })
   const dirty = () =>
+    folders.length > 0 ||
     Object.keys(files).length !== Object.keys(example.files).length ||
     Object.entries(files).some(([f, t]) => example.files[f] !== t)
 
   /** The example the address names: a shared one in the hash, or ?example=. */
   async function fromAddress() {
+    address = location.search + location.hash
     const shared = await decodeShared(location.hash)
     if (shared) {
       load(byId(shared.example) ?? example, shared)
@@ -628,9 +649,10 @@ export function start(root: HTMLElement): () => void {
 
   // ---- Toolbar ----
   on(buttons.share, 'click', async () => {
-    const hash = await encodeShared({ example: example.id, files, open })
+    const hash = await encodeShared({ example: example.id, files, folders, open })
     const url = `${location.origin}/playground?example=${example.id}#${hash}`
-    history.replaceState(null, '', url)
+    history.replaceState(history.state, '', url)
+    address = location.search + location.hash
     try {
       await navigator.clipboard.writeText(url)
       flash(buttons.share, 'Link copied')
@@ -640,13 +662,18 @@ export function start(root: HTMLElement): () => void {
   })
   on(buttons.reset, 'click', () => {
     if (dirty() && !confirm(`Put ${example.title} back as it was? Your changes are lost.`)) return
-    history.replaceState(null, '', `/playground?example=${example.id}`)
+    history.replaceState(history.state, '', `/playground?example=${example.id}`)
+    address = location.search + location.hash
     load(example)
   })
   on(buttons.zip, 'click', () => {
     const a = page.createElement('a')
     a.href = URL.createObjectURL(
-      zip(`fyrqo-${example.id}`, projectFiles(`fyrqo-${example.id}`, files, FYRQO_VERSION)),
+      zip(
+        `fyrqo-${example.id}`,
+        projectFiles(`fyrqo-${example.id}`, files, FYRQO_VERSION),
+        folders,
+      ),
     )
     a.download = `fyrqo-${example.id}.zip`
     a.click()
@@ -658,6 +685,7 @@ export function start(root: HTMLElement): () => void {
       await writeFolder(
         `fyrqo-${example.id}`,
         projectFiles(`fyrqo-${example.id}`, files, FYRQO_VERSION),
+        folders,
       )
     )
       flash(buttons.folder, 'Saved')

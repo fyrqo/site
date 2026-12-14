@@ -93,5 +93,8 @@ export default defineConfig({
   // todos, resource, navigation lab and signals demos, now example apps); the playground adds its 0.25 KB island and
   // pm-splitter, on /playground only. Its editor, compiler and runtimes are not in the site's bundles: they load on
   // /playground alone, from public/playground, checked by scripts/build-playground.ts against their own budget.
-  budgets: { clientJs: 72, css: 40 },
+  // 72 → 82 (2026-12-14): 80.94 KB measured (+10.73): the playground's file tree. pm-tree, pm-menu and
+  // pm-context-menu (with the bottom sheet a menu becomes on a phone) load on /playground only; no other page has
+  // those tags, so no other page loads them.
+  budgets: { clientJs: 82, css: 40 },
 })

@@ -1,9 +1,11 @@
 import {
   arrowLeft,
+  copy,
   download,
   externalLink,
   filePlus,
   folderDown,
+  folderPlus,
   pencil,
   rotateCcw,
   rotateCw,
@@ -27,6 +29,70 @@ const GROUPS = [...new Set(examples.map((e) => e.group))].map((group) => ({
   items: examples.filter((e) => e.group === group),
 }))
 const first = examples[0]
+
+/**
+ * The open example's files, under its entry in the list: the playground fills the tree and moves it under the
+ * example that is open. One menu serves every item; its entries change with what it opens on.
+ */
+function FileTree() {
+  return (
+    <pm-context-menu menu="pg-file-menu" id="pg-tree-region" hidden>
+      <pm-tree label="Files of the example" id="pg-tree" style="--pm-tree-indent: 0.875rem" />
+    </pm-context-menu>
+  )
+}
+
+/** The menu of the file tree, and the question a delete asks. */
+function FileMenu() {
+  return (
+    <>
+      <pm-menu id="pg-file-menu">
+        <button type="button" role="menuitem" data-action="new-file">
+          <Icon data={filePlus} />
+          New file
+        </button>
+        <button type="button" role="menuitem" data-action="new-folder">
+          <Icon data={folderPlus} />
+          New folder
+        </button>
+        <button type="button" role="menuitem" data-action="rename">
+          <Icon data={pencil} />
+          Rename
+          <kbd class="pm-kbd">F2</kbd>
+        </button>
+        <button type="button" role="menuitem" data-action="duplicate">
+          <Icon data={copy} />
+          Duplicate
+        </button>
+        <button type="button" role="menuitem" data-action="delete">
+          <Icon data={trash2} />
+          Delete
+          <kbd class="pm-kbd">Del</kbd>
+        </button>
+      </pm-menu>
+      <dialog class="pm-dialog" data-size="sm" id="pg-confirm" aria-labelledby="pg-confirm-title">
+        <h2 class="pm-dialog-title" id="pg-confirm-title" data-confirm="title">
+          Delete?
+        </h2>
+        <p class="pm-muted" data-confirm="text" />
+        <form method="dialog">
+          <button type="submit" class="pm-button" data-variant="ghost" value="cancel" autofocus>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="pm-button"
+            data-variant="solid"
+            data-tone="danger"
+            value="delete"
+          >
+            Delete
+          </button>
+        </form>
+      </dialog>
+    </>
+  )
+}
 
 /** The views of the output side; on a phone the code is one more of them. */
 const VIEWS = [
@@ -79,6 +145,7 @@ export default function PlaygroundPage() {
                           >
                             <span class="pm-nav-label">{e.title}</span>
                           </a>
+                          {e.id === first?.id ? <FileTree /> : null}
                         </li>
                       )}
                     </For>
@@ -174,62 +241,20 @@ export default function PlaygroundPage() {
                 id="pg-code"
                 style="--pm-gap: var(--pm-space-2)"
               >
-                <div class="pm-cluster pm-gap-1">
-                  <div class="pm-grow">
-                    <pm-segmented label="Files" size="sm" id="pg-files" />
-                  </div>
-                  <button
-                    type="button"
-                    class="pm-button"
-                    data-variant="ghost"
-                    data-size="sm"
-                    data-icon
-                    id="pg-new"
-                    aria-label="New file"
-                    disabled
+                <nav class="pm-cluster pm-gap-1 pm-text-sm" aria-label="Open file">
+                  <ol
+                    class="pm-breadcrumb pm-font-mono"
+                    id="pg-crumbs"
+                    style="--pm-breadcrumb-separator: '›'"
                   >
-                    <Icon data={filePlus} />
-                  </button>
-                  <button
-                    type="button"
-                    class="pm-button"
-                    data-variant="ghost"
-                    data-size="sm"
-                    data-icon
-                    id="pg-rename"
-                    aria-label="Rename file"
-                    disabled
-                  >
-                    <Icon data={pencil} />
-                  </button>
-                  <button
-                    type="button"
-                    class="pm-button"
-                    data-variant="ghost"
-                    data-size="sm"
-                    data-icon
-                    id="pg-delete"
-                    aria-label="Delete file"
-                    disabled
-                  >
-                    <Icon data={trash2} />
-                  </button>
-                </div>
-                <form class="pm-cluster pm-gap-1" id="pg-name" hidden>
-                  <input
-                    class="pm-input pm-grow"
-                    data-size="sm"
-                    name="path"
-                    aria-label="File path"
-                    required
-                  />
-                  <button type="submit" class="pm-button" data-variant="solid" data-size="sm">
-                    Save
-                  </button>
-                  <button type="reset" class="pm-button" data-variant="ghost" data-size="sm">
-                    Cancel
-                  </button>
-                </form>
+                    <li>
+                      <span class="pm-breadcrumb-link" aria-current="page">
+                        {first?.open.replace(/^src\//, '')}
+                      </span>
+                    </li>
+                  </ol>
+                  <pm-copy-button id="pg-copy-path" value={first?.open} label="Copy path" />
+                </nav>
                 <div class="pm-pane-body" id="pg-editor" data-state="loading">
                   <p class="pm-muted pm-text-sm" data-show="loading">
                     Loading the editor and the compiler…
@@ -382,6 +407,7 @@ export default function PlaygroundPage() {
         <a href="/docs/realtime">realtime channels</a> (WebSocket servers). The examples in the core
         repository's <code>examples/</code> folder have them.
       </p>
+      <FileMenu />
       <Playground client:load />
     </section>
   )

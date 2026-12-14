@@ -9,6 +9,8 @@ import type { Files } from './protocol.ts'
 export interface Shared {
   example: string
   files: Files
+  /** Folders that hold no file yet. */
+  folders?: string[]
   open: string
 }
 
@@ -58,7 +60,11 @@ export async function decodeShared(hash: string): Promise<Shared | undefined> {
       return undefined
     const files: Files = {}
     for (const [k, v] of Object.entries(raw)) if (typeof v === 'string') files[k] = v
-    return { example, open, files }
+    const dirs: unknown = Reflect.get(json, 'folders')
+    const folders = Array.isArray(dirs)
+      ? dirs.filter((d): d is string => typeof d === 'string')
+      : []
+    return { example, open, files, folders }
   } catch {
     return undefined
   }
@@ -119,8 +125,8 @@ function crc32(bytes: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0
 }
 
-/** A zip of the files, in one folder named `root`. */
-export function zip(root: string, files: Files): Blob {
+/** A zip of the files, in one folder named `root`, with the empty `folders` as entries of their own. */
+export function zip(root: string, files: Files, folders: string[] = []): Blob {
   const encoder = new TextEncoder()
   const parts: Bytes[] = []
   const central: Bytes[] = []
@@ -128,7 +134,11 @@ export function zip(root: string, files: Files): Blob {
   const now = new Date()
   const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)
   const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()
-  for (const [path, text] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
+  const entries: [string, string][] = [
+    ...Object.entries(files),
+    ...folders.map((d): [string, string] => [`${d}/`, '']),
+  ]
+  for (const [path, text] of entries.sort(([a], [b]) => a.localeCompare(b))) {
     const name = encoder.encode(`${root}/${path}`)
     const data = encoder.encode(text)
     const crc = crc32(data)
@@ -185,8 +195,12 @@ const isDirectoryHandle = (v: unknown): v is DirectoryHandle =>
 export const canWriteFolder = (): boolean =>
   typeof Reflect.get(globalThis, 'showDirectoryPicker') === 'function'
 
-/** Writes the files into a folder named `root` inside one the reader picks. False when they cancel. */
-export async function writeFolder(root: string, files: Files): Promise<boolean> {
+/** Writes the files (and the empty `folders`) into a folder named `root` inside one the reader picks. False when they cancel. */
+export async function writeFolder(
+  root: string,
+  files: Files,
+  folders: string[] = [],
+): Promise<boolean> {
   const pick: unknown = Reflect.get(globalThis, 'showDirectoryPicker')
   if (typeof pick !== 'function') return false
   let parent: unknown
@@ -205,6 +219,10 @@ export async function writeFolder(root: string, files: Files): Promise<boolean> 
     const writable = await (await dir.getFileHandle(name, { create: true })).createWritable()
     await writable.write(text)
     await writable.close()
+  }
+  for (const d of folders) {
+    let dir = top
+    for (const p of d.split('/')) dir = await dir.getDirectoryHandle(p, { create: true })
   }
   return true
 }

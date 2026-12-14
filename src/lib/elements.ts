@@ -6,13 +6,16 @@
 export const DEFINITIONS: Record<string, () => Promise<unknown>> = {
   'pm-code-block': () => import('@prismora/elements/code-block'),
   'pm-combobox': () => import('@prismora/elements/combobox'),
+  'pm-context-menu': () => import('@prismora/elements/context-menu'),
   'pm-copy-button': () => import('@prismora/elements/copy-button'),
+  'pm-menu': () => import('@prismora/elements/menu'),
   'pm-nav-filter': () => import('@prismora/elements/nav-filter'),
   'pm-segmented': () => import('@prismora/elements/segmented'),
   'pm-splitter': () => import('@prismora/elements/splitter'),
   'pm-tabs': () => import('@prismora/elements/tabs'),
   'pm-theme-switch': () => import('@prismora/elements/theme-switch'),
   'pm-toc': () => import('@prismora/elements/toc'),
+  'pm-tree': () => import('@prismora/elements/tree'),
 }
 
 /** The tags of `DEFINITIONS` that are in `root` and not defined yet. */
