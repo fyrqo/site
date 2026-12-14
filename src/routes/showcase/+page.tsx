@@ -81,14 +81,21 @@ export default function Showcase() {
         aria-label="Feature groups"
         style="--pm-sticky-offset: var(--pm-header-height, 4.25rem)"
       >
-        <div class="pm-container pm-cluster pm-justify-center pm-gap-1">
-          <For each={GROUPS}>
-            {(g) => (
-              <a class="pm-button" data-variant="ghost" data-size="sm" href={`#${g.id}`}>
-                {g.title}
-              </a>
-            )}
-          </For>
+        {/* The groups on one line that scrolls when it is too long (on a phone, not three lines that cover the page),
+            with the cart always in sight beside them. */}
+        <div class="pm-container pm-cluster">
+          <div
+            class="pm-scroll-x pm-spacer"
+            style="--pm-col: max-content; --pm-gap: var(--pm-space-1)"
+          >
+            <For each={GROUPS}>
+              {(g) => (
+                <a class="pm-button" data-variant="ghost" data-size="sm" href={`#${g.id}`}>
+                  {g.title}
+                </a>
+              )}
+            </For>
+          </div>
           {/* Another island on the cart's store, in view all the way down: add from the demo and it counts. */}
           <CartBadge />
         </div>
