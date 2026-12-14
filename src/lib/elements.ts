@@ -9,6 +9,7 @@ export const DEFINITIONS: Record<string, () => Promise<unknown>> = {
   'pm-copy-button': () => import('@prismora/elements/copy-button'),
   'pm-nav-filter': () => import('@prismora/elements/nav-filter'),
   'pm-segmented': () => import('@prismora/elements/segmented'),
+  'pm-splitter': () => import('@prismora/elements/splitter'),
   'pm-tabs': () => import('@prismora/elements/tabs'),
   'pm-theme-switch': () => import('@prismora/elements/theme-switch'),
   'pm-toc': () => import('@prismora/elements/toc'),

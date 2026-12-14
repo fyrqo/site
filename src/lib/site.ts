@@ -7,7 +7,7 @@ export const PRISMORA = 'https://www.prismora.design'
 export const NAV = [
   { href: '/docs', label: 'Docs' },
   { href: '/docs/state-management', label: 'State' },
-  { href: '/showcase', label: 'Showcase' },
+  { href: '/playground', label: 'Playground' },
   { href: '/brand', label: 'Brand' },
 ]
 

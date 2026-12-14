@@ -20,9 +20,6 @@ interface Page {
   html: string
 }
 
-/** Links that lead to the 404 page on purpose: the showcase's navigation lab shows one (NavLab.tsx). */
-const EXPECTED_404 = new Set(['/missing-page'])
-
 const ERROR_PAGE = /(^|\/)(404|500|error)(\/index)?\.html$/
 
 /** Every prerendered page in `dir`, by URL path (`docs/signals.html` → `/docs/signals`). */
@@ -103,8 +100,7 @@ export function checkOutput(dir: string): string[] {
 
   for (const { path, html } of pages) {
     for (const url of new Set(internalUrls(html)))
-      if (!EXPECTED_404.has(url) && !resolves(dir, url))
-        problems.push(`${path}: broken link ${url}`)
+      if (!resolves(dir, url)) problems.push(`${path}: broken link ${url}`)
 
     const image = meta(html, 'og:image')
     if (!image) problems.push(`${path}: no og:image`)

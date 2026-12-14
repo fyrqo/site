@@ -31,11 +31,10 @@ import { HeroField } from '../components/islands/HeroField.tsx'
 import { SparkButton, SparkMeter } from '../components/islands/Spark.tsx'
 import { kb, SizeMeters } from '../components/SizeMeters.tsx'
 import { lighthouse } from '../generated/lighthouse.ts'
-import { showcase } from '../generated/showcase.ts'
+import { examples } from '../generated/playground.ts'
 import { sizes } from '../generated/sizes.ts'
 import { snippets } from '../generated/snippets.ts'
 import { FYRQO_VERSION } from '../generated/version.ts'
-import { FEATURES as SHOWCASE } from '../lib/showcase.ts'
 import { GITHUB } from '../lib/site.ts'
 
 export const head = {
@@ -69,9 +68,6 @@ const RUNTIMES = [
 ]
 
 const RUNTIME = kb(sizes.runtime.kb, 1)
-const FEATURES_COUNT = SHOWCASE.length
-/** What is on the core repo's main branch and not released yet, as the showcase works it out from the docs. */
-const NEXT = SHOWCASE.filter((f) => showcase[f.id]?.released === false)
 /** Lighthouse's category ids (lighthouserc.json) as the report names them. */
 const CATEGORY: Record<string, string> = {
   performance: 'Performance',
@@ -442,23 +438,6 @@ export default function Home() {
             )}
           </For>
         </section>
-        {NEXT.length ? (
-          <div class="pm-cluster pm-justify-center pm-gap-2" data-test="home-next">
-            <span class="pm-text-sm pm-muted">On main, in the next release:</span>
-            <For each={NEXT}>
-              {(f) => (
-                <a
-                  class="pm-badge"
-                  data-variant="outline"
-                  data-size="md"
-                  href={`/showcase#${f.id}`}
-                >
-                  {f.title}
-                </a>
-              )}
-            </For>
-          </div>
-        ) : null}
       </section>
 
       <section class="pm-site-section" id="runtimes">
@@ -561,8 +540,8 @@ export default function Home() {
           </div>
         </div>
         <p class="pm-muted pm-text-center">
-          More in the <a href="/showcase">showcase</a>: all {FEATURES_COUNT} features with their
-          code, live demos, and server answers recorded from a real build.
+          Try it in the <a href="/playground">playground</a>: {examples.length} small apps, from
+          signals to streaming, to edit and run in your browser.
         </p>
       </section>
 

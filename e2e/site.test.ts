@@ -1,15 +1,13 @@
 /**
- * End-to-end for www.fyrqo.com: global stores, persistence, cross-tab sync, docs and search,
- * in a real browser against the production build.
+ * End-to-end for www.fyrqo.com: docs and search, colour modes, client navigation, and the playground (which compiles
+ * and serves its example apps in the browser), in a real browser against the production build.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import type { Browser, BrowserContext, Page } from 'playwright-core'
+import type { Browser, BrowserContext, Frame, Page } from 'playwright-core'
 import { chromium, devices } from 'playwright-core'
 import { lighthouse } from '../src/generated/lighthouse.ts'
-import { showcase } from '../src/generated/showcase.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
-import { FEATURES } from '../src/lib/showcase.ts'
 
 /** The banner on a page of older docs. */
 const OLDER_DOCS = '.pm-docs-main > .pm-alert'
@@ -73,7 +71,7 @@ async function open(ctx: BrowserContext, path: string): Promise<{ page: Page; er
 
 test('every page renders without console errors', async () => {
   const ctx = await browser.newContext()
-  for (const path of ['/', '/docs', '/docs/state-management', '/showcase', '/brand']) {
+  for (const path of ['/', '/docs', '/docs/state-management', '/playground', '/brand']) {
     const { page, errors } = await open(ctx, path)
     await page.waitForLoadState('networkidle')
     expect(await page.locator('h1').count()).toBeGreaterThan(0)
@@ -140,98 +138,161 @@ test('a colour mode and surface saved before Prismora are kept, applied before f
   await ctx.close()
 })
 
-test('the cart syncs across tabs and survives a reload (IndexedDB)', async () => {
-  const ctx = await browser.newContext()
-  const a = await open(ctx, '/showcase')
-  const b = await open(ctx, '/showcase')
-  const badge = (p: Page) => p.locator('[data-test="cart-badge"] .pm-badge').textContent()
-  await a.page.locator('#stores').scrollIntoViewIfNeeded()
-  await b.page.locator('#stores').scrollIntoViewIfNeeded()
-  await a.page.waitForFunction(
-    () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening IndexedDB'),
-  )
-  await b.page.waitForFunction(
-    () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening IndexedDB'),
-  )
-  await a.page.locator('[data-test="product"]', { hasText: 'Ember tee' }).locator('button').click()
-  await a.page.locator('[data-test="product"]', { hasText: 'Spark mug' }).locator('button').click()
-  await a.page.waitForFunction(
-    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '2',
-  )
-  // Tab B was already open: it updates live.
-  await b.page.waitForFunction(
-    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '2',
-  )
-  expect((await b.page.locator('[data-test="cart"]').textContent())?.includes('Spark mug')).toBe(
-    true,
-  )
-  // Reload B: the cart comes back from IndexedDB.
-  await b.page.reload()
-  await b.page.evaluate(() => document.querySelector('#stores')?.scrollIntoView())
-  await b.page.waitForFunction(
-    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '2',
-  )
-  expect((await badge(b.page))?.trim()).toBe('2')
-  expect(
-    await b.page.evaluate(() => document.querySelector('[data-test="cart"] footer')?.textContent),
-  ).toContain('€38.00')
-  expect([...a.errors, ...b.errors]).toEqual([])
-  await ctx.close()
-})
+// ---- The playground ----
 
-test('the showcase has every feature: live demos run, server answers come from the build', async () => {
-  const ctx = await browser.newContext()
-  const { page, errors } = await open(ctx, '/showcase')
-  // Every feature of the catalogue is a card, or a line in its group's next-release list.
-  const cards = await page.locator('[data-test="showcase-card"]').count()
-  const next = await page.locator('[data-test="showcase-next"] li').count()
-  expect(cards + next).toBe(FEATURES.length)
-  // A recording is what the demo app's real handler answered when the site was built.
-  const action = (await page.locator('#actions pm-code-block').first().textContent()) ?? ''
-  expect(action).toContain('HTTP/1.1 303 See Other')
-  expect(action).toContain('location: /posts/hello')
-  // A live demo: a signal and a computed list in their own island.
-  await page.locator('#signals').scrollIntoViewIfNeeded()
+/** The preview frame of the playground page, once it shows a page of the example. */
+async function preview(page: Page): Promise<Frame> {
   await page.waitForFunction(() =>
-    performance.getEntriesByType('resource').some((e) => e.name.includes('/Signals-')),
+    (
+      document.querySelector('#pg-frame') as HTMLIFrameElement | null
+    )?.contentDocument?.body?.textContent?.trim(),
   )
-  await page.waitForLoadState('networkidle')
-  await page.fill('[data-test="signals-demo"] input', 'rust')
+  const frame = page.frames().find((f) => f.url().includes('/playground/preview/'))
+  if (!frame) throw new Error('no preview frame')
+  return frame
+}
+/** Waits until the preview's text contains `text`. */
+const shows = (page: Page, text: string) =>
+  page.waitForFunction(
+    (t) =>
+      (
+        document.querySelector('#pg-frame') as HTMLIFrameElement | null
+      )?.contentDocument?.body?.textContent?.includes(t),
+    text,
+  )
+
+test('playground: an example compiles and runs in the browser, its island hydrates, an edit shows at once', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const { page, errors } = await open(ctx, '/playground?example=counter')
+  await shows(page, 'Static HTML, one island')
+  const frame = await preview(page)
+  // The counter is an island: its click handler came from the compiled module, served from the page's own workers.
+  await frame.getByText('+', { exact: true }).click()
+  await shows(page, 'doubled: 4')
+  // Edit the page: the preview follows without a reload of the playground.
+  await page.locator('#pg-files pm-segment[value="src/routes/+page.tsx"]').click()
+  await page
+    .locator('#pg-editor .cm-line', { hasText: 'Static HTML, one island' })
+    .getByText('one island')
+    .click()
+  await page.keyboard.press('End')
+  for (let i = 0; i < '</h1>'.length; i++) await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type(', edited')
+  await shows(page, 'one island, edited')
+  // A syntax error shows over the preview, pointing at its file and line, and goes when it is fixed.
+  await page.keyboard.type(' <b>')
+  await page.waitForSelector('#pg-overlay:not([hidden])')
+  expect(await page.locator('#pg-overlay-place').textContent()).toStartWith('src/routes/+page.tsx:')
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace')
+  await page.waitForSelector('#pg-overlay', { state: 'hidden' })
+  // The Compiled view shows the compiler's output for the open file; Islands lists what became one.
+  await page.locator('#pg-views pm-segment[value="compiled"]').click()
   await page.waitForFunction(() =>
-    document.querySelector('[data-test="signals-demo"]')?.textContent?.includes('1 of 10 targets'),
+    document.querySelector('#pg-compiled')?.textContent?.includes('@fyrqo/dom'),
   )
+  await page.locator('#pg-views pm-segment[value="islands"]').click()
+  expect(await page.locator('#pg-islands th').allTextContents()).toEqual(['Counter'])
   expect(errors).toEqual([])
   await ctx.close()
 })
 
-test('todo filter lives in the URL; todos persist to localStorage', async () => {
-  const ctx = await browser.newContext()
-  const { page, errors } = await open(ctx, '/showcase')
-  await page.evaluate(() => document.querySelector('[data-test="todo-demo"]')?.scrollIntoView())
-  // Wait until the island's code has loaded and replaced the server HTML.
-  await page.waitForFunction(() =>
-    performance.getEntriesByType('resource').some((e) => e.name.includes('/Todos-')),
+test('playground: the form example posts to its action, which validates and redirects', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const { page, errors } = await open(ctx, '/playground?example=forms')
+  await shows(page, 'Subscribe')
+  let frame = await preview(page)
+  await frame.fill('input[name="email"]', 'not an email')
+  await frame.click('button[type="submit"]')
+  await shows(page, 'Enter an email like you@example.com')
+  frame = await preview(page)
+  // The action kept what was typed.
+  expect(await frame.inputValue('input[name="email"]')).toBe('not an email')
+  await frame.fill('input[name="email"]', 'ada@example.com')
+  await frame.click('button[type="submit"]')
+  await shows(page, "We'll write to ada@example.com.")
+  expect(await page.inputValue('#pg-url')).toBe('/thanks?email=ada%40example.com')
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('playground: a shared link opens the same files, in another tab', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+  const { page, errors } = await open(ctx, '/playground?example=counter')
+  await shows(page, 'Static HTML, one island')
+  await page.locator('#pg-files pm-segment[value="src/routes/+page.tsx"]').click()
+  await page
+    .locator('#pg-editor .cm-line', { hasText: 'Static HTML, one island' })
+    .getByText('one island')
+    .click()
+  await page.keyboard.press('End')
+  for (let i = 0; i < '</h1>'.length; i++) await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type(', shared')
+  await shows(page, 'one island, shared')
+  await page.click('#pg-share')
+  await page.waitForFunction(() => location.hash.startsWith('#code='))
+  const other = await open(
+    ctx,
+    new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash,
   )
-  await page.waitForLoadState('networkidle')
-  await page.fill('[data-test="todo-input"]', 'Write e2e tests')
-  await page.press('[data-test="todo-input"]', 'Enter')
-  await page.waitForFunction(() =>
-    document.querySelector('[data-test="todo-list"]')?.textContent?.includes('Write e2e tests'),
-  )
-  await page.click('[data-test="todo-footer"] button:text-is("Done")')
-  await page.waitForFunction(() => location.search === '?filter=done')
-  expect(await page.locator('[data-test="todo-list"] li').count()).toBe(1)
-  await page.reload()
-  await page.evaluate(() => document.querySelector('[data-test="todo-demo"]')?.scrollIntoView())
-  await page.waitForFunction(
+  await shows(other.page, 'one island, shared')
+  // Reset puts the example back as it was.
+  other.page.once('dialog', (d) => d.accept())
+  await other.page.click('#pg-reset')
+  await other.page.waitForFunction(
     () =>
-      document.querySelector('[data-test="todo-footer"] [aria-checked="true"]')?.textContent ===
-      'Done',
+      (
+        document.querySelector('#pg-frame') as HTMLIFrameElement | null
+      )?.contentDocument?.querySelector('h1')?.textContent === 'Static HTML, one island',
   )
-  await page.click('[data-test="todo-footer"] button:text-is("All")')
-  await page.waitForFunction(() =>
-    document.querySelector('[data-test="todo-list"]')?.textContent?.includes('Write e2e tests'),
+  expect([...errors, ...other.errors]).toEqual([])
+  await ctx.close()
+})
+
+test('playground: client navigation in the preview, with its loading page and a guard that can cancel', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const { page, errors } = await open(ctx, '/playground?example=navigation')
+  await shows(page, 'Navigation: idle')
+  const frame = await preview(page)
+  // The draft's island has loaded (its module came from the preview's /_app/), so its guard is in place.
+  await frame.waitForFunction(() =>
+    performance
+      .getEntriesByType('resource')
+      .some((e) => e.name.includes('/_app/src/components/Draft.tsx')),
   )
+  await page.waitForTimeout(200)
+  await frame.fill('input', 'keep me')
+  page.once('dialog', (d) => d.dismiss())
+  await frame.click('a[href$="/slow"]')
+  await page.waitForTimeout(300)
+  expect(await frame.inputValue('input')).toBe('keep me')
+  page.once('dialog', (d) => d.accept())
+  await frame.click('a[href$="/slow"]')
+  await shows(page, 'Loaded at')
+  // One document: the preview's router replaced the page in place.
+  expect(await frame.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1)
+  expect(await page.inputValue('#pg-url')).toBe('/slow')
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('playground: on a phone the panes are views of one column', async () => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'] })
+  const { page, errors } = await open(ctx, '/playground')
+  await page.click('a[data-example="cart"]')
+  await shows(page, 'Cart: 0 item(s)')
+  const visible = (id: string) => page.locator(`#${id}`).isVisible()
+  expect(await visible('pg-frame')).toBe(true)
+  expect(await visible('pg-editor')).toBe(false)
+  await (await preview(page)).getByText('Add Ember tee').click()
+  await shows(page, 'Cart: 1 item(s)')
+  await page.locator('#pg-views-narrow pm-segment[value="code"]').click()
+  await page.waitForFunction(() => document.querySelector('#pg-editor')?.checkVisibility())
+  expect(await visible('pg-frame')).toBe(false)
+  // Back to the preview: the frame kept its page and its island's state (it was not reloaded).
+  await page.locator('#pg-views-narrow pm-segment[value="preview"]').click()
+  expect(await visible('pg-frame')).toBe(true)
+  await shows(page, 'Cart: 1 item(s)')
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -352,11 +413,6 @@ test('home: its facts come from their sources, the rendering visual stays beside
   expect(await page.locator('.pm-score-value').allTextContents()).toEqual(
     lighthouse.categories.map((c) => String(c.min)),
   )
-  // Every feature listed as on main links to a card of the showcase that says so.
-  const next = await page
-    .locator('[data-test="home-next"] a')
-    .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
-  expect(next.length).toBe(FEATURES.filter((f) => showcase[f.id]?.released === false).length)
   // A visual is never wider than half the content, and sits beside its text.
   const box = await page.evaluate(() => {
     const r = (s: string) => document.querySelector(s)?.getBoundingClientRect()
@@ -516,12 +572,6 @@ test('docs versions: the picker opens the same page in an older version, which s
 
 /* ------------------------------------------------------------ client navigation */
 
-const islandLoaded = (page: Page, name: string) =>
-  page.waitForFunction(
-    (n) => performance.getEntriesByType('resource').some((e) => e.name.includes(`/${n}-`)),
-    name,
-  )
-
 test('client navigation updates the page in place, keeping islands, stores and layout state', async () => {
   const ctx = await browser.newContext()
   const { page, errors } = await open(ctx, '/docs')
@@ -543,17 +593,10 @@ test('client navigation updates the page in place, keeping islands, stores and l
   expect(await page.locator('.pm-docs-nav [aria-current="page"]').textContent()).toBe('Signals')
   expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain('signal')
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('H1')
-  // A store-backed island elsewhere on the site keeps working after client navigation.
-  await page.click('header a[href="/showcase"]')
-  await page.waitForFunction(() => location.pathname === '/showcase')
-  await page.locator('#stores').scrollIntoViewIfNeeded()
-  await page.waitForFunction(
-    () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening'),
-  )
-  await page.locator('[data-test="product"] button').first().click()
-  await page.waitForFunction(
-    () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '1',
-  )
+  // An island that starts on arrival works after client navigation: the playground runs its first example.
+  await page.click('header a[href="/playground"]')
+  await page.waitForFunction(() => location.pathname === '/playground')
+  await shows(page, 'Static HTML, one island')
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
   // Unknown URLs render the 404 page in place.
   await page.evaluate(() => {
@@ -572,34 +615,13 @@ test('client navigation updates the page in place, keeping islands, stores and l
   await ctx.close()
 })
 
-test('navigation state: slow guard shows the overlay, a dismissed guard cancels', async () => {
+test('navigation state: the docs skeleton stands in while a slow article loads', async () => {
   // No service worker: once it controls the page, requests go through it and the slow network emulated below
   // (on the page's target only) no longer applies, so the docs skeleton would sometimes never show.
+  // (Guards and the navigation state of an app are in the playground's navigation example, tested above.)
   const ctx = await browser.newContext({ serviceWorkers: 'block' })
-  const { page, errors } = await open(ctx, '/showcase')
-  await page.locator('#navigation').scrollIntoViewIfNeeded()
-  await islandLoaded(page, 'NavLab')
-  await page.waitForTimeout(200)
-  await page.check('[data-test="nav-check"] input')
-  await page.click('[data-test="nav-lab-links"] a[href="/docs/navigation"]')
-  await page.waitForFunction(() => document.documentElement.dataset.nav === 'loading')
-  expect(await page.textContent('[data-test="nav-state"]')).toBe('loading')
-  expect(await page.locator('[data-test="nav-readout"] dd').nth(1).textContent()).toBe(
-    '/docs/navigation',
-  )
-  await page.waitForFunction(
-    () => location.pathname === '/docs/navigation' && !document.documentElement.dataset.nav,
-  )
-  // The lab left the page: its guards went with it.
-  expect(
-    await page.evaluate(
-      () =>
-        (globalThis as unknown as Record<symbol, { before: Set<unknown> }>)[
-          Symbol.for('fyrqo.navigation')
-        ]?.before.size,
-    ),
-  ).toBe(0)
-  // Within docs, the +loading skeleton stands in while the next article loads.
+  const { page, errors } = await open(ctx, '/docs/navigation')
+  await page.waitForLoadState('networkidle')
   const cdp = await ctx.newCDPSession(page)
   await cdp.send('Network.emulateNetworkConditions', {
     offline: false,
@@ -608,11 +630,13 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
     uploadThroughput: 500_000,
   })
   await page.click('.pm-docs-nav a[href="/docs/islands"]')
+  await page.waitForFunction(() => document.documentElement.dataset.nav === 'loading')
   await page.waitForSelector('fyrqo-outlet[data-loading] [data-test="docs-skeleton"]')
   await page.waitForFunction(
     () =>
       location.pathname === '/docs/islands' &&
-      !document.querySelector('[data-test="docs-skeleton"]'),
+      !document.querySelector('[data-test="docs-skeleton"]') &&
+      !document.documentElement.dataset.nav,
   )
   await cdp.send('Network.emulateNetworkConditions', {
     offline: false,
@@ -620,20 +644,6 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
     downloadThroughput: -1,
     uploadThroughput: -1,
   })
-  // Unsaved draft: dismissing the confirm keeps the page and the text.
-  await page.click('header a[href="/showcase"]')
-  await page.waitForFunction(() => location.pathname === '/showcase')
-  await page.locator('#navigation').scrollIntoViewIfNeeded()
-  await islandLoaded(page, 'NavLab')
-  await page.waitForTimeout(200)
-  await page.fill('#nav-draft', 'keep me')
-  page.once('dialog', (d) => d.dismiss())
-  await page.click('[data-test="nav-lab-links"] a[href="/brand"]')
-  await page.waitForFunction(
-    () => document.querySelector('[data-test="nav-state"]')?.textContent === 'idle',
-  )
-  expect(new URL(page.url()).pathname).toBe('/showcase')
-  expect(await page.inputValue('#nav-draft')).toBe('keep me')
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -660,7 +670,7 @@ for (const device of ['Pixel 7', 'iPhone 15'] as const) {
     await go('/docs')
     await go('/docs/signals')
     await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }))
-    await go('/showcase')
+    await go('/brand')
     // Open the mobile menu, then press back: the menu closes, the page stays.
     await page.click('[popovertarget="site-menu"]')
     await page.waitForFunction(
@@ -670,7 +680,7 @@ for (const device of ['Pixel 7', 'iPhone 15'] as const) {
     await page.waitForFunction(
       () => !document.querySelector('#site-menu')?.matches(':popover-open'),
     )
-    expect(new URL(page.url()).pathname).toBe('/showcase')
+    expect(new URL(page.url()).pathname).toBe('/brand')
     // Back again: the previous page, at the scroll position it had.
     await page.goBack()
     await page.waitForFunction(

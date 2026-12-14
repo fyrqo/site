@@ -69,6 +69,10 @@ export default defineConfig({
   },
   // The inline scripts above are allowed by their hashes, which the build adds to script-src.
   security: { csp: true, hsts: true, frameOptions: true, crossOriginOpenerPolicy: true },
+  // The playground's workers (scripts/build-playground.ts) run an example's compiled modules from blob: URLs and the
+  // parser's WebAssembly, which the site's script-src rightly refuses to pages. A worker's policy is its script's
+  // response's, and these scripts render no markup, so theirs is lifted; every page keeps the site's.
+  headers: { '/playground/rt/*': { 'Content-Security-Policy': null } },
   // clientJs was 20 until Fyrqo 0.9.0 (2026-12-12): its client router grew by about 0.9 KB (form edits, scroll and
   // focus kept across navigations, bounded prefetch), and every script of the site together measures 21.06 KB.
   // 21.5 → 22 (2026-12-12, Fyrqo 0.10.0): the fixes for the GPT audit's findings 57–77 grew the router by 452 B (forms
@@ -85,5 +89,9 @@ export default defineConfig({
   // only: pm-combobox for the version picker (6.20 KB, with the listbox and popup chunks it shares with pm-command),
   // pm-nav-filter for the page filter (2.92) and pm-toc for "On this page" (2.46, replacing TocSpy); and the
   // showcase's Signals island (0.56).
-  budgets: { clientJs: 76, css: 40 },
+  // 76 → 72 (2026-12-14): 70.18 KB measured (-4.66): the showcase became the playground. Its islands went (the cart,
+  // todos, resource, navigation lab and signals demos, now example apps); the playground adds its 0.25 KB island and
+  // pm-splitter, on /playground only. Its editor, compiler and runtimes are not in the site's bundles: they load on
+  // /playground alone, from public/playground, checked by scripts/build-playground.ts against their own budget.
+  budgets: { clientJs: 72, css: 40 },
 })
