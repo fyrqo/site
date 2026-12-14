@@ -5,6 +5,7 @@
   "description": "www.fyrqo.com: the website and docs, built with Fyrqo and Prismora.",
   "scripts": {
     "docs": "bun scripts/sync-docs.ts",
+    "theme": "bun scripts/build-theme.ts",
     "content": "bun scripts/sync-docs.ts && bun scripts/build-content.ts && bun scripts/build-playground.ts",
     "dev": "bun run content && bun scripts/dev.ts",
     "build": "bun run content && fyrqo build && bun scripts/sitemap.ts && bun scripts/check-output.ts",
