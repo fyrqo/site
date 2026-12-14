@@ -138,6 +138,44 @@ test('a colour mode and surface saved before Prismora are kept, applied before f
   await ctx.close()
 })
 
+test("home: the hosts show the chosen one's config line and command, with no script", async () => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false })
+  const { page } = await open(ctx, '/')
+  const shown = () => page.locator('fieldset.hosts > div:visible')
+  expect(await shown().count()).toBe(1)
+  expect(await shown().textContent()).toContain('adapter: cloudflareAdapter()')
+  await page.locator('fieldset.hosts input[value="node"]').check()
+  expect(await shown().count()).toBe(1)
+  expect(await shown().textContent()).toContain('adapter: nodeAdapter()')
+  expect(await shown().locator('.pm-shell-command code').textContent()).toBe(
+    'fyrqo build && node dist/node/index.js',
+  )
+  await ctx.close()
+})
+
+test('home: the demo islands share the store, and the wire beats on each change', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/#demo')
+  const count = page.locator('.spark-demo output')
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await page.waitForFunction(
+    () => document.querySelector('.spark-demo output')?.textContent === '0',
+  )
+  const beat = await count.getAttribute('data-beat')
+  await page.getByRole('button', { name: 'Ignite' }).click()
+  await page.waitForFunction(
+    () => document.querySelector('.spark-demo output')?.textContent === '1',
+  )
+  expect(await count.getAttribute('data-beat')).not.toBe(beat)
+  // Another tab sees the same store.
+  const other = await open(ctx, '/#demo')
+  await other.page.waitForFunction(
+    () => document.querySelector('.spark-demo output')?.textContent === '1',
+  )
+  expect([...errors, ...other.errors]).toEqual([])
+  await ctx.close()
+})
+
 // ---- The playground ----
 
 /** The preview frame of the playground page, once it shows a page of the example. */
