@@ -101,11 +101,13 @@ export function codeBlock(code: string, rawLang = 'ts', title?: string): string 
       // One Prismora code block with both versions; `sync` shares the reader's choice with every block of the site
       // and keeps it (Prismora's codeVariantScript in the head shows it before first paint). Without JavaScript the
       // TypeScript version shows.
-      return `<pm-code-block label="${escapeHtml(label)}" sync="code-lang" hide-wrap>${highlight(code, lang, { variant: 'ts', name: tsName, label })}${highlight(js, variant.js, { variant: 'js', name: jsName, label: jsTitle })}</pm-code-block>`
+      return `<pm-code-block label="${escapeHtml(label)}" sync="code-lang">${highlight(code, lang, { variant: 'ts', name: tsName, label })}${highlight(js, variant.js, { variant: 'js', name: jsName, label: jsTitle })}</pm-code-block>`
     }
   }
   const label = title ?? LABELS[lang] ?? lang
-  return `<pm-code-block label="${escapeHtml(label)}" hide-wrap>${highlight(code, lang)}</pm-code-block>`
+  // Wrap stays off only for a diff, whose +/- column a wrapped line would break; everything else can wrap.
+  const wrap = lang === 'diff' ? ' hide-wrap' : ''
+  return `<pm-code-block label="${escapeHtml(label)}"${wrap}>${highlight(code, lang)}</pm-code-block>`
 }
 
 /** A code block that shows its first lines and opens the rest on demand (the showcase's cards stay comparable). */
