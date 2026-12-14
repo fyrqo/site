@@ -73,7 +73,7 @@ jobs:
       # The build above, the one uploaded below, is the one the browser tests use.
       - run: bun run e2e
         env:
-          E2E_BUILT: '1'
+          E2E_BUILT: "1"
           CHROME_PATH: /usr/bin/google-chrome
       - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:

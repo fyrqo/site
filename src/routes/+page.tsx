@@ -25,7 +25,7 @@ import {
   MATRIX,
   TABS,
 } from '../lib/home.ts'
-import { APP_PLATFORMS, DEFAULT_HOST, HOSTS } from '../lib/hosts.ts'
+import { DEFAULT_HOST, HOSTS } from '../lib/hosts.ts'
 import { GITHUB } from '../lib/site.ts'
 import { RELEASE } from '../lib/version.ts'
 
@@ -50,12 +50,8 @@ function snippet(key: string): string {
   return html
 }
 
-/** The "Runs on" strip: every host, then the systems an app installs on. */
-const RUNS_ON = [
-  ...HOSTS.filter((h) => h.kind !== 'App').map((h) => h.name),
-  'Tauri',
-  ...APP_PLATFORMS,
-]
+/** The "Runs on" strip: every host, then Tauri for apps (the systems it installs on are on its card). */
+const RUNS_ON = [...HOSTS.filter((h) => h.kind !== 'App').map((h) => h.name), 'Tauri']
 
 /** A section's heading: eyebrow, title and lead, centred: one pattern for every section of the page. */
 function Intro(props: { eyebrow: string; title: string; lead?: string }) {
@@ -234,8 +230,8 @@ export default function Home() {
           <div class="pm-card" data-reveal>
             <SizeMeters />
           </div>
-          <div class="pm-card pm-stack pm-gap-6">
-            <div class="pm-grid" data-fit data-min="xs">
+          <div class="pm-card pm-stack pm-gap-6 pm-justify-center">
+            <div class="pm-grid" data-fit data-min="2xs">
               <For each={lighthouse.categories}>
                 {(c) => (
                   <div
@@ -246,7 +242,8 @@ export default function Home() {
                     role="img"
                     aria-label={`${CATEGORY[c.id] ?? c.id}: at least ${c.min}`}
                   >
-                    <span class="pm-score-value">{c.min}+</span>
+                    {/* A minimum: "98+"; at 100 there is nothing above it. */}
+                    <span class="pm-score-value">{c.min < 100 ? `${c.min}+` : String(c.min)}</span>
                     <span class="pm-score-label">{CATEGORY[c.id] ?? c.id}</span>
                   </div>
                 )}

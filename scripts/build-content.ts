@@ -142,15 +142,16 @@ function javascriptOf(code: string, lang: string): string | null {
 }
 
 /**
- * Highlighted code in a Prismora code block, set up one way everywhere: lines wrap (Wrap turns it off; a diff, whose
- * +/- column a wrapped line breaks, never wraps), and the bar names the file when there is one. TypeScript whose types
+ * Highlighted code in a Prismora code block, set up one way everywhere: a long line scrolls inside the block, as code
+ * reads best unbroken (on a phone a wrapped line breaks mid-token; Wrap turns wrapping on, except in a diff, whose +/-
+ * column a wrapped line breaks), and the bar names the file when there is one. TypeScript whose types
  * matter also comes as JavaScript (types stripped at build time) behind a TS ⇄ JS switch, which then names the
  * language; the reader's choice is site-wide and remembered (`sync="code-lang"`). Code that is the same in both
  * languages is shown once.
  */
 export function codeBlock(code: string, rawLang = 'ts', title?: string): string {
   const lang = fenceLang(rawLang)
-  const wrap = lang === 'diff' ? ' hide-wrap' : ' wrap'
+  const wrap = lang === 'diff' ? ' hide-wrap' : ''
   const variant = VARIANTS[lang]
   const js = variant ? javascriptOf(code, lang) : null
   if (variant && js !== null) {
