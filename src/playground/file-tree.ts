@@ -232,7 +232,7 @@ export function createFileTree(
     else if (action === 'new-folder') name({ kind: 'folder', folder: path === TOP ? TOP : at })
     else if (action === 'rename' && path !== TOP) name({ kind: isFolder ? 'folder' : 'file', path })
     else if (action === 'duplicate' && path in host.files()) {
-      const copy = copyOf(path, Object.keys(host.files()))
+      const copy = copyOf(path, host.files(), host.folders())
       host.create(copy, false, host.files()[path] ?? '')
       render()
       host.openFile(copy)

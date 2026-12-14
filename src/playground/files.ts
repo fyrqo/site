@@ -133,9 +133,12 @@ export const lastPage = (files: Files, target: string): boolean =>
   Object.keys(files).some(isPage) &&
   !Object.keys(files).some((p) => isPage(p) && moved(p, target, '') === undefined)
 
-/** A free name beside `path` for its copy: `Counter.tsx` → `Counter-copy.tsx`, then `Counter-copy-2.tsx`. */
-export function copyOf(path: string, taken: Iterable<string>): string {
-  const used = new Set(taken)
+/**
+ * A free name beside `path` for its copy: `Counter.tsx` → `Counter-copy.tsx`, then `Counter-copy-2.tsx`. A folder's
+ * name is taken too: a copy named like one would be a file and a folder at the same path.
+ */
+export function copyOf(path: string, files: Files, folders: Iterable<string>): string {
+  const used = new Set([...Object.keys(files), ...foldersOf(files, folders)])
   const dir = parentOf(path)
   const name = path.slice(dir ? dir.length + 1 : 0)
   const dot = name.indexOf('.', 1)

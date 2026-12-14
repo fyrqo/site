@@ -74,16 +74,19 @@ describe('the playground file tree', () => {
   })
 
   test('a copy takes a free name beside the file', () => {
-    expect(copyOf('src/components/Counter.tsx', Object.keys(files))).toBe(
-      'src/components/Counter-copy.tsx',
-    )
+    expect(copyOf('src/components/Counter.tsx', files, [])).toBe('src/components/Counter-copy.tsx')
     expect(
-      copyOf('src/components/Counter.tsx', [
-        ...Object.keys(files),
-        'src/components/Counter-copy.tsx',
-      ]),
+      copyOf('src/components/Counter.tsx', { ...files, 'src/components/Counter-copy.tsx': '' }, []),
     ).toBe('src/components/Counter-copy-2.tsx')
-    expect(copyOf('fyrqo.config.ts', [])).toBe('fyrqo-copy.config.ts')
+    expect(copyOf('fyrqo.config.ts', {}, [])).toBe('fyrqo-copy.config.ts')
+  })
+
+  test("a copy never takes a folder's name", () => {
+    // An empty folder, and one that holds a file: either would share its path with the copy.
+    expect(copyOf('src/components/Counter.tsx', files, ['src/components/Counter-copy.tsx'])).toBe(
+      'src/components/Counter-copy-2.tsx',
+    )
+    expect(copyOf('src/x', { 'src/x': '', 'src/x-copy/a.ts': '' }, [])).toBe('src/x-copy-2')
   })
 
   test('renaming a route folder moves the preview with it', () => {

@@ -141,7 +141,7 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
       go.type = 'button'
       go.className = 'pm-button'
       go.dataset.variant = 'link'
-      go.dataset.size = 'sm'
+      go.dataset.size = 'xs'
       go.textContent = `${place.file}:${place.line}:${place.column}`
       go.addEventListener('click', () => host.goTo(place))
       li.append(go)
