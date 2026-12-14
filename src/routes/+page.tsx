@@ -30,8 +30,12 @@ import { IslandsDiagram } from '../components/IslandsDiagram.tsx'
 import { HeroField } from '../components/islands/HeroField.tsx'
 import { SparkButton, SparkMeter } from '../components/islands/Spark.tsx'
 import { kb, SizeMeters } from '../components/SizeMeters.tsx'
+import { lighthouse } from '../generated/lighthouse.ts'
+import { showcase } from '../generated/showcase.ts'
 import { sizes } from '../generated/sizes.ts'
 import { snippets } from '../generated/snippets.ts'
+import { FYRQO_VERSION } from '../generated/version.ts'
+import { FEATURES as SHOWCASE } from '../lib/showcase.ts'
 import { GITHUB } from '../lib/site.ts'
 
 export const head = {
@@ -65,6 +69,29 @@ const RUNTIMES = [
 ]
 
 const RUNTIME = kb(sizes.runtime.kb, 1)
+const FEATURES_COUNT = SHOWCASE.length
+/** What is on the core repo's main branch and not released yet, as the showcase works it out from the docs. */
+const NEXT = SHOWCASE.filter((f) => showcase[f.id]?.released === false)
+/** Lighthouse's category ids (lighthouserc.json) as the report names them. */
+const CATEGORY: Record<string, string> = {
+  performance: 'Performance',
+  accessibility: 'Accessibility',
+  'best-practices': 'Best practices',
+  seo: 'SEO',
+}
+/** The lowest score CI accepts in any category. */
+const LIGHTHOUSE_MIN = Math.min(...lighthouse.categories.map((c) => c.min))
+/** The pages CI runs Lighthouse on, as a sentence names them. */
+const LIGHTHOUSE_PAGES = lighthouse.pages.map((p) => (p === '/' ? 'the home page' : p)).join(', ')
+/** "98 in Performance and 100 in Accessibility, Best practices and SEO": the categories by their minimum. */
+const LIGHTHOUSE_RULE = (() => {
+  const byMin = new Map<number, string[]>()
+  for (const c of lighthouse.categories)
+    byMin.set(c.min, [...(byMin.get(c.min) ?? []), CATEGORY[c.id] ?? c.id])
+  const list = (names: string[]) =>
+    names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '')
+  return [...byMin].map(([min, names]) => `${min} in ${list(names)}`).join(' and ')
+})()
 
 const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string }[] = [
   {
@@ -142,8 +169,8 @@ const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string
   {
     art: 'lighthouse',
     tone: 'success',
-    title: 'Lighthouse 100, by design',
-    body: 'HTML first, tiny JS, inlined critical CSS and per-page head tags for SEO. This site scores 100 in all four Lighthouse categories.',
+    title: 'Lighthouse, gated in CI',
+    body: `HTML first, tiny JS, inlined critical CSS and per-page head tags for SEO. CI fails this site below ${LIGHTHOUSE_RULE}.`,
   },
   {
     art: 'budgets',
@@ -184,8 +211,8 @@ const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string
   {
     art: 'apps',
     tone: 'accent',
-    title: 'Desktop and mobile apps',
-    body: 'Ship to Windows, macOS, Linux, Android and iOS with Tauri 2. The Rust backend runs inside the app, so it works offline.',
+    title: 'Desktop, mobile and PWA',
+    body: 'Ship to Windows, macOS, Linux, Android and iOS with Tauri 2, the backend running offline inside the app, or as an installable PWA from two config options.',
   },
 ]
 
@@ -265,7 +292,7 @@ const FAQ = [
   },
   {
     q: 'What about mobile, desktop and browser extensions?',
-    a: 'Client navigation already behaves like a native app: a real back button and overlays that close on back. Desktop and mobile apps ship with Tauri 2, with the whole backend running offline inside the app. PWA and browser extension targets are on the roadmap.',
+    a: 'Client navigation already behaves like a native app: a real back button and overlays that close on back. Desktop and mobile apps ship with Tauri 2, with the whole backend running offline inside the app, and an installable PWA that opens offline takes two config options. Browser extensions are on the roadmap.',
   },
 ]
 
@@ -275,11 +302,15 @@ export default function Home() {
       <section class="pm-hero" data-layout="split">
         <HeroField client:idle />
         <div class="pm-hero-copy">
-          <a class="pm-announce" href="/docs/routing#typed-routes">
+          {/* The release this site is built with, and its notes: never a version typed here. */}
+          <a
+            class="pm-announce"
+            href={`${GITHUB}/releases/tag/${encodeURIComponent(`fyrqo@${FYRQO_VERSION}`)}`}
+          >
             <span class="pm-badge" data-variant="solid">
-              0.5
+              {FYRQO_VERSION}
             </span>
-            Typed routes, params and loader data <Icon data={arrowRight} />
+            What’s new in this release <Icon data={arrowRight} />
           </a>
           <h1>
             Ship HTML,
@@ -310,7 +341,7 @@ export default function Home() {
               <strong>{RUNTIME}</strong> runtime
             </li>
             <li>
-              <strong>100</strong> Lighthouse
+              <strong>{LIGHTHOUSE_MIN}+</strong> Lighthouse in CI
             </li>
           </ul>
         </div>
@@ -411,6 +442,23 @@ export default function Home() {
             )}
           </For>
         </section>
+        {NEXT.length ? (
+          <div class="pm-cluster pm-justify-center pm-gap-2" data-test="home-next">
+            <span class="pm-text-sm pm-muted">On main, in the next release:</span>
+            <For each={NEXT}>
+              {(f) => (
+                <a
+                  class="pm-badge"
+                  data-variant="outline"
+                  data-size="md"
+                  href={`/showcase#${f.id}`}
+                >
+                  {f.title}
+                </a>
+              )}
+            </For>
+          </div>
+        ) : null}
       </section>
 
       <section class="pm-site-section" id="runtimes">
@@ -456,20 +504,24 @@ export default function Home() {
           <div class="pm-card" data-reveal>
             <SizeMeters />
           </div>
-          <div class="pm-card pm-items-center" data-reveal>
+          <div class="pm-card pm-items-center pm-justify-center" data-reveal>
             <div class="pm-cluster pm-justify-center">
-              <For each={['Performance', 'Accessibility', 'Best practices', 'SEO']}>
-                {(label) => (
-                  <div class="pm-score" data-tone="success" data-reveal style="--pm-value: 100">
-                    <span class="pm-score-value">100</span>
-                    <span class="pm-score-label">{label}</span>
+              <For each={lighthouse.categories}>
+                {(c) => (
+                  <div
+                    class="pm-score"
+                    data-tone="success"
+                    data-reveal
+                    style={`--pm-value: ${c.min}`}
+                  >
+                    <span class="pm-score-value">{c.min}</span>
+                    <span class="pm-score-label">{CATEGORY[c.id] ?? c.id}</span>
                   </div>
                 )}
               </For>
             </div>
             <p class="pm-caption pm-text-center">
-              Lighthouse (mobile) on this site’s home, docs and showcase pages. The examples are
-              gated in CI.
+              {`The lowest scores CI accepts from Lighthouse (mobile) on ${LIGHTHOUSE_PAGES}: a commit that scores lower fails.`}
             </p>
           </div>
         </div>
@@ -509,8 +561,8 @@ export default function Home() {
           </div>
         </div>
         <p class="pm-muted pm-text-center">
-          More in the <a href="/showcase">showcase</a>: an IndexedDB cart, URL-synced filters and
-          cached async data.
+          More in the <a href="/showcase">showcase</a>: all {FEATURES_COUNT} features with their
+          code, live demos, and server answers recorded from a real build.
         </p>
       </section>
 
