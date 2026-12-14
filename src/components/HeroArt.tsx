@@ -1,7 +1,5 @@
-/** The Fyrqo spark: three settled shards and one lifted, lit shard (an island). */
-const SPARK =
-  'M27.7 33.7V12.7Q20.2 26.2 6.7 33.7ZM27.7 36.3V57.3Q20.2 43.8 6.7 36.3ZM30.3 36.3V57.3Q37.8 43.8 51.3 36.3Z'
-const ISLAND = 'M34 30V9Q41.5 22.5 55 30Z'
+import { For } from 'fyrqo'
+import { GRADIENT, ISLAND, SPARK } from '../lib/brand.ts'
 
 const WIRES = [
   { d: 'M280 220 C 220 170 170 120 118 100', delay: 0, calm: false },
@@ -32,25 +30,26 @@ export function HeroArt() {
         HTML
       </title>
       <defs>
+        {/* The mark at the centre is the logo, in the brand's own colours; the glow around it is the theme's. */}
         <linearGradient id="ha-brand" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#FF8A00" />
-          <stop offset="0.5" stop-color="#FF6A00" />
-          <stop offset="1" stop-color="#FF2D75" />
+          <For each={GRADIENT}>
+            {([offset, colour]) => <stop offset={offset} stop-color={colour} />}
+          </For>
         </linearGradient>
         <radialGradient id="ha-glow">
-          <stop offset="0" stop-color="#FF6A00" stop-opacity="0.55" />
-          <stop offset="0.6" stop-color="#FF2D75" stop-opacity="0.12" />
-          <stop offset="1" stop-color="#FF2D75" stop-opacity="0" />
+          <stop class="ha-glow-accent" offset="0" stop-opacity="0.55" />
+          <stop class="ha-glow-secondary" offset="0.6" stop-opacity="0.12" />
+          <stop class="ha-glow-secondary" offset="1" stop-opacity="0" />
         </radialGradient>
       </defs>
 
-      <g class="ha-orbits" fill="none">
+      <g fill="none">
         <ellipse class="ha-orbit" cx="280" cy="220" rx="236" ry="150" />
         <ellipse class="ha-orbit ha-orbit-2" cx="280" cy="220" rx="170" ry="104" />
         <ellipse class="ha-orbit ha-orbit-3" cx="280" cy="220" rx="104" ry="64" />
       </g>
 
-      <g class="ha-wires" fill="none">
+      <g fill="none">
         {WIRES.map((w) => (
           <>
             <path class="ha-wire-base" d={w.d} />
@@ -73,7 +72,7 @@ export function HeroArt() {
         </svg>
       </g>
 
-      <g class="ha-sparks">
+      <g>
         {SPARKS.map((s) => (
           <circle class="ha-spark" cx={s.x} cy="178" r="2.6" style={`--d:${s.d}s`} />
         ))}
@@ -105,7 +104,7 @@ export function HeroArt() {
           island · Cart
         </text>
         <rect class="ha-line" x="404" y="82" width="70" height="8" rx="4" />
-        <rect class="ha-line ha-line-2" x="404" y="100" width="48" height="8" rx="4" />
+        <rect class="ha-line" x="404" y="100" width="48" height="8" rx="4" />
         <circle class="ha-badge" cx="506" cy="104" r="15" />
         <text class="ha-badge-t" x="506" y="109">
           3

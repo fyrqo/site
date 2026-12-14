@@ -6,31 +6,31 @@ import { Icon } from '../Icon.tsx'
 
 /** A page of `/search.json` (src/routes/search.json). */
 interface Entry {
-  slug: string
+  url: string
   title: string
   section: string
   description: string
-  text: string
+  headings: string[]
 }
 
 /**
  * A docs page as a palette item: its section over its title, its description under it, a page icon before and an
  * arrow after (the palette's `group-display="inline"` keeps the best match first instead of grouping by section).
- * Found by the words of its description too.
+ * Found by its headings too, the words a reader looks for.
  */
-const item = (e: Entry): CommandItem => {
-  const href = e.slug ? `/docs/${e.slug}` : '/docs'
-  return {
-    value: href,
-    label: e.title,
-    group: e.section,
-    description: e.description,
-    icon: fileText.name,
-    iconEnd: arrowRight.name,
-    keywords: e.description.toLowerCase().split(/\W+/).filter(Boolean),
-    href,
-  }
-}
+const item = (e: Entry): CommandItem => ({
+  value: e.url,
+  label: e.title,
+  group: e.section,
+  description: e.description,
+  icon: fileText.name,
+  iconEnd: arrowRight.name,
+  keywords: e.headings,
+  href: e.url,
+})
+
+const isCommand = (el: unknown): el is PmCommand =>
+  el instanceof HTMLElement && el.localName === 'pm-command'
 
 /**
  * Docs search: Prismora's command palette (`<pm-command>`) over `/search.json`. The element and the index are both
@@ -40,17 +40,32 @@ const item = (e: Entry): CommandItem => {
 export function Search(props: { fill?: boolean }) {
   let palette: PmCommand | undefined
   let ready: Promise<void> | undefined
+  let key: HTMLElement | undefined
+  // A failed load (offline, a deploy under way) is not kept: the next open tries again.
   const load = (): Promise<void> =>
     (ready ??= Promise.all([
       import('@prismora/elements/command'),
       import('@prismora/elements/icon'),
-      fetch('/search.json').then((r) => r.json() as Promise<Entry[]>),
-    ]).then(([, { registerIcons }, entries]) => {
-      registerIcons([fileText, arrowRight])
-      if (palette) palette.items = entries.map(item)
-    }))
+      fetch('/search.json').then((r): Promise<Entry[]> => {
+        if (!r.ok) throw new Error(`search.json: ${r.status}`)
+        return r.json()
+      }),
+    ])
+      .then(([, { registerIcons }, entries]) => {
+        registerIcons([fileText, arrowRight])
+        if (palette) palette.items = entries.map(item)
+      })
+      .catch((e: unknown) => {
+        ready = undefined
+        throw e
+      }))
   const open = async () => {
-    await load()
+    try {
+      await load()
+    } catch {
+      // The palette opens anyway and says so, instead of a button that does nothing.
+      if (palette) palette.emptyText = 'Search is unavailable right now. Try again in a moment.'
+    }
     palette?.show()
   }
 
@@ -71,12 +86,15 @@ export function Search(props: { fill?: boolean }) {
       }
     }
     // The palette would follow the link with a full page load (location.assign): the router takes it instead.
-    const onSelect = (e: Event) => {
-      const { href } = (e as CustomEvent<{ item: CommandItem }>).detail.item
+    const onSelect = (e: CustomEvent<{ item: CommandItem }>) => {
+      const { href } = e.detail.item
       if (!href) return
       e.preventDefault()
       void navigate(href)
     }
+    // The shortcut as this platform writes it.
+    const apple = /mac|iphone|ipad/i.test(navigator.platform)
+    if (key && !apple) key.textContent = 'Ctrl K'
     document.addEventListener('keydown', onKey)
     palette?.addEventListener('pm-select', onSelect)
     return () => {
@@ -97,11 +115,15 @@ export function Search(props: { fill?: boolean }) {
       >
         <Icon data={search} />
         <span class="pm-search-trigger-text">Search docs</span>
-        <kbd class="pm-kbd">⌘K</kbd>
+        <kbd class="pm-kbd" ref={(el) => (key = el)}>
+          ⌘K
+        </kbd>
       </button>
       {/* Its own shortcut is off (shortcut=""): the island's above also opens it before it is defined. */}
       <pm-command
-        ref={(el) => (palette = el as PmCommand)}
+        ref={(el) => {
+          if (isCommand(el)) palette = el
+        }}
         label="Search the docs"
         placeholder="Search the docs…"
         empty-text="No page matches."

@@ -1,3 +1,8 @@
+import { lighthouse } from '../generated/lighthouse.ts'
+
+/** The gauge's circumference (2πr, r = 15): a dash offset of it is an empty gauge. */
+const GAUGE = 94.25
+
 /**
  * Small looping illustrations for the home page feature cards. Pure SVG + CSS (features.css),
  * coloured by the card's tone, still for prefers-reduced-motion. Decorative: hidden from AT.
@@ -73,10 +78,10 @@ function Art(props: { kind: FeatureArtKind }) {
         </>
       )
     case 'lighthouse':
-      // Four gauges fill to 100.
+      // A gauge per category CI checks, filling to the score it must reach (lighthouserc.json).
       return (
         <>
-          {[0, 1, 2, 3].map((i) => (
+          {lighthouse.categories.slice(0, 4).map((c, i) => (
             <>
               <circle class="fa-ring" cx={34 + i * 44} cy="40" r="15" />
               <circle
@@ -84,10 +89,10 @@ function Art(props: { kind: FeatureArtKind }) {
                 cx={34 + i * 44}
                 cy="40"
                 r="15"
-                style={`--d:${(i * 0.15).toFixed(2)}s`}
+                style={`--d:${(i * 0.15).toFixed(2)}s;--to:${(GAUGE * (1 - c.min / 100)).toFixed(2)}`}
               />
               <text class="fa-label fa-score" x={34 + i * 44} y="44">
-                100
+                {c.min}
               </text>
               <rect class="fa-line" x={22 + i * 44} y="66" width="24" height="4" rx="2" />
             </>
@@ -514,7 +519,7 @@ function Art(props: { kind: FeatureArtKind }) {
 
 export function FeatureArt(props: { kind: FeatureArtKind }) {
   return (
-    <svg class="feature-art" data-art={props.kind} viewBox="0 0 200 88" aria-hidden="true">
+    <svg class="feature-art" viewBox="0 0 200 88" aria-hidden="true">
       <Art kind={props.kind} />
     </svg>
   )

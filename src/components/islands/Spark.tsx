@@ -1,4 +1,5 @@
 import { arrowUpRight, flame, rotateCw, zap } from '@prismora/icons'
+import { computed } from 'fyrqo'
 import { useStore } from 'fyrqo/store'
 import { sparkStore } from '../../stores/spark.ts'
 import { Icon } from '../Icon.tsx'
@@ -23,20 +24,22 @@ export function SparkButton() {
         >
           <Icon data={zap} /> Ignite
         </button>
-        <button type="button" class="pm-button" data-variant="ghost" onClick={spark.reset}>
+        <button
+          type="button"
+          class="pm-button"
+          data-variant="outline"
+          data-size="lg"
+          onClick={spark.reset}
+        >
           <Icon data={rotateCw} /> Reset
         </button>
       </div>
-      <a
-        class="pm-button"
-        data-variant="link"
-        data-size="sm"
-        href="/#demo"
-        target="_blank"
-        rel="noopener"
-      >
-        Open a second tab <Icon data={arrowUpRight} />
-      </a>
+      <p class="pm-caption">
+        <a href="/#demo" target="_blank" rel="noopener">
+          Open a second tab <Icon data={arrowUpRight} />
+          <span class="pm-visually-hidden"> (opens in a new tab)</span>
+        </a>
+      </p>
     </div>
   )
 }
@@ -44,6 +47,13 @@ export function SparkButton() {
 /** Island 2: a different chunk, loaded separately, reading the same store. */
 export function SparkMeter() {
   const spark = useStore(sparkStore)
+  // Flips on every change of the count, a reset from an even count included: the wire's pulse restarts on each flip.
+  let changes = 0
+  const beat = computed(() => {
+    void spark.count.value
+    changes++
+    return changes % 2
+  })
   return (
     <div class="spark-rows">
       <div class="pm-cluster pm-justify-center pm-gap-3">
@@ -55,7 +65,7 @@ export function SparkMeter() {
           <output
             class="pm-heading pm-text-5xl pm-tabular"
             aria-live="polite"
-            data-beat={spark.count.value % 2}
+            data-beat={beat.value}
           >
             {spark.count.value}
           </output>

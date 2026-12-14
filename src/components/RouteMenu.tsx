@@ -1,9 +1,6 @@
 import { For } from 'fyrqo'
 import { docs } from '../generated/docs.ts'
-import { NAV } from '../lib/site.ts'
-
-/** The site's pages: home and the main navigation, then every docs page under its section, in the docs' order. */
-const SITE = [{ href: '/', label: 'Home' }, ...NAV]
+import { SITE_PAGES } from '../lib/site.ts'
 
 /**
  * "Go to" for a page with no site header (the playground): Prismora's combobox over a link per page, so typing
@@ -20,7 +17,7 @@ export function RouteMenu(props: { current: string }) {
       size="sm"
       data-test="route-menu"
     >
-      <For each={SITE}>
+      <For each={SITE_PAGES}>
         {(p) => (
           <a
             href={p.href}

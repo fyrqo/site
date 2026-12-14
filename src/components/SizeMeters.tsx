@@ -1,12 +1,20 @@
 import { For } from 'fyrqo'
 import { sizes } from '../generated/sizes.ts'
 
-/** Brotli KB, measured at build time by the same script that gates CI. */
-export const kb = (n: number, digits = 2): string => `${n.toFixed(digits)} KB`
+/** A size as the site writes every size: brotli KB, two decimals, measured at build time by CI's own script. */
+export const kb = (n: number): string => `${n.toFixed(2)} KB`
+
+interface Part {
+  name: string
+  kb: number
+  /** Its budget, when it has one: the size CI fails the build above. */
+  budget?: number
+  note: string
+}
 
 /** What a page can load, each with its measured size and its budget (`src/generated/sizes.ts`). */
-export const SIZES = [
-  { name: 'A static page', kb: 0, budget: sizes.loader.budget, note: 'no script tag at all' },
+export const SIZES: Part[] = [
+  { name: 'A static page', kb: 0, note: 'no script tag at all' },
   {
     name: 'Island loader',
     kb: sizes.loader.kb,
@@ -33,28 +41,36 @@ export const SIZES = [
   },
 ]
 
-/** The sizes as Prismora meters, each drawn against its budget. */
+/**
+ * The sizes as Prismora meters. Each bar ends at its budget, and the budgets sit just above the sizes on purpose: any
+ * growth fails the build and has to be argued for, so full bars are the point, not a warning.
+ */
 export function SizeMeters() {
   return (
-    <For each={SIZES}>
-      {(s) => (
-        <div class="pm-meter" data-fill="gradient" data-reveal>
-          <div class="pm-meter-head">
-            <span>{s.name}</span>
-            <span class="pm-meter-value">
-              <strong class="pm-text-fg">{s.kb === 0 ? '0 KB' : kb(s.kb)}</strong>
-              {s.kb === 0 ? null : ` / ${kb(s.budget)}`}
-            </span>
+    <div class="pm-stack pm-gap-4">
+      <For each={SIZES}>
+        {(s) => (
+          <div class="pm-meter" data-fill="gradient">
+            <div class="pm-meter-head">
+              <span>{s.name}</span>
+              <span class="pm-meter-value">
+                <strong class="pm-text-fg">{s.kb === 0 ? '0 KB' : kb(s.kb)}</strong>
+                {s.budget === undefined ? null : ` of ${kb(s.budget)}`}
+              </span>
+            </div>
+            {s.budget === undefined ? null : (
+              <div class="pm-meter-track">
+                <div class="pm-meter-fill" style={`--pm-value:${(s.kb / s.budget) * 100}`} />
+              </div>
+            )}
+            <span class="pm-caption">{s.note}</span>
           </div>
-          <div class="pm-meter-track">
-            <div
-              class="pm-meter-fill"
-              style={`--pm-value:${Math.max((s.kb / s.budget) * 100, 1.2)}`}
-            />
-          </div>
-          <span class="pm-caption">{s.note}</span>
-        </div>
-      )}
-    </For>
+        )}
+      </For>
+      <p class="pm-caption">
+        Each bar ends at its budget. Budgets are set just above the sizes on purpose: a change that
+        grows one fails the build until it is justified.
+      </p>
+    </div>
   )
 }

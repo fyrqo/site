@@ -1,17 +1,31 @@
-'use island'
 import { onMount } from 'fyrqo'
 
 /**
  * The home hero's background: heat ribbons. Thin lines of ember and rose light drift like heat
  * haze over a forge, brightest behind the art and fading out behind the text; now and then a spark
  * runs along one, as a request runs through an app. The pointer bends the ribbons near it.
- * Paused off-screen and in hidden tabs; one still frame when reduced motion is preferred.
+ * Paused off-screen and in hidden tabs, at most 30 frames a second; one still frame when reduced motion is preferred.
+ * Its colours are the theme's accent and secondary, read from the page.
  */
 
 const LINES = 26
 const STEP = 14
-const EMBER = [255, 106, 0] as const
-const ROSE = [255, 45, 117] as const
+type Rgb = readonly [number, number, number]
+let EMBER: Rgb = [255, 106, 0]
+let ROSE: Rgb = [255, 45, 117]
+
+/** A CSS colour (any syntax the browser knows, oklch included) as sRGB: painted on one pixel and read back. */
+function rgbOf(colour: string): Rgb | undefined {
+  const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
+  if (!c || !colour) return undefined
+  c.fillStyle = colour
+  c.fillRect(0, 0, 1, 1)
+  const [r = 0, g = 0, b = 0] = c.getImageData(0, 0, 1, 1).data
+  return [r, g, b]
+}
+
+/** The minimum time between two frames: about 30 a second is enough for slow ribbons. */
+const FRAME_MS = 33
 
 interface Runner {
   line: number
@@ -42,9 +56,14 @@ export function HeroField() {
     let pointer = { x: 0, y: 0, pull: 0 }
     let target = 0
 
+    const scheme = matchMedia('(prefers-color-scheme: dark)')
+    // The colour mode the page is in: the theme's choice (data-mode), else the system's. And the theme's colours.
     const readMode = (): void => {
-      const c = getComputedStyle(el).color.match(/\d+/g)
-      light = !!c && Number(c[0]) < 128
+      const mode = document.documentElement.dataset.mode
+      light = mode === 'light' || mode === 'dark' ? mode === 'light' : !scheme.matches
+      const css = getComputedStyle(document.documentElement)
+      EMBER = rgbOf(css.getPropertyValue('--pm-color-accent-solid').trim()) ?? EMBER
+      ROSE = rgbOf(css.getPropertyValue('--pm-color-secondary-solid').trim()) ?? ROSE
     }
     const resize = (): void => {
       const dpr = Math.min(devicePixelRatio || 1, 2)
@@ -140,9 +159,11 @@ export function HeroField() {
       }
     }
     const loop = (now: number): void => {
-      step(Math.min((now - last) / 1000, 0.05))
-      last = now
-      draw()
+      if (now - last >= FRAME_MS) {
+        step(Math.min((now - last) / 1000, 0.05))
+        last = now
+        draw()
+      }
       frame = visible && !document.hidden ? requestAnimationFrame(loop) : 0
     }
     const start = (): void => {
@@ -165,7 +186,8 @@ export function HeroField() {
       start()
     })
     io.observe(el)
-    const host: HTMLElement = el.closest<HTMLElement>('.home-hero') ?? el
+    // The pointer anywhere over the hero bends the ribbons (the canvas itself lets pointer events through).
+    const host: HTMLElement = el.closest<HTMLElement>('.pm-hero') ?? el
     const move = (e: PointerEvent): void => {
       const b = el.getBoundingClientRect()
       pointer = { ...pointer, x: e.clientX - b.left, y: e.clientY - b.top }
@@ -192,7 +214,6 @@ export function HeroField() {
       attributes: true,
       attributeFilter: ['data-mode', 'class'],
     })
-    const scheme = matchMedia('(prefers-color-scheme: dark)')
     scheme.addEventListener('change', readMode)
     host.addEventListener('pointermove', move)
     host.addEventListener('pointerleave', leave)
@@ -212,7 +233,11 @@ export function HeroField() {
   })
   return (
     <div class="hero-field" aria-hidden="true">
-      <canvas ref={(el: HTMLElement) => (canvas = el as HTMLCanvasElement)} />
+      <canvas
+        ref={(el: HTMLElement) => {
+          if (el instanceof HTMLCanvasElement) canvas = el
+        }}
+      />
     </div>
   )
 }

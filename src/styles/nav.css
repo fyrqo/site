@@ -8,7 +8,7 @@
 :root {
   --pm-progress: var(--fyrqo-nav-progress, 0);
   --pm-progress-visible: 0;
-  --pm-page-progress-end: #ff2d75;
+  --pm-page-progress-end: var(--pm-color-secondary-solid);
 }
 :root[data-nav] {
   --pm-progress-visible: 1;

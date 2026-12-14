@@ -1,6 +1,7 @@
 import { For } from 'fyrqo'
 import { type DocVersion, versions } from '../generated/docs.ts'
 import { docUrl } from '../lib/docs-versions.ts'
+import { versionLabel } from '../lib/version.ts'
 
 /** Page `id` in version `v`, else that version's docs home. */
 export function urlIn(v: DocVersion, id: string | undefined): string {
@@ -24,9 +25,9 @@ export function VersionSwitcher(props: { current: DocVersion; page: string | und
             href={urlIn(v, props.page)}
             data-value={v.minor}
             data-description={v.latest ? 'Latest' : 'Older'}
-            aria-current={v === props.current ? 'true' : undefined}
+            aria-current={v.minor === props.current.minor ? 'true' : undefined}
           >
-            Fyrqo {v.minor}
+            {versionLabel(v.minor)}
           </a>
         )}
       </For>

@@ -1,4 +1,3 @@
-'use island'
 import { onMount } from 'fyrqo'
 import { afterNavigate } from 'fyrqo/navigation'
 import { DEFINITIONS, undefinedTags } from '../../lib/elements.ts'

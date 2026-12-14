@@ -20,25 +20,23 @@
 @import "@prismora/elements/css/components/scroll-area.css";
 @import "@prismora/elements/css/components/field.css";
 @import "@prismora/elements/css/components/input.css";
-@import "@prismora/elements/css/components/description-list.css";
 @import "@prismora/elements/css/components/checkbox.css";
-@import "@prismora/elements/css/components/list.css";
 @import "@prismora/elements/css/components/pickers.css";
 @import "@prismora/elements/css/components/sheet.css";
 @import "@prismora/elements/css/components/separator.css";
 @import "@prismora/elements/css/components/skeleton.css";
 @import "@prismora/elements/css/components/meter.css";
-@import "@prismora/elements/css/components/marquee.css";
 @import "@prismora/elements/css/components/segmented.css";
 @import "@prismora/elements/css/components/status.css";
 @import "@prismora/elements/css/components/nav.css";
 @import "@prismora/elements/css/components/breadcrumb.css";
 @import "@prismora/elements/css/components/site.css";
+/* "On this page" is drawn in the document, before and without its element. */
+@import "@prismora/elements/css/components/toc.css";
 @import "@prismora/elements/css/components/code.css";
 @import "@prismora/elements/css/components/helpers.css";
 @import "./styles/home.css";
 @import "./styles/features.css";
 @import "./styles/art.css";
-@import "./styles/docs.css";
 @import "./styles/brand.css";
 @import "./styles/nav.css";

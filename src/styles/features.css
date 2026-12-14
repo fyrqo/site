@@ -1,23 +1,10 @@
 /* ---------- Home: feature card illustrations (components/FeatureArt.tsx) ---------- */
 .feature-art {
-  display: block;
-  box-sizing: border-box; /* padding and border inside the card's width, not added to it */
-  inline-size: 100%;
-  block-size: auto;
-  margin-block-end: 1rem;
-  padding: 0.75rem;
-  border-radius: var(--pm-radius-lg);
-  background:
-    radial-gradient(
-      circle at 50% 120%,
-      var(--pm-tone-soft, var(--pm-color-accent-soft)),
-      transparent 70%
-    ),
-    var(--pm-color-bg-subtle);
-  border: 1px solid var(--pm-color-border);
+  /* The drawing sits in the card's media (Prismora's .pm-card-media draws its backdrop): only its own parts here. */
   overflow: visible;
   --tone: var(--pm-tone-solid, var(--pm-color-accent-solid));
   --tone-soft: var(--pm-tone-soft, var(--pm-color-accent-soft));
+  --tone-on: var(--pm-tone-on-solid, var(--pm-color-accent-on-solid));
   & :where(rect, circle, path, g, text) {
     transform-box: fill-box;
     transform-origin: center;
@@ -39,12 +26,12 @@
   fill: var(--tone-soft);
 }
 .fa-label {
-  font: 700 11px / 1 var(--pm-font-mono, ui-monospace, monospace);
+  font: 700 11px / 1 var(--pm-font-mono);
   text-anchor: middle;
   fill: var(--pm-color-fg-muted);
 }
 .fa-on-solid {
-  fill: #fff;
+  fill: var(--tone-on);
 }
 .fa-wire {
   fill: none;
@@ -92,12 +79,12 @@
   stroke-width: 4;
 }
 .fa-limit {
-  stroke: var(--pm-color-danger-solid, #e5484d);
+  stroke: var(--pm-color-danger-solid);
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
 }
 .fa-tsx-a {
-  fill: #fff;
+  fill: var(--tone-on);
 }
 .fa-ring,
 .fa-gauge {
@@ -112,6 +99,7 @@
   stroke-linecap: round;
   /* 2πr = 94.2; starts at 12 o'clock */
   stroke-dasharray: 94.25;
+  stroke-dashoffset: var(--to, 0);
   rotate: -90deg;
 }
 .fa-score {
@@ -455,7 +443,7 @@
   0%,
   40%,
   100% {
-    fill: #fff;
+    fill: var(--tone-on);
   }
   50%,
   90% {
@@ -470,7 +458,7 @@
   }
   50%,
   90% {
-    fill: #fff;
+    fill: var(--tone-on);
   }
 }
 @keyframes fa-type-ann {
@@ -511,11 +499,11 @@
   }
   45%,
   90% {
-    stroke-dashoffset: 0;
+    stroke-dashoffset: var(--to, 0);
     opacity: 1;
   }
   100% {
-    stroke-dashoffset: 0;
+    stroke-dashoffset: var(--to, 0);
     opacity: 0;
   }
 }

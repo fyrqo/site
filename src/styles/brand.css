@@ -1,39 +1,27 @@
-/* The brand page: what Prismora's cards, lists and grids leave to the page. */
+/* The brand page: what Prismora's cards and grids leave to it. */
 
-/* Brand: the logo files on the backgrounds they are made for (fixed colours: the files themselves are). */
+/* A logo file on the brand colour it is made for (--tile, from the page's data): the same in both colour modes. */
 .brand-art {
   display: grid;
   place-items: center;
   block-size: 10rem;
-  padding: 0;
-  &[data-bg="paper"] {
-    background: #fffaf5;
-  }
-  &[data-bg="ink"] {
-    background: #16121c;
-  }
+  background: var(--tile);
   /* The width and height attributes size the file; it only shrinks to fit a narrow tile. */
   & > img {
     max-inline-size: 80%;
     block-size: auto;
   }
 }
+/* A colour: a tile of it, with the corners and edge of a surface. */
 .brand-swatch {
   display: block;
-  background: var(--swatch);
   block-size: 5rem;
-  padding: 0;
-}
-.brand-grid figure {
-  margin: 0;
+  border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+  border-radius: var(--pm-radius-surface);
+  background: var(--swatch);
 }
 @media (width >= 40rem) {
   .brand-wide {
     grid-column: span 2;
   }
-}
-.brand-usage .pm-alert-body {
-  margin: 0;
-  padding-inline-start: 1.1em;
-  font-size: var(--pm-font-size-md);
 }

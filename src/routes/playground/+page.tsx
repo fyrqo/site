@@ -158,7 +158,7 @@ function SideHead() {
     <header class="pm-stack pm-gap-2">
       <div class="pm-cluster pm-gap-1">
         <a class="pm-brand pm-grow" href="/" aria-label="Fyrqo home">
-          <Logo />
+          <Logo id="logo-playground" />
           <span class="pm-stack pm-gap-0">
             <h1 class="pm-text-md pm-font-display">Playground</h1>
             <span class="pm-text-xs pm-muted">Fyrqo {FYRQO_VERSION}</span>

@@ -1,6 +1,8 @@
-import { bookOpen, x } from '@prismora/icons'
+import { bookOpen } from '@prismora/icons'
 import { For, type LayoutProps } from 'fyrqo'
 import { Icon } from '../../components/Icon.tsx'
+import { NavList } from '../../components/NavList.tsx'
+import { Sheet } from '../../components/Sheet.tsx'
 import { VersionSwitcher } from '../../components/VersionSwitcher.tsx'
 import { type DocPage, type DocVersion, latest, older } from '../../generated/docs.ts'
 import { minorOf } from '../../lib/docs-versions.ts'
@@ -22,42 +24,18 @@ export default function DocsLayout(props: LayoutProps) {
       <button
         type="button"
         class="pm-button pm-fab pm-docs-open"
-        data-variant="outline"
         data-position="center"
         popovertarget="docs-menu"
+        aria-label={`Documentation menu: ${current ? current.title : 'Docs'}`}
       >
         <Icon data={bookOpen} />
         <span class="pm-truncate">{current ? current.title : 'Docs'}</span>
       </button>
-      <div
-        id="docs-menu"
-        class="pm-drawer"
-        data-side="bottom"
-        data-sheet
-        popover="auto"
-        role="dialog"
-        aria-labelledby="docs-menu-title"
-      >
-        <header>
-          <h2 id="docs-menu-title" class="pm-dialog-title">
-            Documentation
-          </h2>
-        </header>
-        <button
-          type="button"
-          class="pm-button pm-dialog-close"
-          data-variant="ghost"
-          data-icon
-          popovertarget="docs-menu"
-          popovertargetaction="hide"
-          aria-label="Close"
-        >
-          <Icon data={x} />
-        </button>
-        <div class="pm-dialog-body">
-          <DocsNav name="sheet" version={version} current={current} />
-        </div>
-      </div>
+      {/* The same navigation as the sidebar, in a sheet: only one of the two is ever shown (the sidebar is hidden on
+          a phone, the closed sheet everywhere else), so a reader and a screen reader meet it once. */}
+      <Sheet id="docs-menu" title="Documentation">
+        <DocsNav name="sheet" version={version} current={current} />
+      </Sheet>
       <aside class="pm-docs-nav" aria-label="Documentation">
         <DocsNav name="sidebar" version={version} current={current} />
       </aside>
@@ -71,37 +49,26 @@ function DocsNav(props: { name: string; version: DocVersion; current: DocPage | 
     <>
       {older.length ? <VersionSwitcher current={props.version} page={props.current?.id} /> : null}
       {/* Prismora's sidebar navigation in its plain-HTML form (links that work without JavaScript), in a filter that
-          narrows it as you type; "/" focuses the filter that is on screen. */}
+          narrows it as you type. "/" is the site's search everywhere, so the filter has no shortcut of its own. */}
       <pm-nav-filter
         label="Filter pages"
-        shortcut="/"
         count-label="{count} of {total} pages"
         empty-label="No pages match"
       >
-        <nav class="pm-nav" aria-label={`Documentation pages (${props.name})`}>
+        <nav class="pm-nav" aria-label="Documentation pages">
           <For each={props.version.sections}>
             {(section, i) => (
               <div class="pm-nav-group" data-labelled>
                 <p class="pm-nav-heading" id={`docs-${props.name}-${i}`}>
                   {section}
                 </p>
-                {/* biome-ignore lint/a11y/noRedundantRoles: Prismora's plain-HTML nav draws a labelled group's guide line on
-                  [role="list"]; the role also keeps the list a list where list-style is none (Safari). */}
-                <ul role="list" class="pm-nav-list" aria-labelledby={`docs-${props.name}-${i}`}>
-                  <For each={props.version.docs.filter((d) => d.section === section)}>
-                    {(d) => (
-                      <li class="pm-nav-item">
-                        <a
-                          class="pm-nav-link"
-                          href={d.url}
-                          aria-current={d === props.current ? 'page' : undefined}
-                        >
-                          <span class="pm-nav-label">{d.title}</span>
-                        </a>
-                      </li>
-                    )}
-                  </For>
-                </ul>
+                <NavList
+                  labelledby={`docs-${props.name}-${i}`}
+                  links={props.version.docs
+                    .filter((d) => d.section === section)
+                    .map((d) => ({ href: d.url, label: d.title }))}
+                  current={(href) => href === props.current?.url}
+                />
               </div>
             )}
           </For>
