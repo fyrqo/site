@@ -1,9 +1,12 @@
 /**
  * The site's design rules, measured. The look comes from Prismora (theme parameters, elements, patterns); the site's
- * own CSS is limited to its illustrations. Each count below may only fall: `design-rules.test.ts` fails when one rises,
- * and asks for the recorded limit in `design-rules.json` to be lowered when one falls.
+ * own CSS is limited to its illustrations. Every finding has a fingerprint, its file and what it is (no line number,
+ * so moving code keeps it), and `design-rules.json` records how many of each there are. `design-rules.test.ts` fails
+ * on a fingerprint that is new or more frequent, whatever was fixed elsewhere, and asks for the record to be lowered
+ * when one falls. `bun scripts/design-rules.ts --write` rewrites the record from the code: its diff shows, per file,
+ * what changed.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 
 /** Class prefixes of the site's illustrations (SVG and canvas art), the one place the site draws its own pixels. */
@@ -46,7 +49,7 @@ function files(dir: string, ext: string): string[] {
     .map((f) => join(dir, f))
 }
 
-/** Every finding, as `file: what`, so a failing test says where. */
+/** Every finding, as its fingerprint `file: what` (page CSS lines as `file`, one per line). */
 export function findings(root: string): Record<keyof Measures, string[]> {
   const out: Record<keyof Measures, string[]> = {
     inlineStyleProperties: [],
@@ -92,15 +95,14 @@ export function findings(root: string): Record<keyof Measures, string[]> {
     const lines = readFileSync(file, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''))
       .split('\n')
-    lines.forEach((line, i) => {
-      const at = `${rel}:${i + 1}`
-      if (line.includes('!important')) out.important.push(at)
-      if (art) return
+    lines.forEach((line) => {
       const code = line.trim()
-      if (code && !code.startsWith('@import')) out.pageCssLines.push(at)
+      if (code.includes('!important')) out.important.push(`${rel}: ${code}`)
+      if (art) return
+      if (code && !code.startsWith('@import')) out.pageCssLines.push(rel)
       if (/#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(/i.test(code))
-        out.literalColours.push(`${at}: ${code}`)
-      if (/(?<![\w-])\d*\.?\d+(?:px|rem)\b/.test(code)) out.literalLengths.push(`${at}: ${code}`)
+        out.literalColours.push(`${rel}: ${code}`)
+      if (/(?<![\w-])\d*\.?\d+(?:px|rem)\b/.test(code)) out.literalLengths.push(`${rel}: ${code}`)
     })
   }
   // A class counts as styled when a rule starts with it (`.x`, `:where(.x)`, `.x[data-…]`, `.y, .x`), not only
@@ -141,24 +143,68 @@ function importedCss(root: string, file: string, seen: Set<string>): string {
   return all
 }
 
-/** The counts of {@link findings}. */
-export function measure(root: string): Measures {
+/** The measures, in the order the record lists them. */
+export const MEASURES: readonly (keyof Measures)[] = [
+  'inlineStyleProperties',
+  'ownClasses',
+  'pageCssLines',
+  'literalColours',
+  'literalLengths',
+  'important',
+  'unstyledClasses',
+]
+
+/** How many findings have each fingerprint, by measure: what `design-rules.json` records. */
+export type DesignRecord = Record<keyof Measures, Record<string, number>>
+
+/** The findings counted by fingerprint, sorted, so the record's diff reads file by file. */
+export function record(root: string): DesignRecord {
   const f = findings(root)
+  const count = (list: string[]): Record<string, number> => {
+    const out: Record<string, number> = {}
+    for (const fp of [...list].sort()) out[fp] = (out[fp] ?? 0) + 1
+    return out
+  }
   return {
-    inlineStyleProperties: f.inlineStyleProperties.length,
-    ownClasses: f.ownClasses.length,
-    pageCssLines: f.pageCssLines.length,
-    literalColours: f.literalColours.length,
-    literalLengths: f.literalLengths.length,
-    important: f.important.length,
-    unstyledClasses: f.unstyledClasses.length,
+    inlineStyleProperties: count(f.inlineStyleProperties),
+    ownClasses: count(f.ownClasses),
+    pageCssLines: count(f.pageCssLines),
+    literalColours: count(f.literalColours),
+    literalLengths: count(f.literalLengths),
+    important: count(f.important),
+    unstyledClasses: count(f.unstyledClasses),
   }
 }
 
+/** What differs between the record and the code: fingerprints that rose (new or more often) and ones that fell. */
+export function compare(
+  recorded: Record<string, number>,
+  now: Record<string, number>,
+): { rose: string[]; fell: string[] } {
+  const rose: string[] = []
+  const fell: string[] = []
+  for (const [fp, n] of Object.entries(now)) {
+    const was = recorded[fp] ?? 0
+    if (n > was) rose.push(`${fp} (${was} → ${n})`)
+  }
+  for (const [fp, was] of Object.entries(recorded)) {
+    const n = now[fp] ?? 0
+    if (n < was) fell.push(`${fp} (${was} → ${n})`)
+  }
+  return { rose, fell }
+}
+
+export const RECORD_FILE = 'scripts/design-rules.json'
+
 if (import.meta.main) {
-  const f = findings(process.cwd())
-  for (const [k, v] of Object.entries(f)) {
-    console.log(`${k}: ${v.length}`)
-    if (process.argv.includes('--list')) for (const x of v) console.log(`  ${x}`)
+  const root = join(import.meta.dir, '..')
+  const now = record(root)
+  if (process.argv.includes('--write'))
+    writeFileSync(join(root, RECORD_FILE), `${JSON.stringify(now, null, 2)}\n`)
+  for (const [k, v] of Object.entries(now)) {
+    const total = Object.values(v).reduce((a, b) => a + b, 0)
+    console.log(`${k}: ${total}`)
+    if (process.argv.includes('--list'))
+      for (const [fp, n] of Object.entries(v)) console.log(`  ${n}× ${fp}`)
   }
 }

@@ -22,8 +22,9 @@ organization's (github.com/fyrqo/.github) and apply here.
 - The illustration sheets (`ART_SHEETS` in `scripts/design-rules.ts`) and classes (`ART_PREFIXES`) are the site's
   own drawing; the counts below leave them out. Every other stylesheet (home, brand, nav) is page CSS, counted, and
   shrinks toward zero.
-- Each count in `scripts/design-rules.json` may only fall; when one falls, lower it in the same change. The counts
-  are the `Measures` in `scripts/design-rules.ts`: inline style properties, own classes, page CSS lines, literal
+- Each finding in `scripts/design-rules.json` (by file and what it is) may only go away: a new one fails even when
+  another file got better, and a fixed one is recorded in the same change (`bun scripts/design-rules.ts --write`).
+  The measures are in `scripts/design-rules.ts`: inline style properties, own classes, page CSS lines, literal
   colours, literal lengths, `!important`, and Prismora classes no imported sheet styles.
 
 ## Code
