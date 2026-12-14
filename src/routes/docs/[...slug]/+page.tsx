@@ -2,7 +2,6 @@ import { externalLink, history } from '@prismora/icons'
 import { For, type PageProps, type RequestContext } from 'fyrqo'
 import { notFound } from 'fyrqo/server'
 import { Icon } from '../../../components/Icon.tsx'
-import { TocSpy } from '../../../components/islands/TocSpy.tsx'
 import { type DocPage, type DocVersion, latest, versions } from '../../../generated/docs.ts'
 import { GITHUB, SITE } from '../../../lib/site.ts'
 
@@ -110,16 +109,19 @@ export default function DocsPage({ data }: PageProps<Data>) {
       {doc.toc.length > 0 ? (
         <aside class="pm-docs-toc" aria-label="On this page">
           <p class="pm-eyebrow pm-text-fg">On this page</p>
-          <nav class="pm-toc">
-            <For each={doc.toc}>
-              {(h) => (
-                <a href={`#${h.id}`} data-level={h.depth === 3 ? '3' : undefined}>
-                  {h.text}
-                </a>
-              )}
-            </For>
-          </nav>
-          <TocSpy client:idle />
+          {/* Prismora's contents element over the plain list (which works without it): it marks the section being
+              read and, on a screen without the side column, becomes one button above the article. */}
+          <pm-toc collapse="(width < 72rem)">
+            <nav class="pm-toc" aria-label="On this page">
+              <For each={doc.toc}>
+                {(h) => (
+                  <a href={`#${h.id}`} data-level={h.depth === 3 ? '3' : undefined}>
+                    {h.text}
+                  </a>
+                )}
+              </For>
+            </nav>
+          </pm-toc>
         </aside>
       ) : null}
     </>

@@ -56,14 +56,16 @@ export function Search() {
 
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement | null)?.closest?.(
-        'input, textarea, [contenteditable]',
-      )
+      // The first target of the path: a field in an element's shadow root (the docs' page filter) is still a field.
+      const at = e.composedPath()[0]
+      const typing =
+        at instanceof Element && at.closest('input, textarea, select, [contenteditable]')
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         if (palette?.open) palette.hide()
         else void open()
-      } else if (e.key === '/' && !typing && !palette?.open) {
+      } else if (e.key === '/' && !typing && !e.defaultPrevented && !palette?.open) {
+        // Not when another shortcut took the key first (the docs sidebar's page filter focuses its field on "/").
         e.preventDefault()
         void open()
       }

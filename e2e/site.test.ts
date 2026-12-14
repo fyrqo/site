@@ -212,6 +212,31 @@ test('docs render with a table of contents, and ⌘K search finds pages', async 
   const { page, errors } = await open(ctx, '/docs/state-management')
   expect(await page.textContent('h1')).toBe('State management')
   expect(await page.locator('.pm-toc a').count()).toBeGreaterThan(1)
+  // The contents follow the reading: the section scrolled to is the current one.
+  await page.waitForFunction(() => !!customElements.get('pm-toc'))
+  const second = page.locator('.pm-docs-toc .pm-toc a').nth(1)
+  const id = ((await second.getAttribute('href')) ?? '').slice(1)
+  await page.evaluate((id) => document.getElementById(id)?.scrollIntoView(), id)
+  await page.waitForFunction(
+    (id) =>
+      document.querySelector(`.pm-docs-toc a[href="#${id}"]`)?.getAttribute('aria-current') ===
+      'location',
+    id,
+  )
+  await page.evaluate(() => scrollTo(0, 0))
+  // The page list narrows as you type in its filter ("/" focuses it), and says how many are left.
+  await page.waitForFunction(() => !!customElements.get('pm-nav-filter'))
+  await page.locator('h1').click()
+  await page.keyboard.press('/')
+  await page.keyboard.type('persist')
+  const visible = await page
+    .locator('.pm-docs-nav .pm-nav a')
+    .evaluateAll((as) => as.filter((a) => a.checkVisibility()).map((a) => a.textContent))
+  expect(visible).toEqual(['Persistence & sync'])
+  expect(await page.locator('.pm-docs-nav pm-nav-filter [part="status"]').textContent()).toMatch(
+    /^1 of \d+ pages$/,
+  )
+  await page.keyboard.press('Escape')
   expect(await page.locator('.pm-docs-nav a[aria-current="page"]').textContent()).toBe(
     'State management',
   )
@@ -419,17 +444,22 @@ test('code blocks switch between TSX and JSX, site-wide and before first paint',
   await ctx.close()
 })
 
-test('docs versions: the menu opens the same page in an older version, which says so and links back', async () => {
+test('docs versions: the picker opens the same page in an older version, which says so and links back', async () => {
   const ctx = await browser.newContext()
   const { page, errors } = await open(ctx, '/docs/signals')
   await page.waitForLoadState('networkidle')
-  const sidebar = page.locator('.pm-docs-nav')
-  await sidebar.locator('[data-test="docs-version"] > button').click()
-  const older = sidebar.locator('[data-test="docs-version"] .pm-menu a:not([aria-current])').first()
-  await older.waitFor({ state: 'visible' })
+  const picker = page.locator('.pm-docs-nav [data-test="docs-version"]')
+  // Prismora's combobox over one link per version: the current one is its value, typing narrows the list.
+  await page.waitForFunction(() => !!customElements.get('pm-combobox'))
+  const field = picker.locator('input')
+  expect(await field.inputValue()).toMatch(/^Fyrqo \d+\.\d+$/)
+  const older = picker.locator(':scope > a:not([aria-current])').first()
   const href = (await older.getAttribute('href')) ?? ''
+  const minor = (await older.textContent())?.replace('Fyrqo ', '') ?? ''
   expect(href).toMatch(/^\/docs\/v\d+\.\d+\/signals$/)
-  await older.click()
+  await field.click()
+  await field.fill(minor)
+  await picker.locator('[role="option"]', { hasText: `Fyrqo ${minor}` }).click()
   await page.waitForURL(origin + href)
   await page.waitForSelector(OLDER_DOCS)
   expect(await page.textContent('h1')).toBe('Signals')

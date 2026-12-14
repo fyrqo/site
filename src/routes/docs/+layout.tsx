@@ -69,38 +69,44 @@ export default function DocsLayout(props: LayoutProps) {
 function DocsNav(props: { name: string; version: DocVersion; current: DocPage | undefined }) {
   return (
     <>
-      {older.length ? (
-        <VersionSwitcher name={props.name} current={props.version} page={props.current?.id} />
-      ) : null}
-      {/* Prismora's sidebar navigation in its plain-HTML form: links that work without JavaScript. */}
-      <nav class="pm-nav" aria-label={`Documentation pages (${props.name})`}>
-        <For each={props.version.sections}>
-          {(section, i) => (
-            <div class="pm-nav-group" data-labelled>
-              <p class="pm-nav-heading" id={`docs-${props.name}-${i}`}>
-                {section}
-              </p>
-              {/* biome-ignore lint/a11y/noRedundantRoles: Prismora's plain-HTML nav draws a labelled group's guide line on
+      {older.length ? <VersionSwitcher current={props.version} page={props.current?.id} /> : null}
+      {/* Prismora's sidebar navigation in its plain-HTML form (links that work without JavaScript), in a filter that
+          narrows it as you type; "/" focuses the filter that is on screen. */}
+      <pm-nav-filter
+        label="Filter pages"
+        shortcut="/"
+        count-label="{count} of {total} pages"
+        empty-label="No pages match"
+      >
+        <nav class="pm-nav" aria-label={`Documentation pages (${props.name})`}>
+          <For each={props.version.sections}>
+            {(section, i) => (
+              <div class="pm-nav-group" data-labelled>
+                <p class="pm-nav-heading" id={`docs-${props.name}-${i}`}>
+                  {section}
+                </p>
+                {/* biome-ignore lint/a11y/noRedundantRoles: Prismora's plain-HTML nav draws a labelled group's guide line on
                   [role="list"]; the role also keeps the list a list where list-style is none (Safari). */}
-              <ul role="list" class="pm-nav-list" aria-labelledby={`docs-${props.name}-${i}`}>
-                <For each={props.version.docs.filter((d) => d.section === section)}>
-                  {(d) => (
-                    <li class="pm-nav-item">
-                      <a
-                        class="pm-nav-link"
-                        href={d.url}
-                        aria-current={d === props.current ? 'page' : undefined}
-                      >
-                        <span class="pm-nav-label">{d.title}</span>
-                      </a>
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </div>
-          )}
-        </For>
-      </nav>
+                <ul role="list" class="pm-nav-list" aria-labelledby={`docs-${props.name}-${i}`}>
+                  <For each={props.version.docs.filter((d) => d.section === section)}>
+                    {(d) => (
+                      <li class="pm-nav-item">
+                        <a
+                          class="pm-nav-link"
+                          href={d.url}
+                          aria-current={d === props.current ? 'page' : undefined}
+                        >
+                          <span class="pm-nav-label">{d.title}</span>
+                        </a>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </div>
+            )}
+          </For>
+        </nav>
+      </pm-nav-filter>
     </>
   )
 }
