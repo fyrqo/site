@@ -6,6 +6,9 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { chromium, devices } from 'playwright-core'
+import { lighthouse } from '../src/generated/lighthouse.ts'
+import { showcase } from '../src/generated/showcase.ts'
+import { FYRQO_VERSION } from '../src/generated/version.ts'
 import { FEATURES } from '../src/lib/showcase.ts'
 
 /** The banner on a page of older docs. */
@@ -338,21 +341,22 @@ test('Prismora elements load only where a page has them, and keep working across
   await ctx.close()
 })
 
-test('home: the hero proof counts, the rendering visual stays beside its text, a card has one link', async () => {
+test('home: its facts come from their sources, the rendering visual stays beside its text, a card has one link', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const { page, errors } = await open(ctx, '/')
-  // The proof shows the island's real source, and the button under it is that island, live.
-  expect(await page.locator('.home-proof pm-code-block').textContent()).toContain('signal(0)')
-  const counter = page.locator('.home-proof-result button')
-  await counter.scrollIntoViewIfNeeded()
-  // The island hydrates when it comes into view; until then a click does nothing, so click until it counts.
-  await page.waitForFunction(() => {
-    const b = document.querySelector('.home-proof-result button')
-    if (!(b instanceof HTMLButtonElement)) return false
-    if (/Count: [1-9]/.test(b.textContent ?? '')) return true
-    b.click()
-    return false
-  })
+  // The announcement is the installed release, linked to its notes.
+  const announce = page.locator('.pm-announce')
+  expect((await announce.textContent())?.trim()).toStartWith(FYRQO_VERSION)
+  expect(await announce.getAttribute('href')).toEndWith(`/releases/tag/fyrqo%40${FYRQO_VERSION}`)
+  // One Lighthouse ring per category CI asserts, at the minimum it asserts.
+  expect(await page.locator('.pm-score-value').allTextContents()).toEqual(
+    lighthouse.categories.map((c) => String(c.min)),
+  )
+  // Every feature listed as on main links to a card of the showcase that says so.
+  const next = await page
+    .locator('[data-test="home-next"] a')
+    .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))
+  expect(next.length).toBe(FEATURES.filter((f) => showcase[f.id]?.released === false).length)
   // A visual is never wider than half the content, and sits beside its text.
   const box = await page.evaluate(() => {
     const r = (s: string) => document.querySelector(s)?.getBoundingClientRect()
