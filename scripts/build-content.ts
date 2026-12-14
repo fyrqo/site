@@ -284,7 +284,7 @@ const withSizes = (text: string, strict: boolean): string =>
  * pointed at the new place here. Each has a redirect too (writeRedirects), for links from elsewhere.
  */
 const MOVED: Record<string, string> = {
-  '/showcase#nav-lab': '/playground?example=navigation',
+  '/showcase#nav-lab': '/playground#example=navigation',
 }
 
 /** A page's Markdown with its links to moved places pointed at where they went. */

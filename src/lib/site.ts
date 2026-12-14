@@ -1,5 +1,13 @@
 /** The site's origin, for absolute links (llms.txt, Markdown pages). */
 export const SITE = 'https://www.fyrqo.com'
+/**
+ * Where the playground's preview runs: an origin of its own (`https://preview.example.dev`, serving this same build),
+ * or empty for the site's own. On an origin of its own the preview's code, the reader's or a shared link's, can't
+ * reach the site's cookies, storage or pages, and its frame is sandboxed; on the site's origin it can, so code from a
+ * shared link waits for the reader to run it. The origin's host must also serve /playground/ (the same build);
+ * fyrqo.config.ts then lets the site frame it, and it the site.
+ */
+export const PLAYGROUND_PREVIEW_ORIGIN: string = ''
 export const GITHUB = 'https://github.com/fyrqo/fyrqo'
 export const NPM = 'https://www.npmjs.com/org/fyrqo'
 export const PRISMORA = 'https://www.prismora.design'

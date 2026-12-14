@@ -6,6 +6,21 @@
 /** An example's files: path from the app root (`src/routes/+page.tsx`) → source. */
 export type Files = Record<string, string>
 
+/** One of the playground's examples (content/playground, packed by scripts/playground-examples.ts). */
+export interface PlaygroundExample {
+  id: string
+  group: string
+  title: string
+  description: string
+  /** Its docs page (and heading), `/docs/<page>[#<heading>]`. */
+  doc: string
+  /** The file the editor opens first. */
+  open: string
+  /** The address the preview opens first. */
+  path: string
+  files: Files
+}
+
 /** Where a problem is: a file, and a 1-based line and column in it. */
 export interface Place {
   file: string
@@ -31,20 +46,11 @@ export interface CompiledModule {
   domImports: Specifier[]
   /** Components of this module that became islands. */
   islands: string[]
-  /** The compiler's own output (types kept), for the Compiled tab. */
-  rawSsr: string
-  rawDom: string
 }
 
 export interface CompileFailure {
   message: string
   place?: Place
-}
-
-export interface CompileRequest {
-  type: 'compile'
-  id: number
-  files: Files
 }
 
 export interface CompileResponse {
@@ -53,12 +59,6 @@ export interface CompileResponse {
   modules: Record<string, CompiledModule>
   errors: Record<string, CompileFailure>
   ms: number
-}
-
-/** Compiler worker → page once its WebAssembly parser is ready (or could not start). */
-export interface CompilerReady {
-  type: 'ready'
-  error?: string
 }
 
 /** A request the preview made, as the server worker gets it. */
@@ -93,34 +93,62 @@ export interface LogLine {
   ms?: number
 }
 
-/** Server worker: load (or reload) the app from compiled modules. */
-export interface LoadApp {
-  type: 'load'
-  id: number
-  modules: Record<string, CompiledModule>
-  /** Island module id → URL of its browser module. */
-  islands: Record<string, string>
-  /** The example's stylesheets (file → text): the ones its modules import are the page's CSS. */
-  styles: Record<string, string>
-  /** The preview's prefix (`/playground/preview/<session>`) and the site's origin. */
-  base: string
-  origin: string
-}
-
-export interface AppLoaded {
-  type: 'loaded'
-  id: number
-  error?: { message: string; place?: Place }
-  /** URL patterns of the pages, for the preview's address bar. */
-  routes: string[]
-}
-
 /** The preview's address prefix: `/playground/preview/<session>`, which the service worker serves. */
 export const PREVIEW = '/playground/preview'
 /** Where the playground's prebuilt workers and runtimes are served (scripts/build-playground.ts). */
 export const RUNTIME = '/playground/rt'
 /** Browser modules of the example, under the preview's prefix. */
 export const APP_MODULES = '/_app/'
+/**
+ * The page that holds the preview, on the preview's origin: it runs the example's server worker, answers the
+ * service worker's requests with it, and shows the app in a frame of its own. `?session=<id>&parent=<origin>`.
+ */
+export const HOST = '/playground/host.html'
+/** Where the preview's pages write cookies and hear of the jar's changes: one channel per session. */
+export const cookieChannel = (session: string): string => `fyrqo-preview-cookies:${session}`
+/** A session id: what the service worker routes a preview's requests by. */
+export const SESSION_ID = /^[\w-]{16,64}$/
+
+/** A request the playground page asks the preview for (the terminal's `curl`), answered with its text. */
+export interface Fetched {
+  status: number
+  statusText: string
+  headers: [string, string][]
+  /** The body as text, cut at `limit` characters; `length` is the whole body's. */
+  body: string
+  length: number
+}
+
+/** Playground page → host. */
+export type ToHost =
+  | {
+      type: 'load'
+      id: number
+      modules: Record<string, CompiledModule>
+      /** Island module id → URL of its browser module. */
+      islands: Record<string, string>
+      /** The example's stylesheets (file → text): the ones its modules import are the page's CSS. */
+      styles: Record<string, string>
+    }
+  | { type: 'navigate'; path: string }
+  /** Nothing on screen: code that is not running yet. */
+  | { type: 'blank' }
+  /** Another example, or Reset: the app's cookies go. */
+  | { type: 'reset' }
+  | { type: 'fetch'; id: number; path: string; method: 'GET' | 'HEAD' }
+
+/** Host → playground page. */
+export type FromHost =
+  | { type: 'ready' }
+  /** The preview could not start (no service workers, a failed worker): why. */
+  | { type: 'failed'; text: string }
+  | { type: 'log'; line: LogLine }
+  /** A line of the preview's page; an uncaught one covers the preview. */
+  | { type: 'browser-log'; line: LogLine; uncaught: boolean }
+  | { type: 'loaded'; id: number; routes: string[]; error?: CompileFailure }
+  /** Where the preview's page is, as the app's path (`/posts/1?x#y`). */
+  | { type: 'location'; path: string }
+  | { type: 'fetched'; id: number; response: Fetched }
 
 /** Narrows a message to an object with a string `type`. */
 export const isMessage = (v: unknown): v is { type: string } & Record<string, unknown> =>
@@ -185,8 +213,6 @@ export function toModules(v: Record<string, unknown>): Record<string, CompiledMo
       ssrImports: m.ssrImports.filter(isSpecifier),
       domImports: m.domImports.filter(isSpecifier),
       islands: strings(m.islands),
-      rawSsr: typeof m.rawSsr === 'string' ? m.rawSsr : '',
-      rawDom: typeof m.rawDom === 'string' ? m.rawDom : '',
     }
   }
   return out
@@ -209,13 +235,97 @@ export const toStrings = (v: unknown): Record<string, string> =>
       )
     : {}
 
-/**
- * A Set-Cookie of the app as the page can set it: script cannot set HttpOnly cookies, nor ones for another domain, so
- * those attributes go (the preview's pages could read such a cookie, which a real server's would not let them).
- */
-export function pageCookie(setCookie: string): string {
-  return setCookie
-    .split(';')
-    .filter((part) => !/^\s*(httponly|domain)\b/i.test(part))
-    .join(';')
+const isFetched = (v: unknown): v is Fetched =>
+  isRecord(v) &&
+  typeof v.status === 'number' &&
+  typeof v.statusText === 'string' &&
+  typeof v.body === 'string' &&
+  typeof v.length === 'number' &&
+  Array.isArray(v.headers)
+
+/** Narrows what the host posts to the playground page. */
+export function isFromHost(v: unknown): v is FromHost {
+  if (!isMessage(v)) return false
+  switch (v.type) {
+    case 'ready':
+      return true
+    case 'failed':
+      return typeof v.text === 'string'
+    case 'log':
+      return isLogLine(v.line)
+    case 'browser-log':
+      return isLogLine(v.line) && typeof v.uncaught === 'boolean'
+    case 'loaded':
+      return (
+        typeof v.id === 'number' &&
+        Array.isArray(v.routes) &&
+        v.routes.every((r) => typeof r === 'string') &&
+        (v.error === undefined ||
+          (isRecord(v.error) &&
+            typeof v.error.message === 'string' &&
+            (v.error.place === undefined || isPlace(v.error.place))))
+      )
+    case 'location':
+      return typeof v.path === 'string'
+    case 'fetched':
+      return typeof v.id === 'number' && isFetched(v.response)
+    default:
+      return false
+  }
+}
+
+/** Narrows what the playground page posts to the host. */
+export function isToHost(v: unknown): v is ToHost {
+  if (!isMessage(v)) return false
+  switch (v.type) {
+    case 'load':
+      return (
+        typeof v.id === 'number' && isRecord(v.modules) && isRecord(v.islands) && isRecord(v.styles)
+      )
+    case 'navigate':
+      return typeof v.path === 'string'
+    case 'reset':
+    case 'blank':
+      return true
+    case 'fetch':
+      return (
+        typeof v.id === 'number' &&
+        typeof v.path === 'string' &&
+        (v.method === 'GET' || v.method === 'HEAD')
+      )
+    default:
+      return false
+  }
+}
+
+/** The app's path of a preview address (`/playground/preview/<session>/x?y#z` → `/x?y#z`), or undefined outside it. */
+export function appPath(url: URL, base: string): string | undefined {
+  if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) return undefined
+  return (url.pathname.slice(base.length) || '/') + url.search + url.hash
+}
+
+/** A preview page's message to its host: a console line or an uncaught error, or where it is now. */
+export type FromPreview =
+  | {
+      type: 'preview-log'
+      level: (typeof LOG_LEVELS)[number]
+      text: string
+      /** An uncaught error or rejection, not a `console.error` (only those cover the preview). */
+      uncaught: boolean
+      url?: string
+      line?: number
+      column?: number
+    }
+  | { type: 'preview-location'; href: string }
+
+/** Narrows what a preview page posts. */
+export function isFromPreview(v: unknown): v is FromPreview {
+  if (!isMessage(v)) return false
+  if (v.type === 'preview-location') return typeof v.href === 'string'
+  return (
+    v.type === 'preview-log' &&
+    isOneOf(LOG_LEVELS, v.level) &&
+    typeof v.text === 'string' &&
+    typeof v.uncaught === 'boolean'
+  )
 }

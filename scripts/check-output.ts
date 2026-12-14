@@ -29,17 +29,20 @@ const ERROR_PAGE = /(^|\/)(404|500|error)(\/index)?\.html$/
 
 /** Every prerendered page in `dir`, by URL path (`docs/signals.html` → `/docs/signals`). */
 export function readPages(dir: string): Page[] {
-  return readdirSync(dir, { recursive: true })
-    .map(String)
-    .filter((f) => f.endsWith('.html'))
-    .map((f) => ({
-      path: `/${f.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')}`.replace(
-        /(.)\/$/,
-        '$1',
-      ),
-      html: readFileSync(join(dir, f), 'utf8'),
-      error: ERROR_PAGE.test(f),
-    }))
+  return (
+    readdirSync(dir, { recursive: true })
+      .map(String)
+      // The playground's runtime (public/playground: the preview's host) is not a page of the site.
+      .filter((f) => f.endsWith('.html') && !f.startsWith('playground/'))
+      .map((f) => ({
+        path: `/${f.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')}`.replace(
+          /(.)\/$/,
+          '$1',
+        ),
+        html: readFileSync(join(dir, f), 'utf8'),
+        error: ERROR_PAGE.test(f),
+      }))
+  )
 }
 
 /** What a page holds that the checks read, parsed with an HTML tokenizer (not a pattern over the text). */
@@ -72,7 +75,8 @@ export function parse(html: string): Parsed {
       element(el) {
         const id = el.getAttribute('id')
         if (id) out.ids.add(id)
-        if (el.tagName === 'a' && el.getAttribute('name')) out.ids.add(el.getAttribute('name') ?? '')
+        if (el.tagName === 'a' && el.getAttribute('name'))
+          out.ids.add(el.getAttribute('name') ?? '')
       },
     })
     .on('a[href], area[href], use[href]', { element: (el) => add(el.getAttribute('href')) })
@@ -196,8 +200,9 @@ export function checkOutput(dir: string): string[] {
         problems.push(`${path}: broken link ${url}`)
         continue
       }
-      // An anchor must be an id on the page it points to.
-      if (ref.hash) {
+      // An anchor must be an id on the page it points to. A hash of `key=value` pairs is a page's state (the
+      // playground's example), not an anchor.
+      if (ref.hash && !ref.hash.includes('=')) {
         const to = parsed.get(target.replace(/(.)\/$/, '$1'))
         let id = ref.hash
         try {
@@ -277,7 +282,8 @@ export function checkOutput(dir: string): string[] {
   for (const [from, to] of redirects.rules) {
     if (!/^https?:/.test(to) && !resolves(dir, to))
       problems.push(`_redirects: ${from} → ${to}, which is no page`)
-    if (resolves(dir, from)) problems.push(`_redirects: ${from} is a page, which the redirect would hide`)
+    if (resolves(dir, from))
+      problems.push(`_redirects: ${from} is a page, which the redirect would hide`)
   }
   return problems
 }

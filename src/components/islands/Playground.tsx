@@ -1,13 +1,9 @@
 'use island'
 import { onMount } from 'fyrqo'
 import { beforeNavigate } from 'fyrqo/navigation'
+import type { Running } from '../../playground/app.ts'
 import { RUNTIME } from '../../playground/protocol.ts'
 
-/** The running playground (src/playground/app.ts's `Running`). */
-interface Running {
-  stop(): void
-  dirty(): boolean
-}
 /** What the playground's runtime module exports (src/playground/app.ts, built by scripts/build-playground.ts). */
 interface Runtime {
   start(root: HTMLElement): Running
@@ -21,21 +17,28 @@ const isRuntime = (m: unknown): m is Runtime =>
  * none of them is in the site's own bundles and no other page loads a byte of them.
  */
 export function Playground() {
-  // Leaving for another page of the site loses the reader's changes to the example: it asks first.
+  // Leaving for another page of the site loses the reader's changes to the example: it asks first. A navigation
+  // that stays on this page (a #hash, the same address) loses nothing.
   let running: Running | undefined
-  beforeNavigate(
-    (nav) =>
-      nav.to.pathname === '/playground' ||
-      !running?.dirty() ||
-      confirm('Leave the playground? Your changes to this example are lost.'),
+  beforeNavigate((nav) =>
+    nav.to.pathname === location.pathname && nav.to.search === location.search
+      ? true
+      : (running?.leave() ?? true),
   )
   onMount(() => {
     const root = document.getElementById('pg')
+    const editor = document.getElementById('pg-editor')
     let gone = false
     const url = `${RUNTIME}/playground.js`
-    void import(url).then((m: unknown) => {
-      if (!gone && root && isRuntime(m)) running = m.start(root)
-    })
+    import(url).then(
+      (m: unknown) => {
+        if (!gone && root && isRuntime(m)) running = m.start(root)
+      },
+      () => {
+        // Offline, blocked, or a new deploy mid-visit: say so, with the way to try again.
+        if (editor) editor.dataset.state = 'error'
+      },
+    )
     return () => {
       gone = true
       running?.stop()

@@ -15,6 +15,7 @@ import { docs } from '../src/generated/docs.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
 import { projectFiles } from '../src/playground/project.ts'
 import {
+  appFrame,
   browser as chrome,
   open,
   origin,
@@ -23,6 +24,7 @@ import {
   shows,
   site,
   teardown,
+  until,
 } from './harness.ts'
 
 let browser: Browser
@@ -58,6 +60,9 @@ const menuEntries = (page: Page) =>
  */
 const unexpected = (errors: string[], statuses: RegExp = /$^/) =>
   errors.filter((e) => !statuses.test(e) && !e.includes('ViewTransition'))
+/** The preview's first heading. */
+const previewH1 = async (page: Page) =>
+  (await preview(page)).evaluate(() => document.querySelector('h1')?.textContent ?? '')
 /** The preview's address bar. */
 const address = (page: Page) => page.inputValue('#pg-url')
 /** Opens an example on a wide screen and waits for its first page. */
@@ -217,20 +222,28 @@ test('playground: a shared link opens the same files, in another tab', async () 
   await page.keyboard.type(', shared')
   await shows(page, 'one island, shared')
   await page.click('#pg-share')
-  await page.waitForFunction(() => location.hash.startsWith('#code='))
+  await page.waitForFunction(() => location.hash.startsWith('#example=counter&code='))
   const other = await open(
     ctx,
     new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash,
   )
+  // Shared code is shown, not run: the files are there, read-only, until the reader runs them.
+  await other.page.locator('#pg-shared:not([hidden])').waitFor()
+  await other.page.locator('#pg-editor .cm-line', { hasText: 'one island, shared' }).waitFor()
+  const code = await other.page.locator('#pg-editor .cm-content').textContent()
+  await other.page.click('#pg-editor .cm-content')
+  await other.page.keyboard.type('zz')
+  expect(await other.page.locator('#pg-editor .cm-content').textContent()).toBe(code)
+  expect(appFrame(other.page)).toBeUndefined()
+  await other.page.click('#pg-shared-run')
   await shows(other.page, 'one island, shared')
-  // Reset puts the example back as it was.
-  other.page.once('dialog', (d) => d.accept())
+  // Reset puts the example back as it was, after asking.
   await other.page.click('#pg-reset')
-  await other.page.waitForFunction(
-    () =>
-      (
-        document.querySelector('#pg-frame') as HTMLIFrameElement | null
-      )?.contentDocument?.querySelector('h1')?.textContent === 'Static HTML, one island',
+  await other.page.click('dialog.pm-dialog[open] button[value="confirm"]')
+  await until(
+    other.page,
+    async () => (await previewH1(other.page)) === 'Static HTML, one island',
+    'the example as it was',
   )
   expect([...errors, ...other.errors]).toEqual([])
   await ctx.close()
@@ -272,7 +285,7 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
   await shows(page, 'All posts')
   // The example's files are a tree under its entry: src/ is its top, folders first.
   expect((await treePaths(page)).slice(0, 3)).toEqual(['src/lib', 'src/lib/posts.ts', 'src/routes'])
-  expect(await page.locator('#pg-crumbs').textContent()).toBe('routesposts[slug]+page.tsx')
+  expect(await page.locator('#pg-crumbs').textContent()).toBe('routes › posts › [slug] › +page.tsx')
 
   // A right-click on a folder: its menu; New file, named in place, with a wrong name refused first.
   await fileItem(page, 'src/routes').click({ button: 'right', position: row })
@@ -286,24 +299,25 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
   await field.fill('notes.ts')
   await field.press('Enter')
   await fileItem(page, 'src/routes/notes.ts').waitFor()
-  expect(await page.locator('#pg-crumbs').textContent()).toBe('routesnotes.ts')
+  expect(await page.locator('#pg-crumbs').textContent()).toBe('routes › notes.ts')
   // New and changed files carry a dot, in the tree and beside the path.
   expect(await fileItem(page, 'src/routes/notes.ts').locator('[data-changed]').count()).toBe(1)
   expect(await page.locator('#pg-crumbs + [data-changed]').count()).toBe(1)
 
-  // The keyboard: Delete asks first, in a dialog; Cancel keeps the file, Delete takes it away.
+  // The keyboard: Delete asks first, in Prismora's dialog; Cancel keeps the file, Delete takes it away and the
+  // focus goes to the entry in its place.
   await fileItem(page, 'src/routes/notes.ts').focus()
   await page.keyboard.press('Delete')
-  await page.locator('#pg-confirm[open]').waitFor()
-  await page.click('#pg-confirm button[value="cancel"]')
+  await page.click('dialog.pm-dialog[open] button[value="cancel"]')
+  await page.locator('dialog.pm-dialog[open]').waitFor({ state: 'detached' })
   expect(await treePaths(page)).toContain('src/routes/notes.ts')
   await fileItem(page, 'src/routes/notes.ts').focus()
-  // At once, as a quick hand does: the first question's close arrives after the second opened.
   await page.keyboard.press('Delete')
-  await page.click('#pg-confirm button[value="delete"]')
+  await page.click('dialog.pm-dialog[open] button[value="confirm"]')
   await page.waitForFunction(
     () => !document.querySelector('#pg-tree pm-tree-item[value="src/routes/notes.ts"]'),
   )
+  await page.waitForFunction(() => document.activeElement?.closest('pm-tree-item') !== null)
 
   // F2 renames a route folder in place; the preview, on a page inside it, follows to the new URL.
   const frame = await preview(page)
@@ -353,7 +367,7 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
 
   // A shared link opens the same tree.
   await page.click('#pg-share')
-  await page.waitForFunction(() => location.hash.startsWith('#code='))
+  await page.waitForFunction(() => location.hash.startsWith('#example=routing&code='))
   const url = new URL(page.url())
   const other = await open(ctx, url.pathname + url.search + url.hash)
   await other.page.locator('#pg-tree pm-tree-item[value="src/drafts"]').waitFor()
@@ -361,6 +375,110 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
   expect(shared).toContain('src/routes/articles/[slug]/+page.tsx')
   expect(shared).toContain('src/app-copy.css')
   expect([...errors, ...other.errors]).toEqual([])
+  await ctx.close()
+})
+
+test('playground: Back and Forward between examples keep the playground running, and ask before losing edits', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const { page, errors } = await open(ctx, '/playground#example=counter')
+  await shows(page, 'Static HTML, one island')
+  await page.evaluate(() => Reflect.set(window, 'pgRoot', document.getElementById('pg')))
+  const same = () =>
+    page.evaluate(() => Reflect.get(window, 'pgRoot') === document.getElementById('pg'))
+  await page.click('a[data-example="cart"]')
+  await shows(page, 'Cart: 0 item(s)')
+  expect(page.url()).toEndWith('/playground#example=cart')
+  await page.goBack()
+  await shows(page, 'Static HTML, one island')
+  await page.goForward()
+  await shows(page, 'Cart: 0 item(s)')
+  // The site's router never re-rendered the page: the same playground, its workers and editor, all along.
+  expect(await same()).toBe(true)
+  // With an edit, Back asks; staying keeps the edit and the example.
+  await fileItem(page, 'src/stores/cart.ts').click()
+  await page.locator('#pg-editor .cm-content').click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('\n// kept')
+  await page.goBack()
+  await page.click('dialog.pm-dialog[open] button[value="cancel"]')
+  await page.waitForFunction(() => location.hash === '#example=cart')
+  expect(await page.locator('#pg-editor .cm-content').textContent()).toContain('// kept')
+  expect(await same()).toBe(true)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test("playground: the app's cookies stay in the preview, apart from the site's", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.addCookies([{ name: 'site-only', value: '1', url: origin }])
+  const { page, errors } = await open(ctx, '/playground#example=preferences')
+  await shows(page, 'Reading settings')
+  const frame = await preview(page)
+  // The site's cookie never reaches the app, in its pages or its server.
+  expect(await frame.evaluate(() => document.cookie)).toBe('')
+  await frame.getByText('Larger text').click()
+  await frame.waitForFunction(() => document.cookie.includes('fyrqo-prefs'))
+  // The app's cookie never lands on the site.
+  expect((await ctx.cookies(origin)).map((c) => c.name)).toEqual(['site-only'])
+  // Reset forgets it: the preference is back to its default.
+  // The files are the example's: Reset does not ask.
+  await page.click('#pg-reset')
+  await shows(page, 'Reading settings')
+  await (await preview(page)).waitForFunction(
+    () => document.documentElement.dataset.textSize === 'normal',
+  )
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test("playground: on a preview origin of its own, the frame is sandboxed and the app can't reach the site", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const apart = origin.replace('localhost', '127.0.0.1')
+  // The site as it is built with PLAYGROUND_PREVIEW_ORIGIN set (fyrqo.config.ts): the page names the origin and may
+  // frame it, and the origin's host page may be framed by the site.
+  await ctx.route(
+    (url) => url.origin === origin && url.pathname === '/playground',
+    async (route) => {
+      const response = await route.fetch()
+      const html = (await response.text()).replace(
+        'data-preview-origin=""',
+        `data-preview-origin="${apart}"`,
+      )
+      const headers = response.headers()
+      const csp = headers['content-security-policy']
+      if (csp) headers['content-security-policy'] = `${csp}; frame-src 'self' ${apart}`
+      await route.fulfill({ response, body: html, headers })
+    },
+  )
+  await ctx.route(
+    (url) => url.origin === apart && url.pathname === '/playground/host.html',
+    async (route) => {
+      const response = await route.fetch()
+      const headers = response.headers()
+      delete headers['x-frame-options']
+      headers['content-security-policy'] =
+        `default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' ${origin}`
+      await route.fulfill({ response, headers })
+    },
+  )
+  const { page, errors } = await open(ctx, '/playground#example=counter')
+  await shows(page, 'Static HTML, one island')
+  expect(await page.getAttribute('#pg-frame', 'sandbox')).toContain('allow-scripts')
+  const frame = await preview(page)
+  expect(frame.url()).toStartWith(`${apart}/playground/preview/`)
+  expect(
+    await frame.evaluate(() => {
+      try {
+        return String(window.top?.document.title)
+      } catch (e) {
+        return e instanceof DOMException ? e.name : String(e)
+      }
+    }),
+  ).toBe('SecurityError')
+  // It still runs for real: the island hydrates, and an edit shows.
+  await frame.getByText('+', { exact: true }).click()
+  await shows(page, 'doubled: 4')
+  expect(errors).toEqual([])
   await ctx.close()
 })
 
@@ -395,7 +513,7 @@ test('playground: on a phone the regions are tabs of one column, at full height'
   await tab('files').click()
   await fileItem(page, 'src/stores/cart.ts').click()
   await page.waitForFunction(() => document.querySelector('#pg-editor')?.checkVisibility())
-  expect(await page.locator('#pg-crumbs').textContent()).toBe('storescart.ts')
+  expect(await page.locator('#pg-crumbs').textContent()).toBe('stores › cart.ts')
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
   expect(errors).toEqual([])
   await ctx.close()
@@ -431,23 +549,30 @@ describe('playground examples', () => {
     await shows(page, '(answer #1)')
     await frame.getByText('Another one').click()
     await shows(page, '(answer #2)')
-    expect(errors).toEqual([])
+    await frame.getByText('Another one').click()
+    await shows(page, '(answer #3)')
+    // The fourth answer is a 503: the error state shows, not an empty quote.
+    await frame.getByText('Another one').click()
+    await shows(page, "Couldn't load: Error: the server answered 503")
+    expect(unexpected(errors, /503/)).toEqual([])
     await ctx.close()
   })
 
   test('preferences: the server renders the saved preference into the first HTML', async () => {
     const { ctx, page, frame, errors } = await example('preferences', 'Reading settings')
     expect(await frame.getAttribute('html', 'data-text-size')).toBe('normal')
+    const size = () => frame.evaluate(() => getComputedStyle(document.body).fontSize)
+    expect(await size()).toBe('16px')
     await frame.getByText('Larger text').click()
     await frame.waitForFunction(() => document.documentElement.dataset.textSize === 'large')
+    // The text itself grows, not only the spacing.
+    expect(await size()).toBe('20.8px')
     // Reloaded: the cookie reaches the app's server code, which renders the page large before any script runs.
     await page.click('#pg-reload')
     await shows(page, 'Reading settings')
-    const html = await page.evaluate(async () => {
-      const f = document.querySelector('#pg-frame')
-      if (!(f instanceof HTMLIFrameElement) || !f.contentWindow) return ''
-      return (await f.contentWindow.fetch(f.src)).text()
-    })
+    const html = await (await preview(page)).evaluate(async () =>
+      (await fetch(location.href)).text(),
+    )
     expect(html).toContain('data-text-size="large"')
     expect(html).toContain('aria-pressed="true"')
     expect(errors).toEqual([])
@@ -500,12 +625,9 @@ describe('playground examples', () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const { page, errors } = await open(ctx, '/playground?example=streaming')
     await shows(page, 'Loading stats…')
-    expect(
-      await page.evaluate(() => {
-        const f = document.querySelector('#pg-frame')
-        return f instanceof HTMLIFrameElement ? (f.contentDocument?.body.textContent ?? '') : ''
-      }),
-    ).toContain('Release stats')
+    expect(await (await preview(page)).evaluate(() => document.body.textContent ?? '')).toContain(
+      'Release stats',
+    )
     await shows(page, '1200 downloads')
     expect(errors).toEqual([])
     await ctx.close()
@@ -591,7 +713,7 @@ interface Answer {
 function same(html: string, base = ''): string {
   return html
     .replaceAll(base, '')
-    .replace(/<script src="\/playground\/rt\/client\/console-bridge\.js"><\/script>/, '')
+    .replace(/<script src="\/playground\/rt\/client\/console-bridge\.js"[^>]*><\/script>/, '')
     .replace(/data-c="[^"]*"/g, 'data-c=""')
     .replace(/<style>@view-transition[^<]*<\/style>/, '')
     .replace(/<link rel="stylesheet" href="\/_app\/app\.css">/, '')
@@ -649,6 +771,15 @@ async function built(id: string): Promise<(ask: Ask) => Promise<Answer>> {
   }
 }
 
+/** Sets a cookie from the preview's page, and waits until the app's server has it (it travels by message). */
+async function setCookie(frame: Frame, cookie: string) {
+  await frame.evaluate((c) => {
+    // biome-ignore lint/suspicious/noDocumentCookie: an app's page sets its cookies this way; the preview's copy is tested
+    document.cookie = c
+  }, cookie)
+  await frame.waitForTimeout(300)
+}
+
 /** The same requests, made by the preview's page: through its service worker to the example's app in the browser. */
 async function previewed(frame: Frame, base: string, ask: Ask): Promise<Answer> {
   return frame.evaluate(
@@ -686,11 +817,11 @@ describe('playground examples render what fyrqo build renders', () => {
       const base = new URL(frame.url()).pathname.split('/').slice(0, 4).join('/')
       for (const ask of ASK[ex.id] ?? [{ path: '/' }]) {
         const want = await real(ask)
-        // The page passes its cookies on to the app, as a browser sends them to a server.
-        const [name = '', value = ''] = (ask.cookie ?? '').split('=')
-        if (ask.cookie) await ctx.addCookies([{ name, value, url: origin }])
+        // A cookie the app's page sets reaches the app's server, as a browser sends it (the session's jar).
+        const name = (ask.cookie ?? '').split('=')[0] ?? ''
+        if (ask.cookie) await setCookie(frame, `${ask.cookie}; path=/`)
         const got = await previewed(frame, base, ask)
-        if (ask.cookie) await ctx.clearCookies({ name })
+        if (ask.cookie) await setCookie(frame, `${name}=; max-age=0; path=/`)
         const label = `${ex.id} ${ask.method ?? 'GET'} ${ask.path}`
         expect(`${label} ${got.status}`).toBe(`${label} ${want.status}`)
         if (want.location !== undefined) {

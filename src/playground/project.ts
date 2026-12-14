@@ -4,6 +4,7 @@
  * Access API where there is one).
  */
 import { STRICT_OPTIONS } from 'fyrqo-src/config/defaults.ts'
+import { nameProblem } from './files.ts'
 import type { Files } from './protocol.ts'
 
 /** What a shared link holds. */
@@ -32,43 +33,85 @@ const through = async (
 ): Promise<Bytes> =>
   new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())
 
+/** The most a shared link may unpack to, and the most files it may hold: past them it is refused. */
+export const SHARED_MAX_BYTES = 2 * 1024 * 1024
+export const SHARED_MAX_FILES = 300
+
+/** Unpacks deflated bytes, stopping (undefined) past `limit` bytes: a small link can't unpack to a frozen tab. */
+async function inflate(bytes: Bytes, limit: number): Promise<Bytes | undefined> {
+  const reader = new Blob([bytes])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'))
+    .getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > limit) {
+      await reader.cancel()
+      return undefined
+    }
+    parts.push(value)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const p of parts) {
+    out.set(p, at)
+    at += p.byteLength
+  }
+  return out
+}
+
+/** Whether `path` is a relative path of the project, each segment a name a file can have. */
+export function safePath(path: string): boolean {
+  if (!path || path.startsWith('/') || path.includes('\\')) return false
+  return path.split('/').every((segment) => nameProblem(segment, []) === '')
+}
+
 /** The `#code=` part of a link that opens these files. */
 export async function encodeShared(shared: Shared): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(shared))
   return `code=${toBase64Url(await through(bytes, new CompressionStream('deflate-raw')))}`
 }
 
-/** The files of a `#code=` hash, or undefined when it holds none (or is damaged). */
-export async function decodeShared(hash: string): Promise<Shared | undefined> {
+/** Why a shared link could not be opened. */
+export type SharedRefusal = 'damaged' | 'too large' | 'bad paths'
+
+/**
+ * The files of a `#code=` hash: undefined when it holds none, a refusal when it is damaged, unpacks past
+ * SHARED_MAX_BYTES, holds more than SHARED_MAX_FILES, or names a path outside the project.
+ */
+export async function decodeShared(hash: string): Promise<Shared | SharedRefusal | undefined> {
   const code = new URLSearchParams(hash.replace(/^#/, '')).get('code')
   if (!code) return undefined
+  let json: unknown
   try {
-    const json: unknown = JSON.parse(
-      new TextDecoder().decode(
-        await through(fromBase64Url(code), new DecompressionStream('deflate-raw')),
-      ),
-    )
-    if (typeof json !== 'object' || json === null) return undefined
-    const example: unknown = Reflect.get(json, 'example')
-    const open: unknown = Reflect.get(json, 'open')
-    const raw: unknown = Reflect.get(json, 'files')
-    if (
-      typeof example !== 'string' ||
-      typeof open !== 'string' ||
-      typeof raw !== 'object' ||
-      raw === null
-    )
-      return undefined
-    const files: Files = {}
-    for (const [k, v] of Object.entries(raw)) if (typeof v === 'string') files[k] = v
-    const dirs: unknown = Reflect.get(json, 'folders')
-    const folders = Array.isArray(dirs)
-      ? dirs.filter((d): d is string => typeof d === 'string')
-      : []
-    return { example, open, files, folders }
+    const bytes = await inflate(fromBase64Url(code), SHARED_MAX_BYTES)
+    if (!bytes) return 'too large'
+    json = JSON.parse(new TextDecoder().decode(bytes))
   } catch {
-    return undefined
+    return 'damaged'
   }
+  if (typeof json !== 'object' || json === null) return 'damaged'
+  const example: unknown = Reflect.get(json, 'example')
+  const open: unknown = Reflect.get(json, 'open')
+  const raw: unknown = Reflect.get(json, 'files')
+  if (
+    typeof example !== 'string' ||
+    typeof open !== 'string' ||
+    typeof raw !== 'object' ||
+    raw === null
+  )
+    return 'damaged'
+  const files: Files = {}
+  for (const [k, v] of Object.entries(raw)) if (typeof v === 'string') files[k] = v
+  const dirs: unknown = Reflect.get(json, 'folders')
+  const folders = Array.isArray(dirs) ? dirs.filter((d): d is string => typeof d === 'string') : []
+  if (Object.keys(files).length + folders.length > SHARED_MAX_FILES) return 'too large'
+  if (![...Object.keys(files), ...folders].every(safePath)) return 'bad paths'
+  return { example, open, files, folders }
 }
 
 /** Bytes of a text, and of its gzip: what a module weighs on the wire. */
@@ -88,7 +131,8 @@ export async function sizes(text: string): Promise<{ raw: number; gzip: number }
  */
 export function projectFiles(name: string, files: Files, version: string): Files {
   const out: Files = { ...files }
-  out['package.json'] ??= `${JSON.stringify(
+  // Always this one: a shared link's own package.json could carry install scripts.
+  out['package.json'] = `${JSON.stringify(
     {
       name,
       private: true,
@@ -116,7 +160,7 @@ export function projectFiles(name: string, files: Files, version: string): Files
     2,
   )}\n`
   out['fyrqo.config.ts'] ??=
-    "import { defineConfig } from 'fyrqo/config'\n\n// TypeScript runtime only: the example uses stores, dates and regular expressions.\nexport default defineConfig({ portable: false })\n"
+    "import { defineConfig } from 'fyrqo/config'\n\n// TypeScript runtime only: the playground's examples are not checked against the Rust runtime's subset.\nexport default defineConfig({ portable: false })\n"
   return out
 }
 

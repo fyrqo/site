@@ -2,8 +2,10 @@
  * The example's files as a tree in the side navigation, under the example they belong to: Prismora's pm-tree in a
  * pm-context-menu. A right-click, a long press, Shift+F10 or an item's "…" button opens one menu, whose entries
  * fit what it opened on (a folder, a file, the example itself). New and Rename happen in place: the item's label
- * becomes a field. Delete asks first, in a dialog. The rules (names, what a rename moves) are in files.ts.
+ * becomes a field. Delete asks first, in Prismora's confirm dialog. The rules (names, what a rename moves) are in files.ts.
  */
+
+import { confirm } from '@prismora/elements/confirm'
 import {
   braces,
   ellipsis,
@@ -15,6 +17,7 @@ import {
   palette,
   settings,
 } from '@prismora/icons'
+import { detailValue, fail, listen } from './dom.ts'
 import {
   copyOf,
   type Entry,
@@ -45,11 +48,10 @@ export interface FileTreeHost {
   remove(path: string): void
 }
 
-/** The tree's handle: draw it again, put it under an example's entry, start a rename. */
+/** The tree's handle: draw it again, put it under an example's entry. */
 export interface FileTree {
   render(): void
   placeUnder(item: Element): void
-  rename(path: string): void
   destroy(): void
 }
 
@@ -92,21 +94,18 @@ const svg = (doc: Document, data: IconData, slot: string): Element => {
   return el
 }
 
-/** Starts the tree in `region` (a pm-context-menu holding a pm-tree), with `menu` and `confirm` from the page. */
+/** Starts the tree in `region` (a pm-context-menu holding a pm-tree), with `menu` from the page. */
 export function createFileTree(
   region: HTMLElement,
   menu: HTMLElement,
-  confirm: HTMLDialogElement,
   host: FileTreeHost,
 ): FileTree {
   const doc = region.ownerDocument
   const tree = region.querySelector('pm-tree') ?? fail('the pm-tree is missing')
   const collapsed = new Set<string>()
-  const off: (() => void)[] = []
-  const on = (target: EventTarget, type: string, fn: (e: Event) => void) => {
-    target.addEventListener(type, fn)
-    off.push(() => target.removeEventListener(type, fn))
-  }
+  const stop = new AbortController()
+  const on = (target: EventTarget, type: string, fn: (e: Event) => void) =>
+    listen(stop.signal, target, type, fn)
   /** What the menu opened on: a path, or `TOP` for the example itself. */
   let aimed = TOP
   let aimedFolder = true
@@ -155,7 +154,7 @@ export function createFileTree(
 
   // ---- Choosing ----
   on(tree, 'pm-select', (e) => {
-    const item = e instanceof CustomEvent && e.target === tree ? selected(e) : ''
+    const item = e.target === tree ? detailValue(e) : ''
     if (item && item in host.files()) host.openFile(item)
     // A folder opens and closes; the open file stays the selected one.
     else tree.setAttribute('value', host.open())
@@ -237,7 +236,7 @@ export function createFileTree(
       host.create(copy, false, host.files()[path] ?? '')
       render()
       host.openFile(copy)
-    } else if (action === 'delete' && path !== TOP) ask(path, isFolder)
+    } else if (action === 'delete' && path !== TOP) void ask(path, isFolder)
   }
 
   // ---- New and Rename, in place ----
@@ -329,59 +328,58 @@ export function createFileTree(
   }
 
   // ---- Delete asks first ----
-  function ask(path: string, isFolder: boolean) {
-    const title = confirm.querySelector('[data-confirm="title"]')
-    const text = confirm.querySelector('[data-confirm="text"]')
-    const yes = confirm.querySelector<HTMLButtonElement>('button[value="delete"]')
-    if (!title || !text || !yes) return
+  async function ask(path: string, isFolder: boolean) {
     const last = lastPage(host.files(), path)
-    const count = Object.keys(host.files()).filter((f) => f.startsWith(`${path}/`)).length
-    title.textContent = last ? `${shown(path)} stays` : `Delete ${shown(path)}?`
-    text.textContent = last
-      ? 'It holds the app’s last page, and an app needs one. Add another page first.'
-      : isFolder
-        ? `The folder and the ${count} file${count === 1 ? '' : 's'} in it go. Reset brings the example back.`
-        : 'Reset brings the example back.'
-    yes.hidden = last
-    asked = last ? undefined : path
-    confirm.returnValue = ''
-    if (!confirm.open) confirm.showModal()
-  }
-  /** What the open question is about; one listener answers, so a close that comes late finds the newest one. */
-  let asked: string | undefined
-  on(confirm, 'close', () => {
-    // The close of an earlier question, arriving after the dialog opened again: not this one's answer.
-    if (confirm.open) return
-    const path = asked
-    asked = undefined
-    if (path && confirm.returnValue === 'delete') {
-      host.remove(path)
-      render()
+    if (last) {
+      await confirm({
+        title: `${shown(path)} stays`,
+        description: isFolder
+          ? 'It holds the app’s last page, and an app needs one. Add another page first.'
+          : 'It is the app’s last page, and an app needs one. Add another page first.',
+        alert: true,
+      })
+      return
     }
-    if (path) itemOf(path)?.focus()
-  })
+    const count = Object.keys(host.files()).filter((f) => f.startsWith(`${path}/`)).length
+    const yes = await confirm({
+      title: `Delete ${shown(path)}?`,
+      description: isFolder
+        ? `The folder and the ${count} file${count === 1 ? '' : 's'} in it go. Reset brings the example back.`
+        : 'Reset brings the example back.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!yes) return
+    // Focus goes to the entry that takes its place (the next, else the one before, else the folder above).
+    const next = neighbourOf(path)
+    host.remove(path)
+    render()
+    // After the new items have rendered (as render() refocuses), so they can take focus.
+    if (next) requestAnimationFrame(() => itemOf(next)?.focus())
+  }
+  /** The entry beside `path` in the tree's order that is not inside it, or its folder. */
+  function neighbourOf(path: string): string | undefined {
+    const paths = [...tree.querySelectorAll('pm-tree-item')].map(
+      (i) => i.getAttribute('value') ?? '',
+    )
+    const at = paths.indexOf(path)
+    const outside = (p: string) => p !== path && !p.startsWith(`${path}/`)
+    const after = paths.slice(at + 1).find(outside)
+    const before = paths.slice(0, Math.max(0, at)).reverse().find(outside)
+    return (
+      after ?? before ?? (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : undefined)
+    )
+  }
 
   return {
     render,
     placeUnder,
-    rename(path) {
-      const item = itemOf(path)
-      if (item) name({ kind: item.hasAttribute('data-folder') ? 'folder' : 'file', path })
-    },
     destroy() {
       naming = undefined
-      for (const f of off.splice(0)) f()
+      stop.abort()
     },
   }
 }
 
-const selected = (e: CustomEvent): string => {
-  const v: unknown = Reflect.get(Object(e.detail), 'value')
-  return typeof v === 'string' ? v : ''
-}
 const editing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || t.matches('input, textarea, select'))
-
-function fail(message: string): never {
-  throw new Error(`playground: ${message}`)
-}

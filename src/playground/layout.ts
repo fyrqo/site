@@ -4,6 +4,7 @@
  * visit. On a phone they are views of one column, chosen by tabs. Folded regions stay in the document (the
  * splitter's `collapse`), so the preview keeps its page and the editor its state.
  */
+import { detailValue, listen } from './dom.ts'
 
 /** Below this width the regions are views of one column. */
 export const NARROW = '(width < 48rem)'
@@ -72,11 +73,9 @@ export function createLayout(el: LayoutElements, onTab: (tab: Tab) => void): Lay
   const saved = read()
   const media = matchMedia(NARROW)
   let tab: Tab = 'preview'
-  const off: (() => void)[] = []
-  const on = (target: EventTarget, type: string, fn: (e: Event) => void) => {
-    target.addEventListener(type, fn)
-    off.push(() => target.removeEventListener(type, fn))
-  }
+  const stop = new AbortController()
+  const on = (target: EventTarget, type: string, fn: (e: Event) => void) =>
+    listen(stop.signal, target, type, fn)
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(saved))
@@ -143,13 +142,12 @@ export function createLayout(el: LayoutElements, onTab: (tab: Tab) => void): Lay
       arrange()
     },
     destroy() {
-      for (const f of off.splice(0)) f()
+      stop.abort()
     },
   }
   on(media, 'change', arrange)
   on(el.tabs, 'pm-change', (e) => {
-    const d: unknown = e instanceof CustomEvent ? e.detail : undefined
-    const v: unknown = typeof d === 'object' && d !== null ? Reflect.get(d, 'value') : undefined
+    const v = detailValue(e)
     if (isTab(v)) layout.show(v)
   })
   on(el.toggle, 'click', () => layout.terminal(el.term.getAttribute('collapse') === 'end'))

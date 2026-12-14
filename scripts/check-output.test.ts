@@ -36,17 +36,29 @@ function site() {
 /** A consistent site: home, two latest docs pages, an older one, its search index, sitemap, llms files. */
 function consistent() {
   const s = site()
-  s.page('/', '', '<a href="/docs">Docs</a><a href="https://example.com">x</a><a href="/old">moved</a>')
-  s.page('/docs', canonical('/docs'), '<h2 id="a">A</h2><a href="/docs/signals#b">Signals</a><a href="/docs/v0.6/signals">0.6</a>')
+  s.page(
+    '/',
+    '',
+    '<a href="/docs">Docs</a><a href="https://example.com">x</a><a href="/old">moved</a>',
+  )
+  s.page(
+    '/docs',
+    canonical('/docs'),
+    '<h2 id="a">A</h2><a href="/docs/signals#b">Signals</a><a href="/docs/v0.6/signals">0.6</a>',
+  )
   s.page(
     '/docs/signals',
     `${canonical('/docs/signals')}<link rel="alternate" href="/docs/signals.md">`,
-    '<h2 id="b">B</h2><a href="/docs#a">x</a><a href="#b">here</a><img srcset="/i-1.png 1x, /i-2.png 2x" alt="">',
+    '<h2 id="b">B</h2><a href="/docs#a">x</a><a href="#b">here</a><a href="/docs#example=x">state</a><img srcset="/i-1.png 1x, /i-2.png 2x" alt="">',
   )
   s.put('i-1.png', PNG)
   s.put('i-2.png', PNG)
   s.put('docs/signals.md', '# Signals')
-  s.page('/docs/v0.6/signals', noindex + canonical('/docs/signals'), '<a href="/docs/signals">latest</a>')
+  s.page(
+    '/docs/v0.6/signals',
+    noindex + canonical('/docs/signals'),
+    '<a href="/docs/signals">latest</a>',
+  )
   s.put(
     'sitemap.xml',
     ['/', '/docs', '/docs/signals'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
@@ -72,8 +84,15 @@ describe('checkOutput', () => {
 
   test('finds broken links, anchors and assets, on error pages too', () => {
     const s = consistent()
-    s.put('404.html', '<html><body><a href="/gone">x</a><img src="/missing.png" alt=""></body></html>')
-    s.page('/docs', canonical('/docs'), '<a href="/docs/signals#nope">x</a><a href="/docs/100%">y</a><form action="/send"></form>')
+    s.put(
+      '404.html',
+      '<html><body><a href="/gone">x</a><img src="/missing.png" alt=""></body></html>',
+    )
+    s.page(
+      '/docs',
+      canonical('/docs'),
+      '<a href="/docs/signals#nope">x</a><a href="/docs/100%">y</a><form action="/send"></form>',
+    )
     s.put('_fyrqo/site.css', 'a{background:url(/font.woff2)}')
     expect(checkOutput(s.dir).sort()).toEqual(
       [
@@ -122,7 +141,10 @@ describe('checkOutput', () => {
     const s = consistent()
     s.put('og/docs.png', 'not a png')
     s.put('search.json', '{"url": "/docs"}')
-    s.put('_redirects', '/docs/v0.5 /docs/v0.5/introduction 301\n/docs/signals/ /docs 301\n/x /docs 200\n')
+    s.put(
+      '_redirects',
+      '/docs/v0.5 /docs/v0.5/introduction 301\n/docs/signals/ /docs 301\n/x /docs 200\n',
+    )
     expect(checkOutput(s.dir).sort()).toEqual(
       [
         `/docs: og:image ${SITE}/og/docs.png is not a PNG`,
@@ -171,6 +193,9 @@ describe('link helpers', () => {
   test('readRedirects: comments skipped, a trailing slash folded, the status checked', () => {
     const { rules, problems } = readRedirects('# x\n/a /b 301\n/a/ /b 301\n/c /d 200\n/e\n')
     expect([...rules]).toEqual([['/a', '/b']])
-    expect(problems).toEqual(['_redirects: /c → /d has status 200, not a redirect', '_redirects: /e has no target'])
+    expect(problems).toEqual([
+      '_redirects: /c → /d has status 200, not a redirect',
+      '_redirects: /e has no target',
+    ])
   })
 })

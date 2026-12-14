@@ -12,7 +12,9 @@ import {
   type Handler,
   renderToString,
 } from 'fyrqo-src/server/index.ts'
+import { CookieJar } from './cookies.ts'
 import {
+  APP_MODULES,
   CLIENT_ENTRIES,
   type CompiledModule,
   isMessage,
@@ -27,6 +29,7 @@ import {
   type WireRequest,
   type WireResponse,
 } from './protocol.ts'
+import { bridgeTag, prefixLinks, safeCut } from './rewrite.ts'
 import {
   type BoundaryFile,
   isEndpointModule,
@@ -236,7 +239,7 @@ async function load(
   styles: Record<string, string>,
   base: string,
   origin: string,
-): Promise<string[]> {
+): Promise<{ app: Loaded; routes: string[] }> {
   const css = importedCss(modules, styles)
   // A reload: only what this version of the example declares with `preference()` (as `fyrqo build` reads them).
   const registry = new Map<string, unknown>()
@@ -301,8 +304,6 @@ async function load(
     navigation,
     // The preview shows what a dev server shows: error details, no caching surprises.
     dev: true,
-    // The default security headers (nosniff, Referrer-Policy), as a built app sends them: neither stops the preview's
-    // frame or its inline island loader.
     // Every page is rendered on request here, so the head script prerendered pages get is not needed.
     ...(declared.length
       ? {
@@ -321,29 +322,27 @@ async function load(
     manifest: {
       islands,
       loader: __PLAYGROUND_LOADER__,
-      ...(css ? { css: { href: `${base}/_app/app.css` } } : {}),
+      ...(css ? { css: { href: `${base}${APP_MODULES}app.css` } } : {}),
       ...(client ? { router: `${RUNTIME}/client/router.js`, build: String(Date.now()) } : {}),
-      ...(loading !== '[]' ? { loading: `${base}/_app/loading.json` } : {}),
+      ...(loading !== '[]' ? { loading: `${base}${APP_MODULES}loading.json` } : {}),
     },
     options,
     ...(hooks ? { hooks } : {}),
   })
-  app = { handler, modules, files: new Set(Object.keys(modules)), base, css, loading }
-  return scan.routes.filter((r) => r.page).map((r) => r.pattern)
+  return {
+    app: { handler, modules, files: new Set(Object.keys(modules)), base, css, loading },
+    routes: scan.routes.map((r) => r.pattern),
+  }
 }
 
 // ---- Requests ----
 
-/** Points root-relative links of a page at the preview's prefix, so a document navigation stays in it. */
-export function prefixLinks(html: string, base: string): string {
-  return html.replace(
-    /(\s(?:href|src|action|formaction)=["'])\/(?!\/|playground\/)/g,
-    (_, attr: string) => `${attr}${base}/`,
-  )
-}
-
-/** A streamed HTML body, its links prefixed (an attribute split across chunks is kept for the next one). */
-function prefixStream(body: ReadableStream<Uint8Array>, base: string): ReadableStream<Uint8Array> {
+/** A streamed HTML body, its links prefixed (a tag split across chunks is kept for the next one). */
+function prefixStream(
+  body: ReadableStream<Uint8Array>,
+  base: string,
+  tag: string,
+): ReadableStream<Uint8Array> {
   const decoder = new TextDecoder()
   const encoder = new TextEncoder()
   let carry = ''
@@ -351,20 +350,19 @@ function prefixStream(body: ReadableStream<Uint8Array>, base: string): ReadableS
   /** The console bridge first thing in `<head>`, so it sees every log and error of the page. */
   const bridge = (html: string): string => {
     if (bridged) return html
-    const at = /<head[^>]*>/i.exec(html)
+    const at = /<head(?=[\s>])[^>]*>/i.exec(html)
     if (!at) return html
     bridged = true
     const end = at.index + at[0].length
-    return `${html.slice(0, end)}<script src="${RUNTIME}/client/console-bridge.js"></script>${html.slice(end)}`
+    return `${html.slice(0, end)}${tag}${html.slice(end)}`
   }
   return body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
         const text = carry + decoder.decode(chunk, { stream: true })
-        const cut = Math.max(0, text.length - 16)
-        const safe = text.lastIndexOf('<') > cut ? text.lastIndexOf('<') : text.length
-        carry = text.slice(safe)
-        controller.enqueue(encoder.encode(bridge(prefixLinks(text.slice(0, safe), base))))
+        const cut = safeCut(text)
+        carry = text.slice(cut)
+        controller.enqueue(encoder.encode(bridge(prefixLinks(text.slice(0, cut), base))))
       },
       flush(controller) {
         controller.enqueue(encoder.encode(bridge(prefixLinks(carry + decoder.decode(), base))))
@@ -375,11 +373,16 @@ function prefixStream(body: ReadableStream<Uint8Array>, base: string): ReadableS
 
 /** The browser module of one of the example's files. */
 function browserModule(path: string, loaded: Loaded): Response {
-  if (path === '/_app/app.css')
+  if (path === `${APP_MODULES}app.css`)
     return new Response(loaded.css, { headers: { 'content-type': 'text/css' } })
-  if (path === '/_app/loading.json')
+  if (path === `${APP_MODULES}loading.json`)
     return new Response(loaded.loading, { headers: { 'content-type': 'application/json' } })
-  const file = decodeURIComponent(path.slice('/_app/'.length))
+  let file = ''
+  try {
+    file = decodeURIComponent(path.slice(APP_MODULES.length))
+  } catch {
+    // A malformed escape names no module.
+  }
   const m = loaded.modules[file]
   if (!m)
     return new Response(`// no module ${file}`, {
@@ -389,18 +392,22 @@ function browserModule(path: string, loaded: Loaded): Response {
   const code = rewrite(m.dom, m.domImports, (spec) => {
     if (spec.startsWith('.')) {
       const target = resolveFile(file, spec, loaded.files)
-      if (target) return `${loaded.base}/_app/${target}`
-      return 'data:text/javascript,'
+      if (target) return `${loaded.base}${APP_MODULES}${target}`
+      return throwing(`${file}: no file for '${spec}'`)
     }
     return (
       runtimeModule(spec, 'client') ??
-      `data:text/javascript,throw new Error(${JSON.stringify(`'${spec}' is not available in the playground`)})`
+      throwing(`${file}: '${spec}' is not available in the playground`)
     )
   })
   return new Response(code, {
     headers: { 'content-type': 'text/javascript', 'cache-control': 'no-store' },
   })
 }
+
+/** A module that throws `message` when imported: an import the browser can't resolve says why, as the server does. */
+const throwing = (message: string): string =>
+  `data:text/javascript,${encodeURIComponent(`throw new Error(${JSON.stringify(message)})`)}`
 
 /**
  * A request whose headers keep `Cookie`. A browser's `Request` drops it (a forbidden header name), so the example's
@@ -417,24 +424,38 @@ class PreviewRequest extends Request {
   }
 }
 
-async function respond(req: WireRequest): Promise<WireResponse> {
+/** The app's cookies, kept here per session (cookies.ts): never the site's, never in the browser's jar. */
+const jar = new CookieJar()
+/** Tells the preview's pages what their `document.cookie` reads now. */
+const shareCookies = () => post({ type: 'cookies', cookies: jar.forScript() })
+
+/** Why the app is not running: its last load failed (shown instead of a page), or it has not loaded yet. */
+let failure: string | undefined
+
+async function respond(req: WireRequest, raw: boolean): Promise<WireResponse> {
   const loaded = app
-  if (!loaded) return { status: 503, statusText: 'Loading', headers: [], body: null }
+  if (!loaded)
+    return failure
+      ? plain(500, 'The app could not start', failure)
+      : plain(503, 'Loading', 'The app is starting.')
   const url = new URL(req.url)
-  if (url.pathname.startsWith('/_app/'))
-    return toWire(browserModule(url.pathname, loaded), loaded.base)
+  if (url.pathname.startsWith(APP_MODULES))
+    return toWire(browserModule(url.pathname, loaded), loaded, url, raw)
+  const headers = req.headers.filter(([k]) => k.toLowerCase() !== 'cookie')
+  const cookie = jar.header(url.pathname)
+  if (cookie) headers.push(['cookie', cookie])
   const request = new PreviewRequest(url, {
     method: req.method,
-    headers: req.headers,
+    headers,
     ...(req.body && req.method !== 'GET' && req.method !== 'HEAD' ? { body: req.body } : {}),
   })
   const started = performance.now()
   let res: WireResponse
   try {
-    res = toWire(await loaded.handler(request), loaded.base)
+    res = toWire(await loaded.handler(request), loaded, url, raw)
   } catch (e) {
     console.error(e)
-    res = { status: 500, statusText: 'Internal Server Error', headers: [], body: null }
+    res = plain(500, 'Internal Server Error', e instanceof Error ? e.message : String(e))
   }
   // The request log a dev server prints: what was asked, the status, and how long until the response started (a
   // streamed page goes on after that).
@@ -449,61 +470,122 @@ async function respond(req: WireRequest): Promise<WireResponse> {
   return res
 }
 
-function toWire(res: Response, base: string): WireResponse {
-  // A browser drops Set-Cookie from a response its service worker made, so the page sets them instead: the app's
-  // next requests carry them, as a server's would.
+/** A plain-text response of the preview itself. */
+const plain = (status: number, statusText: string, body: string): WireResponse => ({
+  status,
+  statusText,
+  headers: [['content-type', 'text/plain; charset=utf-8']],
+  body: new TextEncoder().encode(body).buffer,
+})
+
+function toWire(res: Response, loaded: Loaded, url: URL, raw: boolean): WireResponse {
+  // The app's cookies go in the session's jar; the browser never sees them (it drops Set-Cookie from a response a
+  // service worker made anyway), and the app's next requests carry them, as a server's would.
   const cookies = res.headers.getSetCookie()
-  if (cookies.length) post({ type: 'cookies', cookies })
+  for (const c of cookies) jar.set(c, url.pathname)
+  if (cookies.length) shareCookies()
   const headers: [string, string][] = []
   for (const [k, v] of res.headers) {
-    if (k === 'location' && v.startsWith('/') && !v.startsWith('//')) headers.push([k, base + v])
+    if (k === 'set-cookie') continue
+    if (!raw && k === 'location' && v.startsWith('/') && !v.startsWith('//'))
+      headers.push([k, loaded.base + v])
     else headers.push([k, v])
   }
+  if (raw) return { status: res.status, statusText: res.statusText, headers, body: res.body }
   const html = (res.headers.get('content-type') ?? '').includes('text/html')
-  const body = res.body ? (html ? prefixStream(res.body, base) : res.body) : null
+  const tag = bridgeTag(loaded.base, JSON.stringify(jar.forScript()))
+  const body = res.body ? (html ? prefixStream(res.body, loaded.base, tag) : res.body) : null
   return { status: res.status, statusText: res.statusText, headers, body }
 }
 
-globalThis.addEventListener('message', async (event) => {
+/** Answers a request on its port, whatever happens: a failure is a 500 with its message, never silence. */
+async function answer(port: MessagePort, req: unknown, raw: boolean) {
+  let res: WireResponse
+  try {
+    res = isWireRequest(req)
+      ? await respond(req, raw)
+      : plain(400, 'Bad Request', 'The preview got a request it could not read.')
+  } catch (e) {
+    res = plain(500, 'Internal Server Error', e instanceof Error ? e.message : String(e))
+  }
+  try {
+    port.postMessage(
+      { type: 'response', ...res },
+      res.body instanceof ReadableStream ? [res.body] : [],
+    )
+  } catch {
+    // A browser that cannot transfer streams gets the body whole.
+    if (!streamWarned) {
+      streamWarned = true
+      post({
+        type: 'log',
+        line: {
+          source: 'server',
+          level: 'info',
+          text: 'This browser cannot stream into the preview: each page shows once it is complete.',
+        },
+      })
+    }
+    const body =
+      res.body instanceof ReadableStream ? await new Response(res.body).arrayBuffer() : res.body
+    port.postMessage({ type: 'response', ...res, body }, body ? [body] : [])
+  }
+  port.close()
+}
+let streamWarned = false
+
+// Loads run one at a time, and only the latest is kept: one still importing when the next arrives is dropped, so
+// two never share the module URLs or the preferences registry, and a late failure never stops a newer app.
+let latest = 0
+let loading: Promise<void> = Promise.resolve()
+
+globalThis.addEventListener('message', (event) => {
   const data: unknown = event instanceof MessageEvent ? event.data : undefined
   if (!isMessage(data)) return
   if (data.type === 'load') {
     const id = Number(data.id)
-    try {
-      const modules = isRecord(data.modules) ? toModules(data.modules) : {}
-      const routes = await load(
-        modules,
-        toStrings(data.islands),
-        toStrings(data.styles),
-        String(data.base),
-        String(data.origin),
-      )
-      post({ type: 'loaded', id, routes })
-    } catch (e) {
-      app = undefined
-      const place =
-        e instanceof LoadError ? e.place : placeOf(e instanceof Error ? e.stack : undefined)
-      const message = e instanceof Error ? e.message : String(e)
-      post({ type: 'loaded', id, routes: [], error: { message, ...(place ? { place } : {}) } })
-    }
+    latest = id
+    loading = loading.then(() => (id === latest ? loadNow(id, data) : undefined))
   } else if (data.type === 'request' && event instanceof MessageEvent) {
     const port = event.ports[0]
-    const req = data.request
-    if (!port || !isWireRequest(req)) return
-    const res = await respond(req)
-    try {
-      port.postMessage(
-        { type: 'response', ...res },
-        res.body instanceof ReadableStream ? [res.body] : [],
-      )
-    } catch {
-      // A browser that cannot transfer streams gets the body whole.
-      const body =
-        res.body instanceof ReadableStream ? await new Response(res.body).arrayBuffer() : res.body
-      port.postMessage({ type: 'response', ...res, body }, body ? [body] : [])
-    }
+    if (port) void answer(port, data.request, data.raw === true)
+  } else if (
+    data.type === 'cookie' &&
+    typeof data.text === 'string' &&
+    typeof data.path === 'string'
+  ) {
+    jar.setFromScript(data.text, data.path)
+    shareCookies()
+  } else if (data.type === 'reset') {
+    jar.clear()
+    shareCookies()
   }
 })
+
+async function loadNow(id: number, data: Record<string, unknown>) {
+  try {
+    const modules = isRecord(data.modules) ? toModules(data.modules) : {}
+    const next = await load(
+      modules,
+      toStrings(data.islands),
+      toStrings(data.styles),
+      String(data.base),
+      String(data.origin),
+    )
+    if (id !== latest) return
+    app = next.app
+    failure = undefined
+    post({ type: 'loaded', id, routes: next.routes })
+  } catch (e) {
+    if (id !== latest) return
+    app = undefined
+    const place =
+      e instanceof LoadError ? e.place : placeOf(e instanceof Error ? e.stack : undefined)
+    const message = e instanceof Error ? e.message : String(e)
+    failure = message
+    post({ type: 'loaded', id, routes: [], error: { message, ...(place ? { place } : {}) } })
+  }
+}
 
 const isPreference = (
   v: unknown,

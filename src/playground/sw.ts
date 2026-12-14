@@ -1,9 +1,10 @@
 /**
- * The playground's service worker, scoped to /playground/preview/. The preview frame's every request (its pages,
- * forms, fetches and modules) comes here, and is handed to the playground page that owns the preview, whose server
- * worker answers it with the example's app. Nothing leaves the browser. The site's own pages are not in its scope.
+ * The playground's service worker, scoped to /playground/preview/ on the preview's origin. The preview's every
+ * request (its pages, forms, fetches and modules) comes here, and is handed to the host page of its session
+ * (host.ts), whose server worker answers it with the example's app. Nothing leaves the browser, and no other window
+ * sees the request. The site's own pages are not in its scope.
  */
-import { isMessage, PREVIEW, RUNTIME, type WireRequest } from './protocol.ts'
+import { HOST, isMessage, PREVIEW, RUNTIME, type WireRequest } from './protocol.ts'
 
 // The service worker's own API, typed here: the site's TypeScript program is a page's (DOM), not a worker's.
 interface FetchEventLike extends Event {
@@ -33,7 +34,7 @@ const clients: unknown = Reflect.get(globalThis, 'clients')
 
 /** `/playground/preview/<session>/rest` → the session and the app's path. */
 const SESSION = new RegExp(`^${PREVIEW}/([\\w-]+)(/.*)?$`)
-const NULL_BODY = new Set([101, 103, 204, 205, 304])
+const NULL_BODY = new Set([204, 205, 304])
 /** How long a page has to answer before the preview shows that nothing did. */
 const TIMEOUT = 15_000
 
@@ -73,42 +74,51 @@ async function answer(e: FetchEventLike, url: URL, all: ClientsLike): Promise<Re
         ? null
         : await e.request.arrayBuffer(),
   }
-  // Every window but the previews is asked; the playground whose session this is answers. Not filtered by the
-  // window's address: a page reached by client navigation keeps the address it was opened at (Chrome).
-  const pages = (await all.matchAll({ type: 'window', includeUncontrolled: true })).filter(
-    (c) => !new URL(c.url).pathname.startsWith(`${PREVIEW}/`),
-  )
+  // The host of this session answers: one window, found by its address (a host is never navigated).
+  const hosts = (await all.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => {
+    const u = new URL(c.url)
+    return u.pathname === HOST && u.searchParams.get('session') === session
+  })
+  const host = hosts[0]
+  if (!host)
+    return plain(504, 'The playground that opened this preview is gone. Open the playground again.')
   return new Promise<Response>((resolve) => {
+    const channel = new MessageChannel()
+    const done = (response: Response) => {
+      clearTimeout(timer)
+      channel.port1.close()
+      resolve(response)
+    }
     const timer = setTimeout(
-      () =>
-        resolve(
-          new Response('The playground that opened this preview is gone. Reload it.', {
-            status: 504,
-          }),
-        ),
+      () => done(plain(504, 'The preview did not answer in time. Reload it.')),
       TIMEOUT,
     )
-    for (const page of pages) {
-      const channel = new MessageChannel()
-      channel.port1.onmessage = (m) => {
-        const r: unknown = m.data
-        if (!isMessage(r) || r.type !== 'response') return
-        clearTimeout(timer)
-        const status = typeof r.status === 'number' ? r.status : 500
-        const body =
-          r.body instanceof ReadableStream || r.body instanceof ArrayBuffer ? r.body : null
-        const headers = Array.isArray(r.headers)
-          ? r.headers.filter((h): h is [string, string] => Array.isArray(h) && h.length === 2)
-          : []
-        resolve(
+    channel.port1.onmessage = (m) => {
+      const r: unknown = m.data
+      if (!isMessage(r) || r.type !== 'response') return
+      const status = typeof r.status === 'number' ? r.status : 500
+      const body = r.body instanceof ReadableStream || r.body instanceof ArrayBuffer ? r.body : null
+      const headers = Array.isArray(r.headers)
+        ? r.headers.filter((h): h is [string, string] => Array.isArray(h) && h.length === 2)
+        : []
+      // A status or header a Response can't take (an app's 101, a header with a newline) is the app's error, said
+      // as one: the request never hangs.
+      try {
+        done(
           new Response(NULL_BODY.has(status) ? null : body, {
             status,
             statusText: typeof r.statusText === 'string' ? r.statusText : '',
             headers,
           }),
         )
+      } catch (e) {
+        done(plain(500, `The app's response could not be sent: ${String(e)}`))
       }
-      page.postMessage({ type: 'preview-request', session, request }, [channel.port2])
     }
+    host.postMessage({ type: 'preview-request', session, request }, [channel.port2])
   })
 }
+
+/** A plain-text answer of the preview itself. */
+const plain = (status: number, text: string) =>
+  new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })

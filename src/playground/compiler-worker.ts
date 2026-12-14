@@ -73,8 +73,6 @@ function compileFile(file: string, source: string): CompiledModule {
       ssrImports: imports,
       domImports: imports,
       islands: [],
-      rawSsr: source,
-      rawDom: source,
     }
   }
   const ssr = compile(source, file, { mode: 'ssr', id: file })
@@ -87,8 +85,6 @@ function compileFile(file: string, source: string): CompiledModule {
     ssrImports: importsOf(ssrJs),
     domImports: importsOf(domJs),
     islands: dom.islands,
-    rawSsr: ssr.code,
-    rawDom: dom.code,
   }
 }
 

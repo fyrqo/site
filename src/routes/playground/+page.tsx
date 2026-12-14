@@ -27,6 +27,7 @@ import { Logo } from '../../components/Logo.tsx'
 import { RouteMenu } from '../../components/RouteMenu.tsx'
 import { examples } from '../../generated/playground.ts'
 import { FYRQO_VERSION } from '../../generated/version.ts'
+import { PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
 
 export const head = {
   title: 'Playground · Fyrqo',
@@ -48,60 +49,44 @@ const first = examples[0]
 function FileTree() {
   return (
     <pm-context-menu menu="pg-file-menu" id="pg-tree-region" hidden>
-      <pm-tree label="Files of the example" id="pg-tree" style="--pm-tree-indent: 0.875rem" />
+      <pm-tree label="Files of the example" id="pg-tree" />
     </pm-context-menu>
   )
 }
 
-/** The menu of the file tree, and the question a delete asks. */
+/** The menu of the file tree. */
 function FileMenu() {
   return (
-    <>
-      <pm-menu id="pg-file-menu">
-        <button type="button" role="menuitem" data-action="new-file">
-          <Icon data={filePlus} />
-          New file
-        </button>
-        <button type="button" role="menuitem" data-action="new-folder">
-          <Icon data={folderPlus} />
-          New folder
-        </button>
-        <button type="button" role="menuitem" data-action="rename">
-          <Icon data={pencil} />
-          Rename
-          <kbd class="pm-kbd">F2</kbd>
-        </button>
-        <button type="button" role="menuitem" data-action="duplicate">
-          <Icon data={copy} />
-          Duplicate
-        </button>
-        <button type="button" role="menuitem" data-action="delete">
-          <Icon data={trash2} />
-          Delete
-          <kbd class="pm-kbd">Del</kbd>
-        </button>
-      </pm-menu>
-      <dialog class="pm-dialog" data-size="sm" id="pg-confirm" aria-labelledby="pg-confirm-title">
-        <h2 class="pm-dialog-title" id="pg-confirm-title" data-confirm="title">
-          Delete?
-        </h2>
-        <p class="pm-muted" data-confirm="text" />
-        <form method="dialog">
-          <button type="submit" class="pm-button" data-variant="ghost" value="cancel" autofocus>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            class="pm-button"
-            data-variant="solid"
-            data-tone="danger"
-            value="delete"
-          >
-            Delete
-          </button>
-        </form>
-      </dialog>
-    </>
+    <pm-menu id="pg-file-menu">
+      <button type="button" role="menuitem" data-action="new-file">
+        <Icon data={filePlus} />
+        New file
+      </button>
+      <button type="button" role="menuitem" data-action="new-folder">
+        <Icon data={folderPlus} />
+        New folder
+      </button>
+      <button type="button" role="menuitem" data-action="rename" aria-keyshortcuts="F2">
+        <Icon data={pencil} />
+        Rename
+        <kbd class="pm-kbd">F2</kbd>
+      </button>
+      <button type="button" role="menuitem" data-action="duplicate">
+        <Icon data={copy} />
+        Duplicate
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-action="delete"
+        data-tone="danger"
+        aria-keyshortcuts="Delete"
+      >
+        <Icon data={trash2} />
+        Delete
+        <kbd class="pm-kbd">Del</kbd>
+      </button>
+    </pm-menu>
   )
 }
 
@@ -157,13 +142,15 @@ function SideHead() {
   return (
     <header class="pm-stack pm-gap-2">
       <div class="pm-cluster pm-gap-1">
-        <a class="pm-brand pm-grow" href="/" aria-label="Fyrqo home">
-          <Logo id="logo-playground" />
+        <div class="pm-brand pm-grow">
+          <a href="/" aria-label="Fyrqo home">
+            <Logo id="logo-playground" />
+          </a>
           <span class="pm-stack pm-gap-0">
             <h1 class="pm-text-md pm-font-display">Playground</h1>
             <span class="pm-text-xs pm-muted">Fyrqo {FYRQO_VERSION}</span>
           </span>
-        </a>
+        </div>
         <button
           type="button"
           class="pm-button"
@@ -207,18 +194,22 @@ function SideHead() {
               server.
             </p>
             <p class="pm-muted">
-              Everything an example does runs here for real: pages, loaders, actions, endpoints,
-              middleware, streaming and islands. Not in the playground:{' '}
-              <a href="/docs/i18n">translation</a> (its catalogs are written to disk by the CLI),
-              the <a href="/docs/rust-backend">Rust runtime</a> and{' '}
-              <a href="/docs/realtime">realtime channels</a> (WebSocket servers). The examples in
-              the core repository's <code>examples/</code> folder have them.
+              Pages, loaders, actions, endpoints, middleware, streaming and islands run here as they
+              do on a server. Not in the playground: <a href="/docs/i18n">translation</a> (its
+              catalogs are written to disk by the CLI), the{' '}
+              <a href="/docs/rust-backend">Rust runtime</a>,{' '}
+              <a href="/docs/realtime">realtime channels</a> (WebSocket servers),{' '}
+              <code>fyrqo/client</code>, <code>fyrqo/image</code> and the options of{' '}
+              <code>fyrqo.config.ts</code> other than <code>navigation</code>; nor JSON imports, or
+              imports whose path is built at run time. The examples in the core repository's{' '}
+              <code>examples/</code> folder have them.
             </p>
             <p class="pm-muted">
               What a browser does differently from a server: the app's requests to other sites
-              follow the browser's cross-origin rules (CORS); its cookies are kept as the page's
-              own, so HttpOnly does not hide them from its pages; and a preview opened in a new tab
-              works while this tab stays open, which serves it.
+              follow the browser's cross-origin rules (CORS); its cookies are its own, kept for this
+              tab until Reset or another example, apart from this site's; and a preview opened in a
+              new tab works while this tab stays open, which serves it. Code from a shared link is
+              shown first, and runs when you choose to run it.
             </p>
           </div>
         </div>
@@ -256,12 +247,11 @@ function Terminal() {
   return (
     <section
       slot="end"
-      class="pm-pane pm-surface"
+      class="pm-pane pm-surface pm-gap-1"
       data-fill
       data-inset
       id="pg-terminal"
       aria-labelledby="pg-term-title"
-      style="--pm-gap: var(--pm-space-1)"
     >
       <div class="pm-cluster pm-gap-1">
         <strong class="pm-text-sm" id="pg-term-title">
@@ -269,7 +259,12 @@ function Terminal() {
         </strong>
         {/* In a box of its own, the select is as wide as its longest choice; the filter takes the rest. */}
         <div>
-          <select class="pm-select" data-size="sm" id="pg-term-source" aria-label="Show">
+          <select
+            class="pm-select"
+            data-size="sm"
+            id="pg-term-source"
+            aria-label="Show in the terminal"
+          >
             <For each={SOURCES}>{(o) => <option value={o.value}>{o.label}</option>}</For>
           </select>
         </div>
@@ -311,14 +306,12 @@ function Terminal() {
         id="pg-term-scroll"
         tabindex="0"
         aria-label="Terminal output"
-        style="--pm-scroll-height: 100%"
       >
         <ol
           // biome-ignore lint/a11y/noRedundantRoles: [role="list"] is Prismora's list reset (no markers, no indent).
           role="list"
           class="pm-stack pm-gap-0 pm-text-xs pm-font-mono"
           id="pg-term"
-          aria-live="polite"
         />
       </section>
       <div class="pm-cluster pm-gap-1">
@@ -363,14 +356,14 @@ function Terminal() {
 export default function PlaygroundPage() {
   return (
     <section
-      class="pm-pane"
+      class="pm-pane pm-gap-2"
       data-screen
       data-inset
       id="pg"
       data-test="playground"
-      style="--pm-gap: var(--pm-space-2)"
+      data-preview-origin={PLAYGROUND_PREVIEW_ORIGIN}
     >
-      <pm-segmented label="Show" value="preview" size="sm" id="pg-tabs" full hidden>
+      <pm-segmented label="Region" value="preview" size="sm" id="pg-tabs" full hidden>
         <For each={TABS}>{(t) => <pm-segment value={t.value}>{t.label}</pm-segment>}</For>
       </pm-segmented>
       <pm-splitter
@@ -382,21 +375,9 @@ export default function PlaygroundPage() {
         label="Examples"
         flush
       >
-        <aside
-          slot="start"
-          class="pm-pane pm-surface"
-          data-fill
-          data-inset
-          id="pg-side"
-          style="--pm-gap: var(--pm-space-2)"
-        >
+        <aside slot="start" class="pm-pane pm-surface pm-gap-2" data-fill data-inset id="pg-side">
           <SideHead />
-          <nav
-            class="pm-nav pm-pane-body pm-scroll-area"
-            aria-label="Examples"
-            tabindex="0"
-            style="--pm-scroll-height: 100%"
-          >
+          <nav class="pm-nav pm-pane-body pm-scroll-area" aria-label="Examples" tabindex="0">
             <For each={GROUPS}>
               {(g, i) => (
                 <div class="pm-nav-group" data-labelled>
@@ -411,7 +392,7 @@ export default function PlaygroundPage() {
                         <li class="pm-nav-item">
                           <a
                             class="pm-nav-link"
-                            href={`/playground?example=${e.id}`}
+                            href={`/playground#example=${e.id}`}
                             data-example={e.id}
                             aria-current={e.id === first?.id ? 'page' : undefined}
                           >
@@ -427,10 +408,12 @@ export default function PlaygroundPage() {
             </For>
           </nav>
         </aside>
-        <div slot="end" class="pm-pane" data-fill id="pg-work" style="--pm-gap: var(--pm-space-2)">
+        <div slot="end" class="pm-pane pm-gap-2" data-fill id="pg-work">
           <div class="pm-cluster">
             <div class="pm-stack pm-gap-0">
-              <strong id="pg-title">{first?.title}</strong>
+              <h2 class="pm-text-md" id="pg-title">
+                {first?.title}
+              </h2>
               <span class="pm-text-sm pm-muted" id="pg-description">
                 {first?.description}{' '}
                 <a id="pg-doc" href={first?.doc}>
@@ -476,42 +459,37 @@ export default function PlaygroundPage() {
                 label="Code"
                 flush
               >
-                <div
-                  slot="start"
-                  class="pm-pane"
-                  data-fill
-                  data-inset
-                  id="pg-code"
-                  style="--pm-gap: var(--pm-space-1)"
-                >
-                  <nav class="pm-cluster pm-gap-1 pm-text-sm" aria-label="Open file">
-                    <ol
-                      class="pm-breadcrumb pm-font-mono"
-                      id="pg-crumbs"
-                      style="--pm-breadcrumb-separator: '›'"
-                    >
-                      <li>
-                        <span class="pm-breadcrumb-link" aria-current="page">
-                          {first?.open.replace(/^src\//, '')}
-                        </span>
-                      </li>
-                    </ol>
+                <div slot="start" class="pm-pane pm-gap-1" data-fill data-inset id="pg-code">
+                  <div class="pm-cluster pm-gap-1 pm-text-sm">
+                    <p class="pm-font-mono" id="pg-crumbs">
+                      {first?.open
+                        .replace(/^src\//, '')
+                        .split('/')
+                        .join(' › ')}
+                    </p>
                     <pm-copy-button id="pg-copy-path" value={first?.open} label="Copy path" />
-                  </nav>
+                  </div>
+                  <p class="pm-visually-hidden" id="pg-editor-hint">
+                    Tab indents. To leave the editor, press Escape, then Tab.
+                  </p>
                   <div class="pm-pane-body" id="pg-editor" data-state="loading">
                     <p class="pm-muted pm-text-sm" data-show="loading">
                       Loading the editor and the compiler…
                     </p>
+                    <div class="pm-stack pm-gap-2" data-show="error">
+                      <p class="pm-text-sm">
+                        The playground could not load: offline, blocked, or the site was updated
+                        while this page was open.
+                      </p>
+                      <p>
+                        <a class="pm-button" data-size="sm" href="/playground">
+                          Reload the playground
+                        </a>
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div
-                  slot="end"
-                  class="pm-pane"
-                  data-fill
-                  data-inset
-                  id="pg-out"
-                  style="--pm-gap: var(--pm-space-2)"
-                >
+                <div slot="end" class="pm-pane pm-gap-2" data-fill data-inset id="pg-out">
                   <pm-segmented label="Output" value="preview" size="sm" id="pg-views">
                     <For each={VIEWS}>
                       {(v) => <pm-segment value={v.value}>{v.label}</pm-segment>}
@@ -557,12 +535,7 @@ export default function PlaygroundPage() {
 function Output() {
   return (
     <>
-      <div
-        class="pm-pane pm-pane-body"
-        data-fill
-        data-view="preview"
-        style="--pm-gap: var(--pm-space-2)"
-      >
+      <div class="pm-pane pm-pane-body pm-gap-2" data-fill data-view="preview">
         <form class="pm-cluster pm-gap-1" id="pg-address">
           <button
             type="button"
@@ -581,6 +554,9 @@ function Output() {
             id="pg-url"
             name="url"
             value="/"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck={false}
             aria-label="Preview address"
             list="pg-routes"
           />
@@ -594,6 +570,7 @@ function Output() {
             target="_blank"
             aria-label="Open the preview in a new tab"
             href="/playground"
+            hidden
             rel="noopener"
           >
             <Icon data={externalLink} />
@@ -612,15 +589,28 @@ function Output() {
             />
           </div>
         </div>
+        <section
+          class="pm-alert"
+          data-tone="warning"
+          aria-labelledby="pg-shared-title"
+          id="pg-shared"
+          hidden
+        >
+          <div class="pm-alert-body pm-stack pm-gap-2">
+            <p class="pm-alert-title" id="pg-shared-title">
+              Shared code, not run yet
+            </p>
+            <p id="pg-shared-text">Someone shared this code. Read it before you run it.</p>
+            <p>
+              <button type="button" class="pm-button" data-size="sm" id="pg-shared-run">
+                Run this shared code
+              </button>
+            </p>
+          </div>
+        </section>
         <iframe class="pm-pane-body pm-surface" id="pg-frame" title="Preview" />
       </div>
-      <div
-        class="pm-pane pm-pane-body"
-        data-fill
-        data-view="compiled"
-        style="--pm-gap: var(--pm-space-2)"
-        hidden
-      >
+      <div class="pm-pane pm-pane-body pm-gap-2" data-fill data-view="compiled" hidden>
         <div class="pm-cluster">
           <pm-segmented label="Output for" value="dom" size="sm" id="pg-mode">
             <pm-segment value="dom">Browser (DOM)</pm-segment>
@@ -630,21 +620,15 @@ function Output() {
         </div>
         <div class="pm-pane-body" id="pg-compiled" />
       </div>
-      <div
-        class="pm-pane-body pm-scroll-area"
-        data-view="islands"
-        tabindex="0"
-        style="--pm-scroll-height: 100%"
-        hidden
-      >
+      <div class="pm-pane-body pm-scroll-area" data-view="islands" tabindex="0" hidden>
         <div class="pm-stack pm-gap-2">
           <div class="pm-table-wrap">
             <table class="pm-table">
               <thead>
                 <tr>
-                  <th scope="col">Island</th>
+                  <th scope="col">Islands</th>
                   <th scope="col">Module</th>
-                  <th scope="col">Size</th>
+                  <th scope="col">Module size</th>
                   <th scope="col">gzip</th>
                 </tr>
               </thead>

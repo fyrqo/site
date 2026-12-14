@@ -3,7 +3,22 @@ import { CODE_VARIANTS_KEY, codeVariantScript } from '@prismora/elements/utils/c
 import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'
 import { BRAND } from './src/lib/brand.ts'
-import { SITE, TAGLINE } from './src/lib/site.ts'
+import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
+
+/**
+ * The playground's preview on an origin of its own (src/lib/site.ts), serving this same build: the site's pages may
+ * frame that origin, and the preview's host page may be framed by the site (every other page keeps `frame-ancestors
+ * 'self'`). With the preview on the site's origin, nothing changes.
+ */
+const PREVIEW_APART = PLAYGROUND_PREVIEW_ORIGIN !== ''
+const PREVIEW_HEADERS = PREVIEW_APART
+  ? {
+      '/playground/host.html': {
+        'X-Frame-Options': null,
+        'Content-Security-Policy': `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' ${SITE}`,
+      },
+    }
+  : {}
 
 /**
  * Carries the language of code examples saved before the site used Prismora's code block (the `prefs` store under
@@ -72,11 +87,16 @@ export default defineConfig({
     themeColor: BRAND.flame,
   },
   // The inline scripts above are allowed by their hashes, which the build adds to script-src.
-  security: { csp: true, hsts: true, frameOptions: true, crossOriginOpenerPolicy: true },
+  security: {
+    csp: PREVIEW_APART ? { 'frame-src': ["'self'", PLAYGROUND_PREVIEW_ORIGIN] } : true,
+    hsts: true,
+    frameOptions: true,
+    crossOriginOpenerPolicy: true,
+  },
   // The playground's workers (scripts/build-playground.ts) run an example's compiled modules from blob: URLs and the
   // parser's WebAssembly, which the site's script-src rightly refuses to pages. A worker's policy is its script's
   // response's, and these scripts render no markup, so theirs is lifted; every page keeps the site's.
-  headers: { '/playground/rt/*': { 'Content-Security-Policy': null } },
+  headers: { '/playground/rt/*': { 'Content-Security-Policy': null }, ...PREVIEW_HEADERS },
   // clientJs adds up every script of every page (each Prismora element is its own chunk, loaded only on pages with its
   // tag). Why it moved, and by how much, is in each change's commit message.
   budgets: { clientJs: 82, css: 40 },

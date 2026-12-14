@@ -80,20 +80,35 @@ export async function open(
   return { page, errors }
 }
 
+/** The app's frame of the playground's preview (inside the host's frame, on the preview's origin). */
+export const appFrame = (page: Page): Frame | undefined =>
+  page.frames().find((f) => f.url().includes('/playground/preview/'))
+
+/** The text of the preview's page, or '' while there is none. */
+async function previewText(page: Page): Promise<string> {
+  const f = appFrame(page)
+  if (!f) return ''
+  return f.evaluate(() => document.body?.textContent ?? '').catch(() => '')
+}
+
+/** Polls `ok` until it holds, or fails after `ms` with `what`. */
+export async function until(page: Page, ok: () => Promise<boolean>, what: string, ms = 30_000) {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    if (await ok()) return
+    await page.waitForTimeout(100)
+  }
+  throw new Error(`timed out waiting for ${what}`)
+}
+
 /** The preview frame of the playground page, once it shows a page of the example. */
 export async function preview(page: Page): Promise<Frame> {
-  await page.waitForFunction(() => {
-    const f = document.querySelector('#pg-frame')
-    return f instanceof HTMLIFrameElement && f.contentDocument?.body?.textContent?.trim()
-  })
-  const frame = page.frames().find((f) => f.url().includes('/playground/preview/'))
+  await until(page, async () => (await previewText(page)).trim() !== '', 'the preview')
+  const frame = appFrame(page)
   if (!frame) throw new Error('no preview frame')
   return frame
 }
 
 /** Waits until the preview's text contains `text`. */
 export const shows = (page: Page, text: string) =>
-  page.waitForFunction((t) => {
-    const f = document.querySelector('#pg-frame')
-    return f instanceof HTMLIFrameElement && f.contentDocument?.body?.textContent?.includes(t)
-  }, text)
+  until(page, async () => (await previewText(page)).includes(text), `the preview to show "${text}"`)

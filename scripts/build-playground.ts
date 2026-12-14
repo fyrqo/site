@@ -7,6 +7,7 @@
  *   module per `fyrqo` entry an example's server code imports, sharing one copy of the runtime;
  * - `rt/client/*.js`: the browser side: the DOM runtime, the client router and the `fyrqo` entries islands import;
  * - `rt/playground.js`: the page side, with the code editor (CodeMirror 6), loaded only on /playground;
+ * - `rt/host.js` and `host.html`: the preview's host (src/playground/host.ts), framed by the playground page;
  * - `sw.js`: the service worker that serves the preview at /playground/preview/.
  *
  * None of it is part of the site's own client build: the site's budget (fyrqo.config.ts) is unchanged, and this one
@@ -27,10 +28,14 @@ const rt = join(out, 'rt')
  * What /playground loads at most (brotli KB, every script in rt/ and sw.js; the parser's WebAssembly is counted on
  * its own). The playground compiles and runs Fyrqo apps in the page: the page side with the editor (CodeMirror and
  * its TypeScript grammar), the compiler with the parser's glue, and the server and browser runtimes. It loads on
- * /playground alone; no other page's JavaScript grows. 262.3 KB measured (2026-12-14).
+ * /playground alone; no other page's JavaScript grows. The build prints what it measured.
+ *
+ * Raised from 275 to 285 with the preview's isolation: its host page (2.2), Prismora's confirm dialog and toasts in
+ * place of the browser's confirm and hand-made labels (6.5), and the session's cookie jar, link keeping and checks
+ * of shared links (3.9). Measured: 268.6 before, 281.2 with them.
  */
-export const PLAYGROUND_BUDGET_KB = 275
-/** oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker. 404.7 KB measured (2026-12-14). */
+export const PLAYGROUND_BUDGET_KB = 285
+/** oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker. */
 export const PARSER_WASM_BUDGET_KB = 420
 
 /** `fyrqo-src/<path>`: the installed package's sources, which the site imports for what has no public entry. */
@@ -109,6 +114,20 @@ async function islandLoader(): Promise<string> {
   return (await result.outputs[0]?.text())?.trim() ?? ''
 }
 
+/** The host's page: only the app's frame, filling it. Not a page of the site: no index, no preview image. */
+const HOST_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Preview</title>
+<style>html,body,iframe{display:block;margin:0;border:0;inline-size:100%;block-size:100%;background:Canvas}</style>
+<script type="module" src="/playground/rt/host.js"></script>
+</head>
+<body><iframe id="app" title="Preview of the example"></iframe></body>
+</html>
+`
+
 const brotliKb = (file: string): number => brotliCompressSync(readFileSync(file)).byteLength / 1024
 
 export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }> {
@@ -175,6 +194,14 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
     outdir: rt,
     naming: { entry: 'playground.js' },
   })
+  // The preview's host: a page of its own (on the preview's origin when the site sets one), with the app's frame.
+  await bundle({
+    ...common,
+    entrypoints: [join(root, 'src/playground/host.ts')],
+    outdir: rt,
+    naming: { entry: 'host.js' },
+  })
+  writeFileSync(join(out, 'host.html'), HOST_HTML)
   await bundle({
     ...common,
     entrypoints: [join(root, 'src/playground/sw.ts')],

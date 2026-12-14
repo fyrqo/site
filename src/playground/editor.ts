@@ -13,8 +13,16 @@ import {
   indentOnInput,
   syntaxHighlighting,
 } from '@codemirror/language'
-import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import {
+  Compartment,
+  EditorState,
+  type Extension,
+  StateEffect,
+  StateField,
+} from '@codemirror/state'
+import {
+  Decoration,
+  type DecorationSet,
   drawSelection,
   EditorView,
   highlightActiveLine,
@@ -110,24 +118,53 @@ const language = (lang: Language): Extension => {
 export interface Editor {
   /** Shows another document (a file tab), its own undo history kept per file. */
   open(file: string, doc: string): void
-  /** The document shown. */
-  value(): string
+  /** A file was renamed: its history goes with it. */
+  rename(from: string, to: string): void
+  /** A file was deleted, or another example opened: its history goes. */
+  forget(file?: string): void
   /** Moves the caret to a line and column (1-based), and marks the line until the next edit. */
   reveal(line: number, column: number): void
-  focus(): void
+  /** Lets the reader edit, or only read (code shared by someone else, until the reader runs it). */
+  lock(on: boolean): void
   destroy(): void
 }
+
+/** Marks a line as the error's (a line number), or clears the mark (0). */
+const markLine = StateEffect.define<number>()
+const errorLine = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(marks, tr) {
+    let next = tr.docChanged ? Decoration.none : marks.map(tr.changes)
+    for (const e of tr.effects)
+      if (e.is(markLine))
+        next =
+          e.value > 0
+            ? Decoration.set([
+                Decoration.line({ class: 'pg-error-line' }).range(tr.state.doc.line(e.value).from),
+              ])
+            : Decoration.none
+    return next
+  },
+  provide: (f) => EditorView.decorations.from(f),
+})
 
 /** A CodeMirror editor in `parent`; `onChange` gets each edit of the file shown. */
 export function createEditor(
   parent: HTMLElement,
-  options: { label: string; readOnly?: boolean; onChange: (file: string, doc: string) => void },
+  options: {
+    label: string
+    readOnly?: boolean
+    /** The id of a hint the editor is described by (how to leave it: Escape, then Tab). */
+    hint?: string
+    onChange: (file: string, doc: string) => void
+  },
 ): Editor {
   const lang = new Compartment()
+  const readOnly = new Compartment()
+  let locked = options.readOnly ?? false
   const states = new Map<string, EditorState>()
   let file = ''
-  let errorLine = -1
-  const extensions = (l: Language): Extension[] => [
+  const extensions = (l: Language, name: string): Extension[] => [
     lineNumbers(),
     highlightActiveLineGutter(),
     highlightActiveLine(),
@@ -142,14 +179,16 @@ export function createEditor(
     EditorState.tabSize.of(2),
     // Long lines wrap: a pane is often narrow (a phone, a split screen), and a wrapped line is still one line.
     EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ 'aria-label': options.label }),
-    EditorState.readOnly.of(options.readOnly ?? false),
-    EditorView.editable.of(!options.readOnly),
+    // The file's name in the label: a screen reader landing here hears which file is open.
+    EditorView.contentAttributes.of({
+      'aria-label': name ? `${options.label}: ${name}` : options.label,
+      ...(options.hint ? { 'aria-describedby': options.hint } : {}),
+    }),
+    // Read-only, still focusable: the reader can reach it by keyboard, select, copy, and land on an error's line.
+    readOnly.of(EditorState.readOnly.of(locked)),
+    errorLine,
     EditorView.updateListener.of((u) => {
-      if (u.docChanged) {
-        if (errorLine >= 0) unmark()
-        options.onChange(file, u.state.doc.toString())
-      }
+      if (u.docChanged) options.onChange(file, u.state.doc.toString())
     }),
   ]
   const view = new EditorView({
@@ -158,13 +197,8 @@ export function createEditor(
     // are slotted into pm-splitter: once that element has upgraded, the styles would land in its shadow root,
     // where they do not reach the (light DOM) editor.
     root: parent.ownerDocument,
-    state: EditorState.create({ doc: '', extensions: extensions('text') }),
+    state: EditorState.create({ doc: '', extensions: extensions('text', '') }),
   })
-  const unmark = () => {
-    errorLine = -1
-    for (const el of view.dom.querySelectorAll('.pg-error-line'))
-      el.classList.remove('pg-error-line')
-  }
   return {
     open(next, doc) {
       if (file) states.set(file, view.state)
@@ -173,29 +207,36 @@ export function createEditor(
       view.setState(
         kept && kept.doc.toString() === doc
           ? kept
-          : EditorState.create({ doc, extensions: extensions(languageOf(next)) }),
+          : EditorState.create({ doc, extensions: extensions(languageOf(next), next) }),
       )
-      unmark()
+      view.dispatch({
+        effects: [markLine.of(0), readOnly.reconfigure(EditorState.readOnly.of(locked))],
+      })
     },
-    value: () => view.state.doc.toString(),
+    lock(on) {
+      locked = on
+      view.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(on)) })
+    },
+    rename(from, to) {
+      const kept = states.get(from)
+      states.delete(from)
+      if (kept) states.set(to, kept)
+      if (file === from) file = to
+    },
+    forget(name) {
+      if (name === undefined) states.clear()
+      else states.delete(name)
+    },
     reveal(line, column) {
       const doc = view.state.doc
       const l = doc.line(Math.min(Math.max(1, line), doc.lines))
       const pos = Math.min(l.from + Math.max(0, column - 1), l.to)
       view.dispatch({
         selection: { anchor: pos },
-        effects: EditorView.scrollIntoView(pos, { y: 'center' }),
+        effects: [EditorView.scrollIntoView(pos, { y: 'center' }), markLine.of(l.number)],
       })
       view.focus()
-      errorLine = l.number
-      requestAnimationFrame(() =>
-        view
-          .domAtPos(l.from)
-          .node.parentElement?.closest('.cm-line')
-          ?.classList.add('pg-error-line'),
-      )
     },
-    focus: () => view.focus(),
     destroy: () => view.destroy(),
   }
 }

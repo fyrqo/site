@@ -5,6 +5,7 @@
  * the reader scrolls up, and shows a button to catch up when more arrive. A filter narrows it by source and text, and
  * a prompt runs a few commands.
  */
+import { listen } from './dom.ts'
 import { LOG_SOURCES, type LogLine, type Place } from './protocol.ts'
 
 /** Lines kept: the oldest go first. */
@@ -36,6 +37,8 @@ export interface Terminal {
   log(line: LogLine): void
   /** A line of the terminal's own (a command's answer): plain text, no source. */
   say(text: string, level?: LogLine['level']): void
+  /** A block of text as one line (a response's body): it takes one place in the history, not one per line. */
+  block(text: string): void
   clear(): void
   destroy(): void
 }
@@ -58,11 +61,9 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
   let errors = 0
   let warnings = 0
   let following = true
-  const off: (() => void)[] = []
-  const on = (target: EventTarget, type: string, fn: (e: Event) => void) => {
-    target.addEventListener(type, fn)
-    off.push(() => target.removeEventListener(type, fn))
-  }
+  const stop = new AbortController()
+  const on = (target: EventTarget, type: string, fn: (e: Event) => void) =>
+    listen(stop.signal, target, type, fn)
 
   /** Whether a line passes the filter: its source (or problems only) and the text typed. */
   const shown = (li: HTMLElement): boolean => {
@@ -91,7 +92,7 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
   })
   on(el.follow, 'click', toEnd)
 
-  function append(line: LogLine | undefined, text: string, level: LogLine['level']) {
+  function append(line: LogLine | undefined, text: string, level: LogLine['level'], block = false) {
     const li = page.createElement('li')
     li.className = 'pm-cluster pm-gap-2'
     li.dataset.level = level
@@ -106,7 +107,6 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
       const badge = page.createElement('span')
       badge.className = 'pm-badge'
       badge.dataset.variant = 'outline'
-      badge.dataset.size = 'sm'
       badge.textContent = line.source
       li.append(badge)
     }
@@ -114,7 +114,12 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
     // The text takes the row; a request's status and time follow its path instead.
     body.className =
       `${line?.status === undefined ? 'pm-grow' : ''}${level === 'error' ? ' pm-text-danger' : level === 'warn' ? ' pm-text-warning' : level === 'debug' ? ' pm-muted' : ''}`.trim()
-    body.textContent = text
+    if (block) {
+      const pre = page.createElement('pre')
+      pre.className = 'pm-grow'
+      pre.textContent = text
+      body.append(pre)
+    } else body.textContent = text
     li.append(body)
     if (line?.status !== undefined) {
       const status = page.createElement('span')
@@ -144,7 +149,14 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
     const follow = following
     li.hidden = !shown(li)
     el.list.append(li)
-    while (el.list.children.length > MAX_LINES) el.list.firstElementChild?.remove()
+    // The oldest lines go; the problems they held stop being counted.
+    while (el.list.children.length > MAX_LINES) {
+      const old = el.list.firstElementChild
+      if (!(old instanceof HTMLElement)) break
+      old.remove()
+      if (old.dataset.level === 'error' || old.dataset.level === 'warn')
+        count(old.dataset.level, -1)
+    }
     if (follow) toEnd()
     else if (!li.hidden) el.follow.hidden = false
   }
@@ -162,6 +174,10 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
     },
     say(text, level = 'log') {
       for (const row of text.split('\n')) append(undefined, row, level)
+      count(level, text.split('\n').length)
+    },
+    block(text) {
+      append(undefined, text, 'log', true)
     },
     clear() {
       el.list.replaceChildren()
@@ -171,7 +187,7 @@ export function createTerminal(page: Document, el: TerminalElements, host: Termi
       toEnd()
     },
     destroy() {
-      for (const f of off.splice(0)) f()
+      stop.abort()
     },
   }
 
