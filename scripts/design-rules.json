@@ -8,7 +8,7 @@
     "src/routes/brand/+page.tsx: brand-swatch": 1
   },
   "pageCssLines": {
-    "src/styles/brand.css": 22,
+    "src/styles/brand.css": 16,
     "src/styles/home.css": 22,
     "src/styles/nav.css": 8
   },

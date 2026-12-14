@@ -316,12 +316,16 @@ export default function Home() {
                     <span class="pm-check-desc">{host.kind}</span>
                   </span>
                 </label>
-                <div class="pm-stack pm-gap-3">
-                  <div innerHTML={snippet(`host-${host.id}`)} />
-                  <CopyCommand command={host.command} />
-                  <p class="pm-caption">
-                    {host.note} <a href={host.doc}>Read the {host.name} guide</a>
-                  </p>
+                {/* The panel is a plain block, which the choice grid shows or hides; its layout is inside it (a
+                    .pm-stack's own display would win over the grid's hiding). */}
+                <div>
+                  <div class="pm-stack pm-gap-3">
+                    <div innerHTML={snippet(`host-${host.id}`)} />
+                    <CopyCommand command={host.command} />
+                    <p class="pm-caption">
+                      {host.note} <a href={host.doc}>Read the {host.name} guide</a>
+                    </p>
+                  </div>
                 </div>
               </>
             )}

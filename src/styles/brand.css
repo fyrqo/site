@@ -1,16 +1,10 @@
 /* The brand page: what Prismora's cards and grids leave to it. */
 
-/* A logo file on the brand colour it is made for (--tile, from the page's data): the same in both colour modes. */
+/* A logo file on the brand colour it is made for (--tile, from the page's data): the same in both colour modes.
+   Prismora's data-fit="contain" shows the file whole, at the size its attributes give it. */
 .brand-art {
-  display: grid;
-  place-items: center;
   block-size: 10rem;
   background: var(--tile);
-  /* The width and height attributes size the file; it only shrinks to fit a narrow tile. */
-  & > img {
-    max-inline-size: 80%;
-    block-size: auto;
-  }
 }
 /* A colour: a tile of it, with the corners and edge of a surface. */
 .brand-swatch {

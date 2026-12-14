@@ -63,6 +63,7 @@ export default function DocsPage({ data }: PageProps<Data>) {
       <article class="pm-docs-main">
         {version.latest ? null : (
           <div
+            data-older-docs
             innerHTML={callout(
               'WARNING',
               `<p><a href="${current?.url ?? '/docs'}">${current ? `Read this page in ${versionLabel(latest.minor)}` : `Go to the ${versionLabel(latest.minor)} docs`}</a></p>`,

@@ -82,7 +82,7 @@ export default function Brand() {
             {(a) => (
               <li class={a.wide ? 'pm-card brand-wide' : 'pm-card'} data-reveal>
                 {/* The file on its own background: a brand colour, the same in both colour modes. */}
-                <div class="pm-card-media brand-art" style={`--tile:${a.bg}`}>
+                <div class="pm-card-media brand-art" data-fit="contain" style={`--tile:${a.bg}`}>
                   <img
                     src={`/brand/${a.file}`}
                     alt={`Fyrqo ${a.label.toLowerCase()}`}

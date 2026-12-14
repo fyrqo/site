@@ -7,10 +7,11 @@ import type { Browser } from 'playwright-core'
 import { devices } from 'playwright-core'
 import { lighthouse } from '../src/generated/lighthouse.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
+import { DEFAULT_HOST } from '../src/lib/hosts.ts'
 import { browser as chrome, open, origin, setup, shows, teardown } from './harness.ts'
 
 /** The banner on a page of older docs. */
-const OLDER_DOCS = '.pm-docs-main > .pm-alert'
+const OLDER_DOCS = '.pm-docs-main > [data-older-docs] > .pm-alert'
 /** The link to a page's source, only on the latest docs. */
 const EDIT_LINK = 'a[href*="/edit/main/docs/guide/"]'
 
@@ -86,13 +87,13 @@ test('a colour mode and surface saved before Prismora are kept, applied before f
 test("home: the hosts show the chosen one's config line and command, with no script", async () => {
   const ctx = await browser.newContext({ javaScriptEnabled: false })
   const { page } = await open(ctx, '/')
-  const shown = () => page.locator('fieldset.hosts > div:visible')
+  const shown = () => page.locator('fieldset.pm-choice-grid > div:visible')
   expect(await shown().count()).toBe(1)
-  expect(await shown().textContent()).toContain('adapter: cloudflareAdapter()')
-  await page.locator('fieldset.hosts input[value="node"]').check()
+  expect(await shown().textContent()).toContain(`adapter: ${DEFAULT_HOST}Adapter()`)
+  await page.locator('fieldset.pm-choice-grid input[value="node"]').check()
   expect(await shown().count()).toBe(1)
   expect(await shown().textContent()).toContain('adapter: nodeAdapter()')
-  expect(await shown().locator('.pm-shell-command code').textContent()).toBe(
+  expect((await shown().locator('pm-code-block[prompt]').textContent())?.trim()).toBe(
     'fyrqo build && node dist/node/index.js',
   )
   await ctx.close()
@@ -138,10 +139,10 @@ test('docs render with a table of contents, and ⌘K search finds pages', async 
     id,
   )
   await page.evaluate(() => scrollTo(0, 0))
-  // The page list narrows as you type in its filter ("/" focuses it), and says how many are left.
+  // The page list narrows as you type in its filter, and says how many are left ("/" is the site's search, so the
+  // filter has no shortcut of its own).
   await page.waitForFunction(() => !!customElements.get('pm-nav-filter'))
-  await page.locator('h1').click()
-  await page.keyboard.press('/')
+  await page.locator('.pm-docs-nav pm-nav-filter').locator('input').click()
   await page.keyboard.type('persist')
   const visible = await page
     .locator('.pm-docs-nav .pm-nav a')
@@ -231,11 +232,11 @@ test('home: its facts come from their sources, the rendering visual stays beside
   const { page, errors } = await open(ctx, '/')
   // The announcement is the installed release, linked to its notes.
   const announce = page.locator('.pm-announce')
-  expect((await announce.textContent())?.trim()).toStartWith(FYRQO_VERSION)
+  expect((await announce.textContent())?.trim()).toStartWith(`v${FYRQO_VERSION}`)
   expect(await announce.getAttribute('href')).toEndWith(`/releases/tag/fyrqo%40${FYRQO_VERSION}`)
   // One Lighthouse ring per category CI asserts, at the minimum it asserts.
   expect(await page.locator('.pm-score-value').allTextContents()).toEqual(
-    lighthouse.categories.map((c) => String(c.min)),
+    lighthouse.categories.map((c) => `${c.min}+`),
   )
   // A visual is never wider than half the content, and sits beside its text.
   const box = await page.evaluate(() => {
@@ -362,14 +363,14 @@ test('docs versions: the picker opens the same page in an older version, which s
   // Prismora's combobox over one link per version: the current one is its value, typing narrows the list.
   await page.waitForFunction(() => !!customElements.get('pm-combobox'))
   const field = picker.locator('input')
-  expect(await field.inputValue()).toMatch(/^Fyrqo \d+\.\d+$/)
+  expect(await field.inputValue()).toMatch(/^v\d+\.\d+$/)
   const older = picker.locator(':scope > a:not([aria-current])').first()
   const href = (await older.getAttribute('href')) ?? ''
-  const minor = (await older.textContent())?.replace('Fyrqo ', '') ?? ''
+  const label = (await older.textContent())?.trim() ?? ''
   expect(href).toMatch(/^\/docs\/v\d+\.\d+\/signals$/)
   await field.click()
-  await field.fill(minor)
-  await picker.locator('[role="option"]', { hasText: `Fyrqo ${minor}` }).click()
+  await field.fill(label)
+  await picker.locator('[role="option"]', { hasText: label }).click()
   await page.waitForURL(origin + href)
   await page.waitForSelector(OLDER_DOCS)
   expect(await page.textContent('h1')).toBe('Signals')
