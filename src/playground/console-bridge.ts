@@ -1,6 +1,6 @@
 /**
  * Runs first in every page of the preview (the runner puts it at the top of `<head>`): the page's console and its
- * uncaught errors go to the playground's Console tab too. The playground is the frame's parent, on the same origin.
+ * uncaught errors go to the playground's terminal too. The playground is the frame's parent, on the same origin.
  */
 type Level = 'log' | 'info' | 'warn' | 'error' | 'debug'
 /** Where in a module an error happened: its URL, line and column. */

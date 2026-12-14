@@ -6,7 +6,12 @@
  * playground's runtime.
  */
 import { PREFERENCES_COOKIE, PREFERENCES_MAX_AGE } from 'fyrqo-src/config/defaults.ts'
-import { type AppOptions, createHandler, type Handler } from 'fyrqo-src/server/index.ts'
+import {
+  type AppOptions,
+  createHandler,
+  type Handler,
+  renderToString,
+} from 'fyrqo-src/server/index.ts'
 import {
   CLIENT_ENTRIES,
   type CompiledModule,
@@ -91,7 +96,7 @@ class LoadError extends Error {
 const post = (message: unknown, transfer: Transferable[] = []) =>
   globalThis.postMessage(message, { transfer })
 
-// ---- Logs of the example's server code go to the Console tab ----
+// ---- Logs of the example's server code go to the terminal ----
 const urls = new Map<string, string>() // blob URL → file
 /** The first place in a stack that is one of the example's files (the line is in its compiled server code). */
 function placeOf(stack: string | undefined): Place | undefined {
@@ -133,6 +138,8 @@ interface Loaded {
   base: string
   /** The stylesheets the modules import, in one: the page's CSS, as a build bundles it. */
   css: string
+  /** The `+loading` pages as HTML, for the client router (as `fyrqo build` prerenders them). */
+  loading: string
 }
 let app: Loaded | undefined
 
@@ -271,6 +278,20 @@ async function load(
   }))
   const navigation = navigationOf(ns.get('fyrqo.config.ts'))
   const client = navigation !== 'document'
+  // `+loading` pages, rendered once: the client router shows them while the next page loads. The router matches the
+  // address, which has the preview's prefix.
+  const loading = client
+    ? JSON.stringify(
+        scan.loading.map((l) => ({
+          pattern: base + l.pattern,
+          html: renderToString(() => as(l.file, isLoadingModule, 'a loading page').default(), {
+            resolveIsland: () => undefined,
+            islands: [],
+            dev: false,
+          }),
+        })),
+      )
+    : '[]'
   const declared = [...registry.values()].filter(isPreference)
   const hooksFile = ['src/hooks.ts', 'src/hooks.js'].find((f) => ns.has(f))
   const hooks = hooksFile
@@ -280,8 +301,8 @@ async function load(
     navigation,
     // The preview shows what a dev server shows: error details, no caching surprises.
     dev: true,
-    // No security headers: the preview is a frame of the playground and runs the island loader inline.
-    headers: [],
+    // The default security headers (nosniff, Referrer-Policy), as a built app sends them: neither stops the preview's
+    // frame or its inline island loader.
     // Every page is rendered on request here, so the head script prerendered pages get is not needed.
     ...(declared.length
       ? {
@@ -302,11 +323,12 @@ async function load(
       loader: __PLAYGROUND_LOADER__,
       ...(css ? { css: { href: `${base}/_app/app.css` } } : {}),
       ...(client ? { router: `${RUNTIME}/client/router.js`, build: String(Date.now()) } : {}),
+      ...(loading !== '[]' ? { loading: `${base}/_app/loading.json` } : {}),
     },
     options,
     ...(hooks ? { hooks } : {}),
   })
-  app = { handler, modules, files: new Set(Object.keys(modules)), base, css }
+  app = { handler, modules, files: new Set(Object.keys(modules)), base, css, loading }
   return scan.routes.filter((r) => r.page).map((r) => r.pattern)
 }
 
@@ -355,6 +377,8 @@ function prefixStream(body: ReadableStream<Uint8Array>, base: string): ReadableS
 function browserModule(path: string, loaded: Loaded): Response {
   if (path === '/_app/app.css')
     return new Response(loaded.css, { headers: { 'content-type': 'text/css' } })
+  if (path === '/_app/loading.json')
+    return new Response(loaded.loading, { headers: { 'content-type': 'application/json' } })
   const file = decodeURIComponent(path.slice('/_app/'.length))
   const m = loaded.modules[file]
   if (!m)
@@ -378,26 +402,58 @@ function browserModule(path: string, loaded: Loaded): Response {
   })
 }
 
+/**
+ * A request whose headers keep `Cookie`. A browser's `Request` drops it (a forbidden header name), so the example's
+ * server code would never see the cookies the page passes on (preferences, sessions); a plain `Headers` keeps it.
+ */
+class PreviewRequest extends Request {
+  readonly #headers: Headers
+  constructor(url: URL, init: RequestInit & { headers: [string, string][] }) {
+    super(url, init)
+    this.#headers = new Headers(init.headers)
+  }
+  override get headers(): Headers {
+    return this.#headers
+  }
+}
+
 async function respond(req: WireRequest): Promise<WireResponse> {
   const loaded = app
   if (!loaded) return { status: 503, statusText: 'Loading', headers: [], body: null }
   const url = new URL(req.url)
   if (url.pathname.startsWith('/_app/'))
     return toWire(browserModule(url.pathname, loaded), loaded.base)
-  const request = new Request(url, {
+  const request = new PreviewRequest(url, {
     method: req.method,
     headers: req.headers,
     ...(req.body && req.method !== 'GET' && req.method !== 'HEAD' ? { body: req.body } : {}),
   })
+  const started = performance.now()
+  let res: WireResponse
   try {
-    return toWire(await loaded.handler(request), loaded.base)
+    res = toWire(await loaded.handler(request), loaded.base)
   } catch (e) {
     console.error(e)
-    return { status: 500, statusText: 'Internal Server Error', headers: [], body: null }
+    res = { status: 500, statusText: 'Internal Server Error', headers: [], body: null }
   }
+  // The request log a dev server prints: what was asked, the status, and how long until the response started (a
+  // streamed page goes on after that).
+  const line: LogLine = {
+    source: 'request',
+    level: res.status >= 500 ? 'error' : res.status >= 400 ? 'warn' : 'info',
+    text: `${req.method} ${url.pathname}${url.search}`,
+    status: res.status,
+    ms: Math.round(performance.now() - started),
+  }
+  post({ type: 'log', line })
+  return res
 }
 
 function toWire(res: Response, base: string): WireResponse {
+  // A browser drops Set-Cookie from a response its service worker made, so the page sets them instead: the app's
+  // next requests carry them, as a server's would.
+  const cookies = res.headers.getSetCookie()
+  if (cookies.length) post({ type: 'cookies', cookies })
   const headers: [string, string][] = []
   for (const [k, v] of res.headers) {
     if (k === 'location' && v.startsWith('/') && !v.startsWith('//')) headers.push([k, base + v])

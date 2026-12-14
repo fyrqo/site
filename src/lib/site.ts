@@ -11,6 +11,14 @@ export const NAV = [
   { href: '/brand', label: 'Brand' },
 ]
 
+/**
+ * Pages that are an app filling the window (the playground): the layout leaves out the site's header and footer, and
+ * the page brings its own way back and its own route menu.
+ */
+export const APP_ROUTES = ['/playground']
+export const isApp = (url: URL): boolean =>
+  APP_ROUTES.some((r) => url.pathname === r || url.pathname.startsWith(`${r}/`))
+
 /** True when `href` is the current page or a parent section of it. */
 export const isCurrent = (url: URL, href: string): boolean =>
   href === '/docs'

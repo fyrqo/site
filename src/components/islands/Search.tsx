@@ -35,9 +35,9 @@ const item = (e: Entry): CommandItem => {
 /**
  * Docs search: Prismora's command palette (`<pm-command>`) over `/search.json`. The element and the index are both
  * loaded when search is first opened (⌘K / Ctrl+K, `/`, or the button), not before: most visits never search.
- * A chosen page opens through Fyrqo's client router.
+ * A chosen page opens through Fyrqo's client router. `fill`: the button takes the room its row leaves (a side bar), its text giving way when there is little.
  */
-export function Search() {
+export function Search(props: { fill?: boolean }) {
   let palette: PmCommand | undefined
   let ready: Promise<void> | undefined
   const load = (): Promise<void> =>
@@ -89,7 +89,8 @@ export function Search() {
     <>
       <button
         type="button"
-        class="pm-search-trigger"
+        class={props.fill ? 'pm-search-trigger pm-grow' : 'pm-search-trigger'}
+        data-size={props.fill ? 'sm' : undefined}
         aria-label="Search docs"
         aria-keyshortcuts="Control+K Meta+K /"
         onClick={() => void open()}

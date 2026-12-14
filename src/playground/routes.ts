@@ -39,7 +39,12 @@ const FILE = /(^|\/)\+(page|layout|server|404|error|loading)\.(tsx|ts|jsx|js)$/
 const urlPattern = (dir: string): string =>
   `/${(dir ? dir.split('/') : []).filter((p) => !/^\(.*\)$/.test(p)).join('/')}`
 
-export function scanRouteFiles(all: string[]): { routes: RouteFile[]; fallbacks: FallbackFile[] } {
+export function scanRouteFiles(all: string[]): {
+  routes: RouteFile[]
+  fallbacks: FallbackFile[]
+  /** Each `+loading` page with the URL of its folder, deepest first (the client router shows them). */
+  loading: { pattern: string; file: string }[]
+} {
   const files = all
     .filter((f) => f.startsWith(ROUTES))
     .map((f) => f.slice(ROUTES.length))
@@ -108,7 +113,10 @@ export function scanRouteFiles(all: string[]): { routes: RouteFile[]; fallbacks:
     .map((dir) => bounded<FallbackFile>({ pattern: urlPattern(dir) }, dir))
     .filter((f) => f.error || f.notFound)
     .sort((a, b) => depth(b.pattern) - depth(a.pattern) || a.pattern.localeCompare(b.pattern))
-  return { routes, fallbacks }
+  const loadingFiles = [...loading]
+    .map(([dir, file]) => ({ pattern: urlPattern(dir), file }))
+    .sort((a, b) => depth(b.pattern) - depth(a.pattern) || a.pattern.localeCompare(b.pattern))
+  return { routes, fallbacks, loading: loadingFiles }
 }
 
 // ---- What a module must look like to be one (checked when it is loaded) ----

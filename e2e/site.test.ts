@@ -1,73 +1,27 @@
 /**
- * End-to-end for www.fyrqo.com: docs and search, colour modes, client navigation, and the playground (which compiles
- * and serves its example apps in the browser), in a real browser against the production build.
+ * End-to-end for www.fyrqo.com: docs and search, colour modes, the home page and client navigation, in a real
+ * browser against the production build. The playground has its own file (playground.test.ts).
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { join } from 'node:path'
-import type { Browser, BrowserContext, Frame, Page } from 'playwright-core'
-import { chromium, devices } from 'playwright-core'
+import type { Browser } from 'playwright-core'
+import { devices } from 'playwright-core'
 import { lighthouse } from '../src/generated/lighthouse.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
+import { browser as chrome, open, origin, setup, shows, teardown } from './harness.ts'
 
 /** The banner on a page of older docs. */
 const OLDER_DOCS = '.pm-docs-main > .pm-alert'
 /** The link to a page's source, only on the latest docs. */
 const EDIT_LINK = 'a[href*="/edit/main/docs/guide/"]'
 
-const site = join(import.meta.dir, '..')
-// A port the OS has free (its ephemeral range): a random one in 4900-5199 sometimes hit 5060 or 5061, which Chrome
-// refuses (ERR_UNSAFE_PORT), or one in use.
-const port = (() => {
-  const probe = Bun.serve({ port: 0, fetch: () => new Response() })
-  const free = probe.port
-  probe.stop(true)
-  return free
-})()
-const origin = `http://localhost:${port}`
-let server: ReturnType<typeof Bun.spawn>
 let browser: Browser
 
 beforeAll(async () => {
-  const build = Bun.spawnSync(['bun', 'run', 'build'], {
-    cwd: site,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  if (build.exitCode !== 0) throw new Error(build.stderr.toString() + build.stdout.toString())
-  server = Bun.spawn(['bun', 'run', 'preview', '--port', String(port)], {
-    cwd: site,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  for (let i = 0; i < 80; i++) {
-    try {
-      await fetch(origin)
-      break
-    } catch {
-      await Bun.sleep(100)
-    }
-  }
-  browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome',
-  })
-}, 60_000)
+  await setup()
+  browser = chrome()
+}, 120_000)
 
-afterAll(async () => {
-  await browser?.close()
-  server?.kill()
-})
-
-/** Opens a page and records console errors and uncaught exceptions. */
-async function open(ctx: BrowserContext, path: string): Promise<{ page: Page; errors: string[] }> {
-  const page = await ctx.newPage()
-  const errors: string[] = []
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
-  })
-  page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(origin + path)
-  return { page, errors }
-}
+afterAll(teardown)
 
 test('every page renders without console errors', async () => {
   const ctx = await browser.newContext()
@@ -173,287 +127,6 @@ test('home: the demo islands share the store, and the wire beats on each change'
     () => document.querySelector('.spark-demo output')?.textContent === '1',
   )
   expect([...errors, ...other.errors]).toEqual([])
-  await ctx.close()
-})
-
-// ---- The playground ----
-
-/** The preview frame of the playground page, once it shows a page of the example. */
-async function preview(page: Page): Promise<Frame> {
-  await page.waitForFunction(() =>
-    (
-      document.querySelector('#pg-frame') as HTMLIFrameElement | null
-    )?.contentDocument?.body?.textContent?.trim(),
-  )
-  const frame = page.frames().find((f) => f.url().includes('/playground/preview/'))
-  if (!frame) throw new Error('no preview frame')
-  return frame
-}
-/** Waits until the preview's text contains `text`. */
-const shows = (page: Page, text: string) =>
-  page.waitForFunction(
-    (t) =>
-      (
-        document.querySelector('#pg-frame') as HTMLIFrameElement | null
-      )?.contentDocument?.body?.textContent?.includes(t),
-    text,
-  )
-
-test('playground: an example compiles and runs in the browser, its island hydrates, an edit shows at once', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const { page, errors } = await open(ctx, '/playground?example=counter')
-  await shows(page, 'Static HTML, one island')
-  const frame = await preview(page)
-  // The counter is an island: its click handler came from the compiled module, served from the page's own workers.
-  await frame.getByText('+', { exact: true }).click()
-  await shows(page, 'doubled: 4')
-  // Edit the page: the preview follows without a reload of the playground.
-  await fileItem(page, 'src/routes/+page.tsx').click()
-  await page
-    .locator('#pg-editor .cm-line', { hasText: 'Static HTML, one island' })
-    .getByText('one island')
-    .click()
-  await page.keyboard.press('End')
-  for (let i = 0; i < '</h1>'.length; i++) await page.keyboard.press('ArrowLeft')
-  await page.keyboard.type(', edited')
-  await shows(page, 'one island, edited')
-  // A syntax error shows over the preview, pointing at its file and line, and goes when it is fixed.
-  await page.keyboard.type(' <b>')
-  await page.waitForSelector('#pg-overlay:not([hidden])')
-  expect(await page.locator('#pg-overlay-place').textContent()).toStartWith('src/routes/+page.tsx:')
-  for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace')
-  await page.waitForSelector('#pg-overlay', { state: 'hidden' })
-  // The Compiled view shows the compiler's output for the open file; Islands lists what became one.
-  await page.locator('#pg-views pm-segment[value="compiled"]').click()
-  await page.waitForFunction(() =>
-    document.querySelector('#pg-compiled')?.textContent?.includes('@fyrqo/dom'),
-  )
-  await page.locator('#pg-views pm-segment[value="islands"]').click()
-  expect(await page.locator('#pg-islands th').allTextContents()).toEqual(['Counter'])
-  expect(errors).toEqual([])
-  await ctx.close()
-})
-
-test('playground: the form example posts to its action, which validates and redirects', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const { page, errors } = await open(ctx, '/playground?example=forms')
-  await shows(page, 'Subscribe')
-  let frame = await preview(page)
-  await frame.fill('input[name="email"]', 'not an email')
-  await frame.click('button[type="submit"]')
-  await shows(page, 'Enter an email like you@example.com')
-  frame = await preview(page)
-  // The action kept what was typed.
-  expect(await frame.inputValue('input[name="email"]')).toBe('not an email')
-  await frame.fill('input[name="email"]', 'ada@example.com')
-  await frame.click('button[type="submit"]')
-  await shows(page, "We'll write to ada@example.com.")
-  expect(await page.inputValue('#pg-url')).toBe('/thanks?email=ada%40example.com')
-  expect(errors).toEqual([])
-  await ctx.close()
-})
-
-test('playground: a shared link opens the same files, in another tab', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
-  const { page, errors } = await open(ctx, '/playground?example=counter')
-  await shows(page, 'Static HTML, one island')
-  await fileItem(page, 'src/routes/+page.tsx').click()
-  await page
-    .locator('#pg-editor .cm-line', { hasText: 'Static HTML, one island' })
-    .getByText('one island')
-    .click()
-  await page.keyboard.press('End')
-  for (let i = 0; i < '</h1>'.length; i++) await page.keyboard.press('ArrowLeft')
-  await page.keyboard.type(', shared')
-  await shows(page, 'one island, shared')
-  await page.click('#pg-share')
-  await page.waitForFunction(() => location.hash.startsWith('#code='))
-  const other = await open(
-    ctx,
-    new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash,
-  )
-  await shows(other.page, 'one island, shared')
-  // Reset puts the example back as it was.
-  other.page.once('dialog', (d) => d.accept())
-  await other.page.click('#pg-reset')
-  await other.page.waitForFunction(
-    () =>
-      (
-        document.querySelector('#pg-frame') as HTMLIFrameElement | null
-      )?.contentDocument?.querySelector('h1')?.textContent === 'Static HTML, one island',
-  )
-  expect([...errors, ...other.errors]).toEqual([])
-  await ctx.close()
-})
-
-test('playground: client navigation in the preview, with its loading page and a guard that can cancel', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const { page, errors } = await open(ctx, '/playground?example=navigation')
-  await shows(page, 'Navigation: idle')
-  const frame = await preview(page)
-  // The draft's island has loaded (its module came from the preview's /_app/), so its guard is in place.
-  await frame.waitForFunction(() =>
-    performance
-      .getEntriesByType('resource')
-      .some((e) => e.name.includes('/_app/src/components/Draft.tsx')),
-  )
-  await page.waitForTimeout(200)
-  await frame.fill('input', 'keep me')
-  page.once('dialog', (d) => d.dismiss())
-  await frame.click('a[href$="/slow"]')
-  await page.waitForTimeout(300)
-  expect(await frame.inputValue('input')).toBe('keep me')
-  page.once('dialog', (d) => d.accept())
-  await frame.click('a[href$="/slow"]')
-  await shows(page, 'Loaded at')
-  // One document: the preview's router replaced the page in place.
-  expect(await frame.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1)
-  expect(await page.inputValue('#pg-url')).toBe('/slow')
-  expect(errors).toEqual([])
-  await ctx.close()
-})
-
-/** An entry of the playground's file tree, by its path in the project. */
-const fileItem = (page: Page, path: string) =>
-  page.locator(`#pg-tree pm-tree-item[value="${path}"]`)
-/** The row of a tree entry (a folder's box holds its children too: its own row is at the top). */
-const row = { x: 48, y: 12 }
-/** The paths the file tree shows. */
-const treePaths = (page: Page) =>
-  page
-    .locator('#pg-tree pm-tree-item')
-    .evaluateAll((items) => items.map((i) => i.getAttribute('value') ?? ''))
-/** The entries the file menu shows now. */
-const menuEntries = (page: Page) =>
-  page
-    .locator('#pg-file-menu [role="menuitem"]:visible')
-    .evaluateAll((items) =>
-      items.map((i) => (i instanceof HTMLElement ? (i.dataset.action ?? '') : '')),
-    )
-
-test('playground: the file tree adds, renames, duplicates and deletes, and share and zip keep it', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
-  const { page, errors } = await open(ctx, '/playground?example=routing')
-  await shows(page, 'All posts')
-  // The example's files are a tree under its entry: src/ is its top, folders first.
-  expect((await treePaths(page)).slice(0, 3)).toEqual(['src/lib', 'src/lib/posts.ts', 'src/routes'])
-  expect(await page.locator('#pg-crumbs').textContent()).toBe('routesposts[slug]+page.tsx')
-
-  // A right-click on a folder: its menu; New file, named in place, with a wrong name refused first.
-  await fileItem(page, 'src/routes').click({ button: 'right', position: row })
-  expect(await menuEntries(page)).toEqual(['new-file', 'new-folder', 'rename', 'delete'])
-  await page.click('#pg-file-menu [data-action="new-file"]')
-  const field = page.locator('#pg-tree input')
-  await field.waitFor()
-  await field.fill('+page.tsx')
-  await field.press('Enter')
-  expect(await field.getAttribute('aria-invalid')).toBe('true')
-  await field.fill('notes.ts')
-  await field.press('Enter')
-  await fileItem(page, 'src/routes/notes.ts').waitFor()
-  expect(await page.locator('#pg-crumbs').textContent()).toBe('routesnotes.ts')
-  // New and changed files carry a dot, in the tree and beside the path.
-  expect(await fileItem(page, 'src/routes/notes.ts').locator('[data-changed]').count()).toBe(1)
-  expect(await page.locator('#pg-crumbs + [data-changed]').count()).toBe(1)
-
-  // The keyboard: Delete asks first, in a dialog; Cancel keeps the file, Delete takes it away.
-  await fileItem(page, 'src/routes/notes.ts').focus()
-  await page.keyboard.press('Delete')
-  await page.locator('#pg-confirm[open]').waitFor()
-  await page.click('#pg-confirm button[value="cancel"]')
-  expect(await treePaths(page)).toContain('src/routes/notes.ts')
-  await fileItem(page, 'src/routes/notes.ts').focus()
-  // At once, as a quick hand does: the first question's close arrives after the second opened.
-  await page.keyboard.press('Delete')
-  await page.click('#pg-confirm button[value="delete"]')
-  await page.waitForFunction(
-    () => !document.querySelector('#pg-tree pm-tree-item[value="src/routes/notes.ts"]'),
-  )
-
-  // F2 renames a route folder in place; the preview, on a page inside it, follows to the new URL.
-  const frame = await preview(page)
-  await frame.click('a[href$="/posts/hello"]')
-  await page.waitForFunction(
-    () => (document.querySelector('#pg-url') as HTMLInputElement).value === '/posts/hello',
-  )
-  await fileItem(page, 'src/routes/posts').focus()
-  await page.keyboard.press('F2')
-  await field.waitFor()
-  await field.fill('articles')
-  await field.press('Enter')
-  await fileItem(page, 'src/routes/articles/[slug]/+page.tsx').waitFor()
-  await page.waitForFunction(
-    () => (document.querySelector('#pg-url') as HTMLInputElement).value === '/articles/hello',
-  )
-  await shows(page, 'Hello, Fyrqo')
-
-  // The "…" button opens the same menu, with a file's entries; Duplicate makes a copy beside it.
-  await fileItem(page, 'src/app.css').hover()
-  await fileItem(page, 'src/app.css').locator('button[data-more]').click()
-  expect(await menuEntries(page)).toEqual(['rename', 'duplicate', 'delete'])
-  await page.click('#pg-file-menu [data-action="duplicate"]')
-  await fileItem(page, 'src/app-copy.css').waitFor()
-
-  // A right-click on the example itself: a new folder at the top, kept though it holds no file.
-  await page.locator('a[data-example="routing"]').click({ button: 'right' })
-  expect(await menuEntries(page)).toEqual(['new-file', 'new-folder'])
-  await page.click('#pg-file-menu [data-action="new-folder"]')
-  await field.waitFor()
-  await field.fill('drafts')
-  await field.press('Enter')
-  await fileItem(page, 'src/drafts').waitFor()
-
-  // The zip holds the renamed route, the copy and the empty folder.
-  const download = page.waitForEvent('download')
-  await page.click('#pg-zip')
-  const zipPath = await (await download).path()
-  const zip = new TextDecoder().decode(await Bun.file(zipPath).arrayBuffer())
-  for (const entry of [
-    'fyrqo-routing/src/routes/articles/[slug]/+page.tsx',
-    'fyrqo-routing/src/app-copy.css',
-    'fyrqo-routing/src/drafts/',
-  ])
-    expect(zip).toContain(entry)
-  expect(zip).not.toContain('src/routes/posts/')
-
-  // A shared link opens the same tree.
-  await page.click('#pg-share')
-  await page.waitForFunction(() => location.hash.startsWith('#code='))
-  const url = new URL(page.url())
-  const other = await open(ctx, url.pathname + url.search + url.hash)
-  await other.page.locator('#pg-tree pm-tree-item[value="src/drafts"]').waitFor()
-  const shared = await treePaths(other.page)
-  expect(shared).toContain('src/routes/articles/[slug]/+page.tsx')
-  expect(shared).toContain('src/app-copy.css')
-  expect([...errors, ...other.errors]).toEqual([])
-  await ctx.close()
-})
-
-test('playground: on a phone the panes are views of one column', async () => {
-  const ctx = await browser.newContext({ ...devices['Pixel 7'] })
-  const { page, errors } = await open(ctx, '/playground')
-  await page.click('a[data-example="cart"]')
-  await shows(page, 'Cart: 0 item(s)')
-  const visible = (id: string) => page.locator(`#${id}`).isVisible()
-  expect(await visible('pg-frame')).toBe(true)
-  expect(await visible('pg-editor')).toBe(false)
-  await (await preview(page)).getByText('Add Ember tee').click()
-  await shows(page, 'Cart: 1 item(s)')
-  await page.locator('#pg-views-narrow pm-segment[value="code"]').click()
-  await page.waitForFunction(() => document.querySelector('#pg-editor')?.checkVisibility())
-  expect(await visible('pg-frame')).toBe(false)
-  // Back to the preview: the frame kept its page and its island's state (it was not reloaded).
-  await page.locator('#pg-views-narrow pm-segment[value="preview"]').click()
-  expect(await visible('pg-frame')).toBe(true)
-  await shows(page, 'Cart: 1 item(s)')
-  // The files are in the list's view, under the example; choosing one opens it in the code view.
-  await page.click('#pg-back')
-  await fileItem(page, 'src/stores/cart.ts').click()
-  await page.waitForFunction(() => document.querySelector('#pg-editor')?.checkVisibility())
-  expect(await page.locator('#pg-crumbs').textContent()).toBe('storescart.ts')
-  expect(errors).toEqual([])
   await ctx.close()
 })
 
@@ -758,6 +431,9 @@ test('client navigation updates the page in place, keeping islands, stores and l
   await page.waitForFunction(() => location.pathname === '/playground')
   await shows(page, 'Static HTML, one island')
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
+  // The playground is a full-screen app: no site header, and its way back is the page the reader came from.
+  expect(await page.locator('.pm-site-header').count()).toBe(0)
+  expect(await page.getAttribute('#pg-exit', 'href')).toBe('/docs/signals')
   // Unknown URLs render the 404 page in place.
   await page.evaluate(() => {
     const a = document.createElement('a')

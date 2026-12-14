@@ -77,13 +77,20 @@ export interface WireResponse {
   body: ReadableStream<Uint8Array> | ArrayBuffer | null
 }
 
-/** A line for the Console tab, from the preview page or the server worker. */
+/** Who said a line of the terminal: the compiler, the preview's server (a request it answered, or its console), or
+ * the preview's pages (their console). */
+export const LOG_SOURCES = ['compiler', 'request', 'server', 'browser'] as const
+export const LOG_LEVELS = ['log', 'info', 'warn', 'error', 'debug'] as const
+/** A line for the terminal. */
 export interface LogLine {
-  source: 'browser' | 'server'
-  level: 'log' | 'info' | 'warn' | 'error' | 'debug'
+  source: (typeof LOG_SOURCES)[number]
+  level: (typeof LOG_LEVELS)[number]
   text: string
   /** For an error: where in the example's files it happened, when the stack names one. */
   place?: Place
+  /** For a request the server answered: its status, and how long until the response started, in ms. */
+  status?: number
+  ms?: number
 }
 
 /** Server worker: load (or reload) the app from compiled modules. */
@@ -148,11 +155,16 @@ export const isPlace = (v: unknown): v is Place =>
   typeof v.file === 'string' &&
   typeof v.line === 'number' &&
   typeof v.column === 'number'
+const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
+  list.some((x) => x === v)
 export const isLogLine = (v: unknown): v is LogLine =>
   isRecord(v) &&
   typeof v.text === 'string' &&
-  typeof v.level === 'string' &&
-  typeof v.source === 'string'
+  isOneOf(LOG_LEVELS, v.level) &&
+  isOneOf(LOG_SOURCES, v.source) &&
+  (v.place === undefined || isPlace(v.place)) &&
+  (v.status === undefined || typeof v.status === 'number') &&
+  (v.ms === undefined || typeof v.ms === 'number')
 const isSpecifier = (s: unknown): s is Specifier =>
   isRecord(s) &&
   typeof s.start === 'number' &&
@@ -196,3 +208,14 @@ export const toStrings = (v: unknown): Record<string, string> =>
         Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string'),
       )
     : {}
+
+/**
+ * A Set-Cookie of the app as the page can set it: script cannot set HttpOnly cookies, nor ones for another domain, so
+ * those attributes go (the preview's pages could read such a cookie, which a real server's would not let them).
+ */
+export function pageCookie(setCookie: string): string {
+  return setCookie
+    .split(';')
+    .filter((part) => !/^\s*(httponly|domain)\b/i.test(part))
+    .join(';')
+}

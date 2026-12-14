@@ -3,6 +3,7 @@
  * folder on disk, and the sizes the Islands tab shows. Browser APIs only (CompressionStream, Blob, the File System
  * Access API where there is one).
  */
+import { STRICT_OPTIONS } from 'fyrqo-src/config/defaults.ts'
 import type { Files } from './protocol.ts'
 
 /** What a shared link holds. */
@@ -79,7 +80,12 @@ export async function sizes(text: string): Promise<{ raw: number; gzip: number }
   }
 }
 
-/** The files a downloaded example needs besides its own to install and run: a package.json and a tsconfig.json. */
+/**
+ * The files a downloaded example needs besides its own to install and run: a package.json, a tsconfig.json with the
+ * options `fyrqo build` requires, and a fyrqo.config.ts. The examples use what only the TypeScript runtime runs
+ * (stores, dates, regular expressions), so the config says the app is not portable to the Rust one: without it the
+ * build refuses them.
+ */
 export function projectFiles(name: string, files: Files, version: string): Files {
   const out: Files = { ...files }
   out['package.json'] ??= `${JSON.stringify(
@@ -98,7 +104,7 @@ export function projectFiles(name: string, files: Files, version: string): Files
       compilerOptions: {
         jsx: 'preserve',
         jsxImportSource: 'fyrqo',
-        strict: true,
+        ...Object.fromEntries(STRICT_OPTIONS.map((o) => [o, true])),
         module: 'preserve',
         moduleResolution: 'bundler',
         allowImportingTsExtensions: true,
@@ -109,6 +115,8 @@ export function projectFiles(name: string, files: Files, version: string): Files
     null,
     2,
   )}\n`
+  out['fyrqo.config.ts'] ??=
+    "import { defineConfig } from 'fyrqo/config'\n\n// TypeScript runtime only: the example uses stores, dates and regular expressions.\nexport default defineConfig({ portable: false })\n"
   return out
 }
 

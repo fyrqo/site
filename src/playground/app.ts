@@ -11,6 +11,7 @@ import { FYRQO_VERSION } from '../generated/version.ts'
 import { createEditor, type Editor } from './editor.ts'
 import { changedDot, createFileTree } from './file-tree.ts'
 import { followRename, moved, removed, renamed, shown } from './files.ts'
+import { createLayout, type Tab } from './layout.ts'
 import {
   canWriteFolder,
   decodeShared,
@@ -31,21 +32,19 @@ import {
   type LogLine,
   type Place,
   PREVIEW,
+  pageCookie,
   RUNTIME,
   toFailures,
   toModules,
 } from './protocol.ts'
+import { createTerminal } from './terminal.ts'
 
 /** How long the playground waits after a keystroke before it compiles again. */
 const DEBOUNCE = 300
-/** Below this width the panes are views of one column (Prismora's master-detail switches at the same width). */
-const NARROW = '(width < 48rem)'
-/** Console lines kept. */
-const MAX_LINES = 500
 
-type View = 'code' | 'preview' | 'console' | 'compiled' | 'islands'
-const isView = (v: unknown): v is View =>
-  v === 'code' || v === 'preview' || v === 'console' || v === 'compiled' || v === 'islands'
+/** The output side's views. */
+type View = 'preview' | 'compiled' | 'islands'
+const isView = (v: unknown): v is View => v === 'preview' || v === 'compiled' || v === 'islands'
 
 /** An element of the page by id, of the expected kind. */
 function el<T extends Element>(root: ParentNode, id: string, kind: { new (): T; prototype: T }): T {
@@ -60,25 +59,26 @@ const detailValue = (e: Event): string => {
 }
 const newId = () => Math.random().toString(36).slice(2, 10)
 
-/** Starts the playground in `root` (#pg); returns what stops it. */
-export function start(root: HTMLElement): () => void {
+/** The running playground: what stops it, and whether the reader changed the example (leaving loses that). */
+export interface Running {
+  stop(): void
+  dirty(): boolean
+}
+
+/** Starts the playground in `root` (#pg). */
+export function start(root: HTMLElement): Running {
   const page = root.ownerDocument
   const $ = <T extends Element>(id: string, kind: { new (): T; prototype: T }) => el(page, id, kind)
-  const layout = $('pg-layout', HTMLElement)
-  const split = $('pg-split', HTMLElement)
-  const code = $('pg-code', HTMLElement)
   const out = $('pg-out', HTMLElement)
   const frame = $('pg-frame', HTMLIFrameElement)
   const urlInput = $('pg-url', HTMLInputElement)
   const routesList = $('pg-routes', HTMLDataListElement)
   const openLink = $('pg-open', HTMLAnchorElement)
-  const consoleList = $('pg-console', HTMLOListElement)
-  const consoleEmpty = $('pg-console-empty', HTMLElement)
   const crumbs = $('pg-crumbs', HTMLOListElement)
   const copyPath = $('pg-copy-path', HTMLElement)
   const overlay = $('pg-overlay', HTMLElement)
-  const viewsWide = $('pg-views', HTMLElement)
-  const viewsNarrow = $('pg-views-narrow', HTMLElement)
+  const views = $('pg-views', HTMLElement)
+  const statusText = $('pg-status-text', HTMLElement)
   const editorHost = $('pg-editor', HTMLElement)
   const compiledHost = $('pg-compiled', HTMLElement)
   const compiledNote = $('pg-compiled-note', HTMLElement)
@@ -90,7 +90,6 @@ export function start(root: HTMLElement): () => void {
     zip: $('pg-zip', HTMLButtonElement),
     folder: $('pg-folder', HTMLButtonElement),
     reload: $('pg-reload', HTMLButtonElement),
-    back: $('pg-back', HTMLButtonElement),
     place: $('pg-overlay-place', HTMLButtonElement),
   }
 
@@ -115,8 +114,97 @@ export function start(root: HTMLElement): () => void {
   let mode: 'dom' | 'ssr' = 'dom'
   let compileId = 0
   let loadId = 0
+  /** The routes of the running app, for the terminal's `routes`. */
+  let routes: string[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
   let compiledView: Editor | undefined
+
+  // ---- Terminal ----
+  const termToggle = $('pg-term-toggle', HTMLButtonElement)
+  const errorBadge = $('pg-term-errors', HTMLElement)
+  const warningBadge = $('pg-term-warnings', HTMLElement)
+  const tabs = $('pg-tabs', HTMLElement)
+  const terminal = createTerminal(
+    page,
+    {
+      list: $('pg-term', HTMLOListElement),
+      scroll: $('pg-term-scroll', HTMLElement),
+      source: $('pg-term-source', HTMLSelectElement),
+      filter: $('pg-term-filter', HTMLInputElement),
+      clear: $('pg-term-clear', HTMLButtonElement),
+      follow: $('pg-term-follow', HTMLButtonElement),
+      prompt: $('pg-term-prompt', HTMLFormElement),
+      input: $('pg-term-input', HTMLInputElement),
+    },
+    {
+      goTo: (place) => goTo(place),
+      command,
+      counted(errors, warnings) {
+        errorBadge.hidden = errors === 0
+        errorBadge.textContent = String(errors)
+        errorBadge.setAttribute('aria-label', `${errors} error${errors === 1 ? '' : 's'}`)
+        warningBadge.hidden = warnings === 0
+        warningBadge.textContent = String(warnings)
+        warningBadge.setAttribute('aria-label', `${warnings} warning${warnings === 1 ? '' : 's'}`)
+        tabs
+          .querySelector('pm-segment[value="terminal"]')
+          ?.replaceChildren(errors ? `Terminal (${errors})` : 'Terminal')
+      },
+    },
+  )
+  off.push(() => terminal.destroy())
+  function log(line: LogLine) {
+    terminal.log(line)
+  }
+  /** The status line under the regions: what the compiler and the server last did. */
+  const status = (text: string) => {
+    statusText.textContent = text
+  }
+  /** The terminal's commands that need the playground: routes, curl, open. */
+  async function command(name: string, arg: string): Promise<boolean> {
+    if (name === 'routes') {
+      terminal.say(routes.length ? routes.join('\n') : 'No pages: the app did not start.')
+      return true
+    }
+    if (name === 'open') {
+      navigate(arg || '/')
+      if (layout.narrow) layout.show('preview')
+      return true
+    }
+    if (name !== 'curl') return false
+    const headOnly = /(^|\s)-I(\s|$)/.test(arg)
+    const target = arg.replace(/(^|\s)-I(\s|$)/, ' ').trim() || '/'
+    const fetcher = frame.contentWindow?.fetch
+    if (!fetcher) {
+      terminal.say('The preview is not running.', 'warn')
+      return true
+    }
+    // From the preview's page, so the request goes through its service worker to the app, as the page's own would.
+    try {
+      const res = await fetcher(base + (target.startsWith('/') ? target : `/${target}`), {
+        redirect: 'manual',
+        headers: { accept: 'application/json, text/html;q=0.9, */*;q=0.8' },
+      })
+      if (res.type === 'opaqueredirect') {
+        terminal.say(
+          'A redirect (the browser does not show where to from here: open the path to follow it).',
+        )
+        return true
+      }
+      const head = [`HTTP ${res.status} ${res.statusText}`]
+      for (const [k, v] of res.headers) head.push(`${k}: ${v}`)
+      terminal.say(head.join('\n'), res.status >= 400 ? 'warn' : 'log')
+      if (!headOnly) {
+        const text = await res.text()
+        terminal.say(
+          text.length > 4000 ? `${text.slice(0, 4000)}\n… (${text.length} characters)` : text,
+        )
+      }
+    } catch (e) {
+      terminal.say(`curl: ${String(e)}`, 'error')
+    }
+    return true
+  }
 
   // ---- Workers ----
   const compiler = new Worker(`${RUNTIME}/compiler.js`, { type: 'module', name: 'fyrqo-compiler' })
@@ -137,13 +225,17 @@ export function start(root: HTMLElement): () => void {
     if (d.type === 'ready') {
       compilerReady = true
       if (typeof d.error === 'string')
-        log({ source: 'browser', level: 'error', text: `The compiler could not start: ${d.error}` })
+        log({
+          source: 'compiler',
+          level: 'error',
+          text: `The compiler could not start: ${d.error}`,
+        })
       run()
     } else if (d.type === 'compiled' && d.id === compileId) compiled(d)
   })
   on(compiler, 'error', (e) =>
     log({
-      source: 'browser',
+      source: 'compiler',
       level: 'error',
       text: `The compiler failed: ${e instanceof ErrorEvent ? e.message : 'unknown error'}`,
     }),
@@ -155,7 +247,11 @@ export function start(root: HTMLElement): () => void {
       serverReady = true
       run()
     } else if (d.type === 'log' && isLogLine(d.line)) log(d.line)
-    else if (d.type === 'loaded' && d.id === loadId) loaded(d)
+    else if (d.type === 'cookies' && Array.isArray(d.cookies)) {
+      for (const c of d.cookies) {
+        if (typeof c === 'string') page.cookie = pageCookie(c)
+      }
+    } else if (d.type === 'loaded' && d.id === loadId) loaded(d)
   })
   on(server, 'error', (e) =>
     log({
@@ -262,23 +358,34 @@ export function start(root: HTMLElement): () => void {
     compiler.postMessage({ type: 'compile', id: compileId, files })
   }
   function compiled(d: Record<string, unknown>) {
-    modules = isRecord(d.modules) ? toModules(d.modules) : {}
+    const next = isRecord(d.modules) ? toModules(d.modules) : {}
     errors = isRecord(d.errors) ? toFailures(d.errors) : {}
-    renderCompiled()
-    void renderIslands()
     const failed = Object.entries(errors)
+    const ms = typeof d.ms === 'number' ? Math.round(d.ms) : 0
     if (failed.length) {
+      // The preview keeps its last good page: the app is not reloaded until the files compile again.
       for (const [file, f] of failed)
         log({
-          source: 'browser',
+          source: 'compiler',
           level: 'error',
           text: `${file}: ${f.message}`,
           ...(f.place ? { place: f.place } : {}),
         })
       const [file, f] = failed[0] ?? ['', { message: '' }]
       showOverlay(`Could not compile ${file}`, f.message, f.place)
+      status(`${failed.length} file${failed.length > 1 ? 's' : ''} failed to compile`)
       return
     }
+    modules = next
+    renderCompiled()
+    void renderIslands()
+    const count = Object.keys(modules).length
+    log({
+      source: 'compiler',
+      level: 'info',
+      text: `Compiled ${count} file${count === 1 ? '' : 's'} in ${ms} ms`,
+    })
+    status(`Compiled ${count} file${count === 1 ? '' : 's'} in ${ms} ms`)
     loadId++
     const islands: Record<string, string> = {}
     for (const [file, m] of Object.entries(modules))
@@ -296,7 +403,7 @@ export function start(root: HTMLElement): () => void {
     })
   }
   function loaded(d: Record<string, unknown>) {
-    const routes = Array.isArray(d.routes)
+    routes = Array.isArray(d.routes)
       ? d.routes.filter((r): r is string => typeof r === 'string')
       : []
     routesList.replaceChildren(
@@ -307,6 +414,7 @@ export function start(root: HTMLElement): () => void {
       const place = isPlace(error.place) ? error.place : undefined
       log({ source: 'server', level: 'error', text: error.message, ...(place ? { place } : {}) })
       showOverlay('The app could not start', error.message, place)
+      status('The app could not start')
       return
     }
     hideOverlay()
@@ -362,66 +470,18 @@ export function start(root: HTMLElement): () => void {
   /** Opens a place: a source line in the editor, a compiled one in the Compiled view. */
   function goTo(place: Place) {
     if (!(place.file in files)) return
+    openFile(place.file)
     if (place.compiled) {
-      openFile(place.file)
       mode = place.compiled
       modeBar.setAttribute('value', mode)
-      show('compiled')
+      showView('compiled')
+      if (layout.narrow) layout.show('preview')
       renderCompiled()
       compiledView?.reveal(place.line, place.column)
     } else {
-      openFile(place.file)
-      show('code')
+      if (layout.narrow) layout.show('code')
       editor.reveal(place.line, place.column)
     }
-  }
-
-  // ---- Console ----
-  let errorCount = 0
-  function log(line: LogLine) {
-    // Every line is an alert, so a long path or stack wraps inside it; its tone says how bad it is.
-    const item = page.createElement('li')
-    item.className = 'pm-alert'
-    item.dataset.tone =
-      line.level === 'error' ? 'danger' : line.level === 'warn' ? 'warning' : 'neutral'
-    const body = page.createElement('p')
-    body.className = 'pm-alert-body'
-    const badge = page.createElement('span')
-    badge.className = 'pm-badge'
-    badge.dataset.variant = 'outline'
-    badge.textContent = line.source
-    body.append(badge, ' ', line.text)
-    item.append(body)
-    if (line.place) {
-      const place = line.place
-      const go = page.createElement('button')
-      go.type = 'button'
-      go.className = 'pm-button'
-      go.dataset.variant = 'link'
-      go.dataset.size = 'sm'
-      go.textContent = `${place.file}:${place.line}:${place.column}`
-      go.addEventListener('click', () => goTo(place))
-      const at = page.createElement('p')
-      at.className = 'pm-alert-body'
-      at.append(go)
-      item.append(at)
-    }
-    consoleList.append(item)
-    consoleEmpty.hidden = true
-    while (consoleList.children.length > MAX_LINES) consoleList.firstElementChild?.remove()
-    item.scrollIntoView({ block: 'nearest' })
-    if (line.level === 'error') {
-      errorCount++
-      for (const bar of [viewsWide, viewsNarrow])
-        bar.querySelector('pm-segment[value="console"]')?.replaceChildren(`Console (${errorCount})`)
-    }
-  }
-  function clearConsole() {
-    consoleList.replaceChildren()
-    consoleEmpty.hidden = false
-    errorCount = 0
-    for (const bar of [viewsWide, viewsNarrow])
-      bar.querySelector('pm-segment[value="console"]')?.replaceChildren('Console')
   }
 
   // ---- Compiled and islands ----
@@ -497,10 +557,7 @@ export function start(root: HTMLElement): () => void {
       modified,
       openFile(file) {
         openFile(file)
-        if (narrow.matches) {
-          layout.dataset.view = 'detail'
-          show('code')
-        }
+        if (layout.narrow) layout.show('code')
       },
       create(file, folder, text) {
         if (folder) folders = [...folders, file]
@@ -585,7 +642,7 @@ export function start(root: HTMLElement): () => void {
         // The example's files open under it in the list; the one before folds away.
         tree.placeUnder(a.parentElement ?? a)
       } else a.removeAttribute('aria-current')
-    clearConsole()
+    terminal.clear()
     hideOverlay()
     openFile(
       from && from.open in files
@@ -615,11 +672,7 @@ export function start(root: HTMLElement): () => void {
     history.pushState(null, '', `/playground?example=${next.id}`)
     address = location.search + location.hash
     load(next)
-    layout.dataset.view = 'detail'
-    if (narrow.matches) show('preview')
-  })
-  on(buttons.back, 'click', () => {
-    delete layout.dataset.view
+    if (layout.narrow) layout.show('preview')
   })
   // Back and forward between examples. A popstate that keeps the address (the router's history entry for an open
   // menu or dialog, which Back closes) is not one: the example stays as it is.
@@ -638,13 +691,10 @@ export function start(root: HTMLElement): () => void {
     const shared = await decodeShared(location.hash)
     if (shared) {
       load(byId(shared.example) ?? example, shared)
-      layout.dataset.view = 'detail'
       return
     }
     const id = new URLSearchParams(location.search).get('example')
-    const next = byId(id)
-    if (next) layout.dataset.view = 'detail'
-    load(next ?? example)
+    load(byId(id) ?? example)
   }
 
   // ---- Toolbar ----
@@ -703,56 +753,34 @@ export function start(root: HTMLElement): () => void {
     }, 1600)
   }
 
-  // ---- Views: side by side on a wide screen, one at a time on a narrow one ----
-  const narrow = matchMedia(NARROW)
-  let position = '50'
-  function show(next: View) {
+  // ---- Regions: split views on a wide screen, tabs of one column on a phone ----
+  const layout = createLayout(
+    {
+      side: $('pg-side-split', HTMLElement),
+      term: $('pg-term-split', HTMLElement),
+      split: $('pg-split', HTMLElement),
+      tabs,
+      status: $('pg-status', HTMLElement),
+      toggle: termToggle,
+      close: $('pg-term-close', HTMLButtonElement),
+    },
+    (tab: Tab) => {
+      if (tab === 'preview' && view === 'compiled') renderCompiled()
+    },
+  )
+  off.push(() => layout.destroy())
+  /** Shows one of the output side's views. */
+  function showView(next: View) {
     view = next
-    const outView = next === 'code' ? 'preview' : next
     for (const panel of out.querySelectorAll<HTMLElement>('[data-view]'))
-      panel.hidden = panel.dataset.view !== outView
-    if (next !== 'code') viewsWide.setAttribute('value', next)
-    viewsNarrow.setAttribute('value', next)
-    if (narrow.matches) {
-      // One pane shows: the one in the splitter's first slot, at its full size (the separator is past the edge).
-      // The other is hidden, not removed, so the preview's frame keeps its page.
-      code.slot = next === 'code' ? 'start' : 'end'
-      out.slot = next === 'code' ? 'end' : 'start'
-      code.hidden = next !== 'code'
-      out.hidden = next === 'code'
-    }
+      panel.hidden = panel.dataset.view !== next
+    views.setAttribute('value', next)
     if (next === 'compiled') renderCompiled()
   }
-  const limits = (min: string, max: string, at: string) => {
-    split.setAttribute('min', min)
-    split.setAttribute('max', max)
-    split.setAttribute('position', at)
-  }
-  function arrange() {
-    const small = narrow.matches
-    viewsNarrow.hidden = !small
-    viewsWide.hidden = small
-    if (small) {
-      position = split.getAttribute('position') ?? position
-      limits('0', '100', '100')
-      split.toggleAttribute('disabled', true)
-    } else {
-      limits('20', '80', position)
-      split.removeAttribute('disabled')
-      code.slot = 'start'
-      out.slot = 'end'
-      code.hidden = false
-      out.hidden = false
-      if (view === 'code') view = 'preview'
-    }
-    show(view)
-  }
-  on(narrow, 'change', arrange)
-  for (const bar of [viewsWide, viewsNarrow])
-    on(bar, 'pm-change', (e) => {
-      const v = detailValue(e)
-      if (isView(v)) show(v)
-    })
+  on(views, 'pm-change', (e) => {
+    const v = detailValue(e)
+    if (isView(v)) showView(v)
+  })
   on(modeBar, 'pm-change', (e) => {
     const v = detailValue(e)
     if (v === 'dom' || v === 'ssr') {
@@ -761,15 +789,60 @@ export function start(root: HTMLElement): () => void {
     }
   })
 
+  // ---- The way back: to the page the reader came from on this site, else home ----
+  backTo($('pg-exit', HTMLAnchorElement))
+  const unload = (e: Event) => {
+    if (dirty()) e.preventDefault()
+  }
+  on(window, 'beforeunload', unload)
+
   // ---- Go ----
-  arrange()
+  showView(view)
   for (const b of Object.values(buttons))
     if (b instanceof HTMLButtonElement && b !== buttons.folder) b.disabled = false
   void fromAddress()
-  return () => {
-    clearTimeout(timer)
-    for (const f of off.splice(0)) f()
-    compiledView?.destroy()
+  return {
+    stop() {
+      clearTimeout(timer)
+      for (const f of off.splice(0)) f()
+      compiledView?.destroy()
+    },
+    dirty,
+  }
+}
+
+/**
+ * Points the back link at the page the reader came from: the latest entry of this tab's history on this site that is
+ * not the playground (the Navigation API knows them, client navigations included), else the referrer when it is this
+ * site, else home.
+ */
+function backTo(link: HTMLAnchorElement) {
+  const here = (u: URL) => u.origin === location.origin && !u.pathname.startsWith('/playground')
+  const nav: unknown = Reflect.get(window, 'navigation')
+  const entries: unknown = isRecord(nav) && typeof nav.entries === 'function' ? nav.entries() : []
+  const current: unknown = isRecord(nav) ? nav.currentEntry : undefined
+  const at = isRecord(current) && typeof current.index === 'number' ? current.index : -1
+  if (Array.isArray(entries))
+    for (let i = Math.min(at, entries.length) - 1; i >= 0; i--) {
+      const entry: unknown = entries[i]
+      const url = isRecord(entry) && typeof entry.url === 'string' ? new URL(entry.url) : undefined
+      if (url && here(url)) {
+        link.href = url.pathname + url.search + url.hash
+        return
+      }
+    }
+  const from = referrerPath()
+  if (from) link.href = from
+}
+/** The referrer's path, when it is a page of this site other than the playground. */
+function referrerPath(): string {
+  try {
+    const u = new URL(document.referrer)
+    return u.origin === location.origin && !u.pathname.startsWith('/playground')
+      ? u.pathname + u.search + u.hash
+      : ''
+  } catch {
+    return ''
   }
 }
 
