@@ -3,110 +3,174 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { SITE } from '../src/lib/site.ts'
-import { checkOutput, internalUrls, readPages, resolves } from './check-output.ts'
+import { checkOutput, internalUrls, readPages, readRedirects, resolves } from './check-output.ts'
 
-const dir = mkdtempSync(join(tmpdir(), 'fyrqo-site-output-'))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const dirs: string[] = []
+afterAll(() => {
+  for (const d of dirs) rmSync(d, { recursive: true, force: true })
+})
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-
-function put(file: string, body: string | Uint8Array): void {
-  mkdirSync(dirname(join(dir, file)), { recursive: true })
-  writeFileSync(join(dir, file), body)
-}
-
-/** A page with its preview image, plus `head` and `body`. */
-function page(path: string, head: string, body = ''): void {
-  const og = `og${path === '/' ? '/index' : path}.png`
-  put(og, PNG)
-  put(
-    path === '/' ? 'index.html' : `${path.slice(1)}.html`,
-    `<html><head><meta property="og:image" content="${SITE}/${og}">${head}</head><body>${body}</body></html>`,
-  )
-}
-
 const noindex = '<meta name="robots" content="noindex">'
 const canonical = (to: string) => `<link rel="canonical" href="${SITE}${to}">`
 
+/** A fixture site of its own for each test: `put` writes a file, `page` a page with its preview image. */
+function site() {
+  const dir = mkdtempSync(join(tmpdir(), 'fyrqo-site-output-'))
+  dirs.push(dir)
+  const put = (file: string, body: string | Uint8Array): void => {
+    mkdirSync(dirname(join(dir, file)), { recursive: true })
+    writeFileSync(join(dir, file), body)
+  }
+  const page = (path: string, head: string, body = ''): void => {
+    const og = `og${path === '/' ? '/index' : path}.png`
+    put(og, PNG)
+    put(
+      path === '/' ? 'index.html' : `${path.slice(1)}.html`,
+      `<html><head><meta property="og:image" content="${SITE}/${og}">${head}</head><body>${body}</body></html>`,
+    )
+  }
+  return { dir, put, page }
+}
+
+/** A consistent site: home, two latest docs pages, an older one, its search index, sitemap, llms files. */
+function consistent() {
+  const s = site()
+  s.page('/', '', '<a href="/docs">Docs</a><a href="https://example.com">x</a><a href="/old">moved</a>')
+  s.page('/docs', canonical('/docs'), '<h2 id="a">A</h2><a href="/docs/signals#b">Signals</a><a href="/docs/v0.6/signals">0.6</a>')
+  s.page(
+    '/docs/signals',
+    `${canonical('/docs/signals')}<link rel="alternate" href="/docs/signals.md">`,
+    '<h2 id="b">B</h2><a href="/docs#a">x</a><a href="#b">here</a><img srcset="/i-1.png 1x, /i-2.png 2x" alt="">',
+  )
+  s.put('i-1.png', PNG)
+  s.put('i-2.png', PNG)
+  s.put('docs/signals.md', '# Signals')
+  s.page('/docs/v0.6/signals', noindex + canonical('/docs/signals'), '<a href="/docs/signals">latest</a>')
+  s.put(
+    'sitemap.xml',
+    ['/', '/docs', '/docs/signals'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
+  )
+  s.put('llms.txt', `- [Signals](${SITE}/docs/signals.md)`)
+  s.put('llms-full.txt', `<!-- Source: ${SITE}/docs/signals -->`)
+  s.put('search.json', JSON.stringify([{ url: '/docs' }, { url: '/docs/signals' }]))
+  s.put('_redirects', '# comment\n/old /docs 301\n/old/ /docs 301\n')
+  s.put('404.html', '<html><body><a href="/">home</a></body></html>')
+  return s
+}
+
 describe('checkOutput', () => {
-  test('a consistent site passes', () => {
-    page('/', '', '<a href="/docs">Docs</a><a href="https://example.com">x</a>')
-    page('/docs', '', '<a href="/docs/signals#a">Signals</a><a href="/docs/v0.6/signals">0.6</a>')
-    page('/docs/signals', '<link rel="alternate" href="/docs/signals.md">', '<a href="/docs">x</a>')
-    put('docs/signals.md', '# Signals')
-    page(
-      '/docs/v0.6/signals',
-      noindex + canonical('/docs/signals'),
-      '<a href="/docs/v0.6/introduction">home</a><a href="/docs/signals">latest</a>',
-    )
-    page('/docs/v0.6/introduction', noindex + canonical('/docs'))
-    put(
-      'sitemap.xml',
-      ['/', '/docs', '/docs/signals'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
-    )
-    put('llms.txt', `- [Signals](${SITE}/docs/signals.md)`)
-    put('llms-full.txt', `<!-- Source: ${SITE}/docs/signals -->`)
-    put('search.json', JSON.stringify([{ slug: '' }, { slug: 'signals' }]))
-    put(
-      '_redirects',
-      '# comment\n/docs/v0.6 /docs/v0.6/introduction 301\n/docs/v0.6/ /docs/v0.6/introduction 301\n',
-    )
-    expect(checkOutput(dir)).toEqual([])
+  test('a consistent site passes, its 404 page included', () => {
+    const s = consistent()
+    expect(checkOutput(s.dir)).toEqual([])
     expect(
-      readPages(dir)
+      readPages(s.dir)
         .map((p) => p.path)
         .sort(),
-    ).toEqual(['/', '/docs', '/docs/signals', '/docs/v0.6/introduction', '/docs/v0.6/signals'])
+    ).toEqual(['/', '/404', '/docs', '/docs/signals', '/docs/v0.6/signals'])
   })
 
-  test('finds broken links, missing images, and older pages that are indexable or listed', () => {
-    page('/docs/v0.6/islands', canonical('/docs/v0.6/signals'), '<a href="/docs/v0.6/nope">x</a>')
-    page('/docs/v0.6/routing', noindex + canonical('/docs/gone'))
-    put('docs/v0.6/bare.html', `<html><head>${noindex}${canonical('/docs')}</head></html>`)
-    put(
+  test('finds broken links, anchors and assets, on error pages too', () => {
+    const s = consistent()
+    s.put('404.html', '<html><body><a href="/gone">x</a><img src="/missing.png" alt=""></body></html>')
+    s.page('/docs', canonical('/docs'), '<a href="/docs/signals#nope">x</a><a href="/docs/100%">y</a><form action="/send"></form>')
+    s.put('_fyrqo/site.css', 'a{background:url(/font.woff2)}')
+    expect(checkOutput(s.dir).sort()).toEqual(
+      [
+        '/404: broken link /gone',
+        '/404: broken link /missing.png',
+        '/docs: broken anchor /docs/signals#nope',
+        '/docs: broken link /docs/100%',
+        '/docs: broken link /send',
+        '/_fyrqo/site.css: broken url(/font.woff2)',
+        '/docs/signals: broken anchor /docs#a',
+      ].sort(),
+    )
+  })
+
+  test('finds older pages that are indexable or listed, and a latest page that is not', () => {
+    const s = consistent()
+    s.page('/docs/v0.6/islands', canonical('/docs/v0.6/signals'))
+    s.page('/docs/v0.6/routing', noindex + canonical('/docs/gone'))
+    s.put('docs/v0.6/bare.html', `<html><head>${noindex}${canonical('/docs')}</head></html>`)
+    s.page('/brand', noindex)
+    s.put(
       'sitemap.xml',
       ['/', '/docs', '/docs/v0.6/islands'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
     )
-    put('search.json', JSON.stringify([{ slug: 'v0.6/routing' }]))
-    put('_redirects', '/docs/v0.5 /docs/v0.5/introduction 301\n/docs/signals/ /docs 301\n')
-    expect(checkOutput(dir).sort()).toEqual(
+    s.put('llms.txt', `${SITE}/docs/v0.6/routing.md`)
+    s.put('search.json', JSON.stringify([{ url: '/docs' }, { url: '/docs/v0.6/routing' }]))
+    expect(checkOutput(s.dir).sort()).toEqual(
       [
-        '_redirects: /docs/v0.5 → /docs/v0.5/introduction, which is no page',
-        '_redirects: /docs/signals/ is a page, which the redirect would hide',
+        '/brand: not indexable',
+        '/brand: not in sitemap.xml',
         '/docs/signals: not in sitemap.xml',
         '/docs/v0.6/bare: no og:image',
-        '/docs/v0.6/islands: broken link /docs/v0.6/nope',
         '/docs/v0.6/islands: older docs page without noindex',
         `/docs/v0.6/islands: canonical ${SITE}/docs/v0.6/signals is not a latest docs page`,
         '/docs/v0.6/islands: in sitemap.xml',
-        '/docs/v0.6/routing: broken link /docs/gone',
+        `/docs/v0.6/routing: broken link ${SITE}/docs/gone`,
         `/docs/v0.6/routing: canonical ${SITE}/docs/gone is not a latest docs page`,
+        '/docs/v0.6/routing: in llms.txt or llms-full.txt',
         '/docs/v0.6/routing: in search.json',
+        'search.json: /docs/signals is not listed once',
+      ].sort(),
+    )
+  })
+
+  test('an og image that is not a PNG, a search index that is not a list, and bad redirects', () => {
+    const s = consistent()
+    s.put('og/docs.png', 'not a png')
+    s.put('search.json', '{"url": "/docs"}')
+    s.put('_redirects', '/docs/v0.5 /docs/v0.5/introduction 301\n/docs/signals/ /docs 301\n/x /docs 200\n')
+    expect(checkOutput(s.dir).sort()).toEqual(
+      [
+        `/docs: og:image ${SITE}/og/docs.png is not a PNG`,
+        '/: broken link /old',
+        '_redirects: /docs/signals is a page, which the redirect would hide',
+        '_redirects: /docs/v0.5 → /docs/v0.5/introduction, which is no page',
+        '_redirects: /x → /docs has status 200, not a redirect',
+        'search.json: not a list of pages with a url',
       ].sort(),
     )
   })
 })
 
 describe('link helpers', () => {
-  test('internalUrls: site links, assets and preview images, without anchors or other origins', () => {
-    const html = `<a href="/docs#x">a</a><a href="#top">b</a><a href="//cdn.example/x">c</a>
-      <link rel="modulepreload" href="/_fyrqo/a.js"><img src="/i.png" alt=""><script src="/s.js"></script>
+  test('internalUrls: site links, assets, frames, forms, srcsets and previews, relative ones resolved', () => {
+    const html = `<a href="/docs#x" data-x="a>b">a</a><a href="#top">b</a><a href="//cdn.example/x">c</a>
+      <link rel="modulepreload" href="/_fyrqo/a.js"><img src="/i.png" srcset="/i2.png 2x" alt=""><script src="/s.js"></script>
+      <iframe src="frame"></iframe><svg><use href="/icons.svg#i"></use></svg>
       <meta property="og:image" content="${SITE}/og/x.png"><a href="${SITE}/brand?x=1">d</a>`
-    expect(internalUrls(html)).toEqual([
-      '/docs',
-      '/brand',
-      '/_fyrqo/a.js',
-      '/i.png',
-      '/s.js',
-      '/og/x.png',
-    ])
+    expect(internalUrls(html, '/docs/signals').sort()).toEqual(
+      [
+        '/docs',
+        '/docs/signals',
+        '/brand',
+        '/_fyrqo/a.js',
+        '/i.png',
+        '/i2.png',
+        '/s.js',
+        '/docs/frame',
+        '/icons.svg',
+        '/og/x.png',
+      ].sort(),
+    )
   })
 
-  test('resolves: pages by .html, files as they are', () => {
-    expect(resolves(dir, '/')).toBe(true)
-    expect(resolves(dir, '/docs')).toBe(true)
-    expect(resolves(dir, '/docs/signals.md')).toBe(true)
-    expect(resolves(dir, '/docs/v0.6')).toBe(false)
-    expect(resolves(dir, '/missing')).toBe(false)
+  test('resolves: pages by .html, files as they are, a malformed address as nothing', () => {
+    const s = consistent()
+    expect(resolves(s.dir, '/')).toBe(true)
+    expect(resolves(s.dir, '/docs')).toBe(true)
+    expect(resolves(s.dir, '/docs/signals.md')).toBe(true)
+    expect(resolves(s.dir, '/docs/v0.6')).toBe(false)
+    expect(resolves(s.dir, '/missing')).toBe(false)
+    expect(resolves(s.dir, '/100%')).toBe(false)
+  })
+
+  test('readRedirects: comments skipped, a trailing slash folded, the status checked', () => {
+    const { rules, problems } = readRedirects('# x\n/a /b 301\n/a/ /b 301\n/c /d 200\n/e\n')
+    expect([...rules]).toEqual([['/a', '/b']])
+    expect(problems).toEqual(['_redirects: /c → /d has status 200, not a redirect', '_redirects: /e has no target'])
   })
 })

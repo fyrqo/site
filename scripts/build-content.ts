@@ -20,9 +20,9 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
-import { alertTriangle, badgeInfo, type IconData, icon, info, lightbulb } from '@prismora/icons'
 import { Marked, type Tokens } from 'marked'
-import { createHighlighter } from 'shiki'
+import { createCssVariablesTheme, createHighlighter } from 'shiki'
+import { callout as calloutHtml, isCalloutKind } from '../src/lib/callout.ts'
 import { docUrl, versionLinks } from '../src/lib/docs-versions.ts'
 import { HOSTS } from '../src/lib/hosts.ts'
 import { SITE } from '../src/lib/site.ts'
@@ -40,10 +40,35 @@ const outDir = join(root, 'src', 'generated')
 const publicDir = join(root, 'public')
 mkdirSync(outDir, { recursive: true })
 
-const highlighter = await createHighlighter({
-  themes: ['github-light-high-contrast', 'github-dark-high-contrast'],
-  langs: ['tsx', 'jsx', 'ts', 'js', 'json', 'bash', 'html', 'css', 'toml', 'yaml', 'diff', 'http'],
+/**
+ * Shiki's CSS-variables theme: each token is coloured by its role (`var(--shiki-token-keyword)`), and Prismora's code
+ * block gives the roles the theme's colours, so code follows the palette, both colour modes and contrast with no
+ * colours of its own.
+ */
+const THEME = createCssVariablesTheme({
+  name: 'prismora',
+  variablePrefix: '--shiki-',
+  fontStyle: true,
 })
+/** The fence languages the docs and snippets use, by their Shiki name. */
+const LANGS = [
+  'tsx',
+  'jsx',
+  'ts',
+  'js',
+  'json',
+  'jsonc',
+  'bash',
+  'html',
+  'css',
+  'toml',
+  'yaml',
+  'diff',
+  'http',
+  'rust',
+  'po',
+] as const
+const highlighter = await createHighlighter({ themes: [THEME], langs: [...LANGS] })
 
 const escapeHtml = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -53,20 +78,32 @@ const LANG_ALIAS: Record<string, string> = {
   shell: 'bash',
   typescript: 'ts',
   javascript: 'js',
+  rs: 'rust',
+  gettext: 'po',
+  '': 'text',
+  txt: 'text',
 }
+/**
+ * A block's bar names its file when the fence gives one (`title="src/app.ts"`); otherwise, when there is no TS/JS
+ * switch to say it, its language, by these short names. `text` is what a fence without a language holds: output.
+ */
 const LABELS: Record<string, string> = {
   tsx: 'TSX',
   jsx: 'JSX',
-  ts: 'TypeScript',
-  js: 'JavaScript',
-  bash: 'Terminal',
+  ts: 'TS',
+  js: 'JS',
+  bash: 'Shell',
   http: 'HTTP',
   json: 'JSON',
+  jsonc: 'JSON',
   html: 'HTML',
   css: 'CSS',
   toml: 'TOML',
   yaml: 'YAML',
   diff: 'Diff',
+  rust: 'Rust',
+  po: 'Gettext',
+  text: 'Output',
 }
 
 /** Languages that get a JavaScript twin, and the switch labels for each. */
@@ -75,76 +112,69 @@ const VARIANTS: Record<string, { js: string; labels: [string, string] }> = {
   ts: { js: 'js', labels: ['TS', 'JS'] },
 }
 
+/** The language a fence names, by its Shiki name; a language Shiki was not given fails the build, never shows plain. */
+export function fenceLang(raw: string): string {
+  const lang = LANG_ALIAS[raw] ?? raw
+  if (lang !== 'text' && !(LANGS as readonly string[]).includes(lang))
+    throw new Error(
+      `A code fence names "${raw}", which is not highlighted: add it to LANGS and LABELS`,
+    )
+  return lang
+}
+
+/** A TypeScript snippet as JavaScript, or null when stripping its types changes nothing (or cannot be done). */
+function javascriptOf(code: string, lang: string): string | null {
+  try {
+    // File paths in comments (`// src/routes/+page.tsx`) follow the language too.
+    const js = stripTypes(code, `example.${lang}`).replace(
+      /^(\s*\/\/.*?)(\S+)$/gm,
+      (line, head: string, word: string) => (/\.tsx?$/.test(word) ? head + jsLabel(word) : line),
+    )
+    return js.trim() === code.trim() ? null : js
+  } catch (e) {
+    console.warn(
+      `  no JS version for a ${lang} block: ${e instanceof Error ? e.message : String(e)}`,
+    )
+    return null
+  }
+}
+
 /**
- * Highlighted code inside a Prismora code block with a label and a copy button.
- * TypeScript examples also get a JavaScript version (types stripped at build time) and a
- * TSX ⇄ JSX switch (Prismora's `pm-code-block` variants); the choice is site-wide and remembered (`sync="code-lang"`).
+ * Highlighted code in a Prismora code block, set up one way everywhere: lines wrap (Wrap turns it off; a diff, whose
+ * +/- column a wrapped line breaks, never wraps), and the bar names the file when there is one. TypeScript whose types
+ * matter also comes as JavaScript (types stripped at build time) behind a TS ⇄ JS switch, which then names the
+ * language; the reader's choice is site-wide and remembered (`sync="code-lang"`). Code that is the same in both
+ * languages is shown once.
  */
 export function codeBlock(code: string, rawLang = 'ts', title?: string): string {
-  const lang = LANG_ALIAS[rawLang] ?? rawLang
+  const lang = fenceLang(rawLang)
+  const wrap = lang === 'diff' ? ' hide-wrap' : ' wrap'
   const variant = VARIANTS[lang]
-  if (variant) {
-    let js: string | null = null
-    try {
-      // File paths in comments (`// src/routes/+page.tsx`) follow the language too.
-      js = stripTypes(code, `example.${lang}`).replace(
-        /^(\s*\/\/.*?)(\S+)$/gm,
-        (line, head: string, word: string) => (/\.tsx?$/.test(word) ? head + jsLabel(word) : line),
-      )
-    } catch (e) {
-      console.warn(`  no JS version for a ${lang} block: ${(e as Error).message}`)
-    }
-    if (js !== null) {
-      const label = title ?? LABELS[lang] ?? lang
-      const [tsName, jsName] = variant.labels
-      const jsTitle = title ? jsLabel(title) : (LABELS[variant.js] ?? variant.js)
-      // One Prismora code block with both versions; `sync` shares the reader's choice with every block of the site
-      // and keeps it (Prismora's codeVariantScript in the head shows it before first paint). Without JavaScript the
-      // TypeScript version shows.
-      return `<pm-code-block label="${escapeHtml(label)}" sync="code-lang">${highlight(code, lang, { variant: 'ts', name: tsName, label })}${highlight(js, variant.js, { variant: 'js', name: jsName, label: jsTitle })}</pm-code-block>`
-    }
+  const js = variant ? javascriptOf(code, lang) : null
+  if (variant && js !== null) {
+    const [tsName, jsName] = variant.labels
+    // One block with both versions. The switch says which language shows, so the bar has only a file name, or nothing.
+    // Without JavaScript the TypeScript version shows (Prismora's codeVariantScript in the head shows the reader's
+    // choice before first paint).
+    const label = title ?? ''
+    return `<pm-code-block label="${escapeHtml(label)}" sync="code-lang"${wrap}>${highlight(code, lang, { variant: 'ts', name: tsName, label })}${highlight(js, variant.js, { variant: 'js', name: jsName, label: title ? jsLabel(title) : '' })}</pm-code-block>`
   }
   const label = title ?? LABELS[lang] ?? lang
-  // Wrap stays off only for a diff, whose +/- column a wrapped line would break; everything else can wrap.
-  const wrap = lang === 'diff' ? ' hide-wrap' : ''
   return `<pm-code-block label="${escapeHtml(label)}"${wrap}>${highlight(code, lang)}</pm-code-block>`
 }
 
-/** Shiki's light and dark colours on one `<pre>`, as Prismora's code block shows it; a version of a snippet says which. */
+/** Code highlighted by role (the CSS-variables theme), on the `<pre>` Prismora's code block shows; a version says which. */
 export function highlight(
   code: string,
   lang: string,
   version?: { variant: string; name: string; label: string },
 ): string {
   const attrs = version
-    ? ` data-variant="${version.variant}" data-variant-label="${escapeHtml(version.name)}" data-label="${escapeHtml(version.label)}"`
+    ? ` data-variant="${version.variant}" data-variant-label="${escapeHtml(version.name)}"${version.label ? ` data-label="${escapeHtml(version.label)}"` : ''}`
     : ''
-  const known = highlighter.getLoadedLanguages().includes(lang)
   return highlighter
-    .codeToHtml(code.replace(/\n$/, ''), {
-      lang: known ? lang : 'text',
-      themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
-      defaultColor: false,
-      // The light theme's comment grey is too faint on our tinted code background (WCAG AA).
-      colorReplacements: { 'github-light-high-contrast': { '#66707b': '#4b525b' } },
-    })
+    .codeToHtml(code.replace(/\n$/, ''), { lang, theme: 'prismora' })
     .replace(/<pre class="shiki[^"]*"[^>]*>/, `<pre class="shiki"${attrs}>`)
-}
-
-type CalloutKind = 'NOTE' | 'TIP' | 'WARNING' | 'IMPORTANT'
-
-/** GitHub's alert kinds (`> [!NOTE]`) as Prismora alert tones, with their title and icon. */
-const CALLOUTS: Record<CalloutKind, { tone: string; title: string; icon: IconData }> = {
-  NOTE: { tone: 'info', title: 'Note', icon: info },
-  TIP: { tone: 'success', title: 'Tip', icon: lightbulb },
-  WARNING: { tone: 'warning', title: 'Warning', icon: alertTriangle },
-  IMPORTANT: { tone: 'accent', title: 'Important', icon: badgeInfo },
-}
-
-/** A Markdown alert as a Prismora alert (its plain-HTML form: no script, drawn by alert.css). */
-export function callout(kind: CalloutKind, body: string): string {
-  const c = CALLOUTS[kind]
-  return `<aside class="pm-alert" data-tone="${c.tone}" role="note"><span class="pm-alert-icon">${icon(c.icon)}</span><p class="pm-alert-title">${c.title}</p><div class="pm-alert-body">${body}</div></aside>`
 }
 
 interface Heading {
@@ -167,7 +197,6 @@ export interface DocPage {
   order: number
   html: string
   toc: Heading[]
-  text: string
 }
 
 /** A page as it is rendered, plus its Markdown source (kept out of `docs.ts`, which pages import). */
@@ -192,20 +221,31 @@ const markdownUrl = (url: string): string => `${url}.md`
  */
 function toMarkdown(title: string, description: string, body: string): string {
   const text = body
-    .replace(/^# .*\n+/m, '')
+    .replace(/^\s*# .*\n+/, '')
     .replace(/\]\((\/[^)\s]*)\)/g, (_, path: string) => `](${SITE}${path})`)
+    .replace(/^(\[[^\]]+\]:\s*)(\/\S*)/gm, (_, ref: string, path: string) => `${ref}${SITE}${path}`)
     .trim()
   return `# ${title}\n\n${description ? `> ${description}\n\n` : ''}${text}\n`
 }
 
-const slugify = (s: string): string =>
-  s
+/** A heading's id from its text, as GitHub makes it (`Why it's fast` → `why-its-fast`). */
+export const slugify = (text: string): string =>
+  text
     .toLowerCase()
-    .replace(/<[^>]+>/g, '')
-    .replace(/&[a-z]+;/g, '')
     .replace(/[^\w\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-')
+
+/** Ids for the headings of one page: a repeat gets `-1`, `-2`, … as on GitHub, so every id is unique and links match. */
+export function headingIds(): (text: string) => string {
+  const seen = new Map<string, number>()
+  return (text) => {
+    const base = slugify(text) || 'section'
+    const n = seen.get(base)
+    seen.set(base, (n ?? 0) + 1)
+    return n === undefined ? base : `${base}-${n}`
+  }
+}
 
 function frontmatter(src: string): { data: Record<string, string>; body: string } {
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(src)
@@ -239,44 +279,72 @@ const withSizes = (text: string, strict: boolean): string =>
     return `${(kind === 'size' ? s.kb : s.budget).toFixed(2)} KB`
   })
 
+/**
+ * Links in released docs to places of this site that moved: the docs are the core repo's, as released, so they are
+ * pointed at the new place here. Each has a redirect too (writeRedirects), for links from elsewhere.
+ */
+const MOVED: Record<string, string> = {
+  '/showcase#nav-lab': '/playground?example=navigation',
+}
+
+/** A page's Markdown with its links to moved places pointed at where they went. */
+const movedLinks = (markdown: string): string =>
+  markdown.replace(/\]\(([^)\s]+)\)/g, (all, href: string) => {
+    const to = MOVED[href]
+    return to ? `](${to})` : all
+  })
+
 function renderDoc(file: string, minor: string | undefined, version: string): Rendered {
-  const { data, body: source } = frontmatter(readFileSync(file, 'utf8'))
+  const { data, body: read } = frontmatter(readFileSync(file, 'utf8'))
+  const source = movedLinks(read)
   const raw = minor === undefined ? source : versionLinks(source, minor)
   const body = withSizes(raw, minor === undefined)
   const toc: Heading[] = []
+  const idOf = headingIds()
   const marked = new Marked({
     gfm: true,
     renderer: {
       heading({ tokens, depth }: Tokens.Heading) {
         const inner = this.parser.parseInline(tokens)
         if (depth === 1) return ''
-        const id = slugify(inner)
-        if (depth <= 3) toc.push({ id, text: htmlText(inner), depth })
-        return `<h${depth} id="${id}"><a class="pm-anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>`
+        const text = htmlText(inner)
+        const id = idOf(text)
+        if (depth <= 3) toc.push({ id, text, depth })
+        // Prismora's section link: a focusable link a keyboard and a screen reader reach too, named for its section.
+        return `<h${depth} id="${id}"><a class="pm-anchor" href="#${id}" aria-label="Link to this section: ${escapeHtml(text)}">#</a>${inner}</h${depth}>`
       },
       code({ text, lang }: Tokens.Code) {
-        const [l, ...rest] = (lang ?? 'ts').split(/\s+/)
+        // An indented block (no fence) and a fence with no language hold output, not TypeScript.
+        const [l = 'text', ...rest] = (lang ?? '').split(/\s+/)
         const title = /title="([^"]+)"/.exec(rest.join(' '))?.[1]
         return codeBlock(text, l, title)
       },
       blockquote({ tokens }: Tokens.Blockquote) {
         const inner = this.parser.parse(tokens)
-        const m = /^<p>\[!(NOTE|TIP|WARNING|IMPORTANT)\]\s*/.exec(inner)
-        if (!m) return `<blockquote>${inner}</blockquote>`
-        return callout(m[1] as CalloutKind, inner.replace(m[0], '<p>'))
+        const m = /^<p>\[!(\w+)\]\s*/.exec(inner)
+        const kind = m?.[1]
+        if (!m || kind === undefined || !isCalloutKind(kind))
+          return `<blockquote>${inner}</blockquote>`
+        return calloutHtml(kind, inner.replace(m[0], '<p>'))
       },
       table(token: Tokens.Table) {
+        // Markdown's column alignment (`:---:`, `---:`) as Prismora's cell alignment.
+        const align = (i: number): string => {
+          const a = token.align[i]
+          return a === 'center' || a === 'right' ? ` data-align="${a === 'right' ? 'end' : a}"` : ''
+        }
         const head = token.header
-          .map((c) => `<th>${this.parser.parseInline(c.tokens)}</th>`)
+          .map((c, i) => `<th${align(i)}>${this.parser.parseInline(c.tokens)}</th>`)
           .join('')
         const rows = token.rows
           .map(
             (r) =>
-              `<tr>${r.map((c) => `<td>${this.parser.parseInline(c.tokens)}</td>`).join('')}</tr>`,
+              `<tr>${r.map((c, i) => `<td${align(i)}>${this.parser.parseInline(c.tokens)}</td>`).join('')}</tr>`,
           )
           .join('')
-        // Prismora's plain-HTML table, in its frame; the frame scrolls sideways on a narrow screen.
-        return `<div class="pm-table-wrap"><div class="pm-table-scroll"><table class="pm-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`
+        // Prismora's plain-HTML table, in its frame; the frame scrolls sideways on a narrow screen, and a keyboard can
+        // scroll it too (a named region that takes focus).
+        return `<div class="pm-table-wrap"><div class="pm-table-scroll" tabindex="0" role="region" aria-label="Table"><table class="pm-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`
       },
     },
   })
@@ -304,11 +372,6 @@ function renderDoc(file: string, minor: string | undefined, version: string): Re
     order: Number.isFinite(order) ? order : 999,
     html,
     toc,
-    text: body
-      .replace(/```[\s\S]*?```/g, ' ')
-      .replace(/[#>*_`[\]()|-]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .slice(0, 600),
   }
 }
 
@@ -366,7 +429,7 @@ function build(): void {
   // The version the header shows: the Fyrqo this site is built with (the npm release, or core main when linked).
   const fyrqo = JSON.parse(
     readFileSync(join(root, 'node_modules', 'fyrqo', 'package.json'), 'utf8'),
-  ) as { version: string }
+  ) satisfies { version: string }
   const latest = compileVersion(docsDir, undefined, fyrqo.version)
   const older = fetchedReleases().map((r) =>
     compileVersion(join(versionsDir, r.minor), r.minor, r.version),
@@ -382,18 +445,14 @@ function build(): void {
       path.replaceAll('__', '/'),
     )
   }
-  // The home page's hosts: the config lines that choose each one, highlighted as every other snippet is, and wrapped
-  // (two lines, read on a phone too).
+  // The home page's hosts: the config lines that choose each one, highlighted as every other snippet is.
   for (const host of HOSTS)
-    snippets[`host-${host.id}`] = codeBlock(host.config, 'ts', 'fyrqo.config.ts').replace(
-      '<pm-code-block ',
-      '<pm-code-block wrap ',
-    )
+    snippets[`host-${host.id}`] = codeBlock(host.config, 'ts', 'fyrqo.config.ts')
   writeFileSync(
     join(outDir, 'docs.ts'),
     `// Generated by scripts/build-content.ts. Do not edit.
 export interface DocHeading { id: string; text: string; depth: number }
-export interface DocPage { id: string; file: string; slug: string; url: string; title: string; description: string; section: string; order: number; html: string; toc: DocHeading[]; text: string }
+export interface DocPage { id: string; file: string; slug: string; url: string; title: string; description: string; section: string; order: number; html: string; toc: DocHeading[] }
 /** The docs of one Fyrqo minor. \`latest\` is the installed release, at /docs; older ones are at /docs/v<minor>. */
 export interface DocVersion { minor: string; version: string; latest: boolean; sections: string[]; docs: DocPage[] }
 export const latest: DocVersion = ${exported(latest, true)}
@@ -470,6 +529,8 @@ function writeRedirects(latest: Version, older: Version[]): void {
     const page = v.docs[0]
     if (page && page.url !== `/docs/v${v.minor}`) rules.push([`/docs/v${v.minor}`, page.url])
   }
+  // The showcase became the playground.
+  rules.push(['/showcase', '/playground'])
   const lines = rules.flatMap(([from, to]) => [`${from} ${to} 301`, `${from}/ ${to} 301`])
   writeFileSync(
     join(publicDir, '_redirects'),
@@ -524,7 +585,14 @@ build()
 
 if (process.argv.includes('--watch')) {
   let timer: ReturnType<typeof setTimeout> | undefined
-  for (const dir of [docsDir, snippetsDir, ...(existsSync(versionsDir) ? [versionsDir] : [])]) {
+  // What the content is made of: the docs, the snippets, the older docs and the hosts' config lines.
+  const hostsFile = join(root, 'src', 'lib', 'hosts.ts')
+  for (const dir of [
+    docsDir,
+    snippetsDir,
+    hostsFile,
+    ...(existsSync(versionsDir) ? [versionsDir] : []),
+  ]) {
     watch(dir, { recursive: true }, () => {
       clearTimeout(timer)
       timer = setTimeout(() => {

@@ -1,5 +1,5 @@
 import type { DocMarkdown } from '../generated/markdown.ts'
-import { GITHUB, SITE } from './site.ts'
+import { GITHUB, SITE, TAGLINE } from './site.ts'
 
 /**
  * llms.txt (https://llmstxt.org) for the docs: everything is derived from the docs pages
@@ -8,14 +8,13 @@ import { GITHUB, SITE } from './site.ts'
 
 /** The summary under the title: the introduction page's description. */
 const summary = (pages: DocMarkdown[]): string =>
-  pages.find((p) => p.slug === '')?.description ??
-  'Fyrqo is a TypeScript web framework that ships HTML, not JavaScript.'
+  pages.find((p) => p.slug === '')?.description ?? TAGLINE
 
 const intro = (pages: DocMarkdown[]): string => `# Fyrqo
 
 > ${summary(pages)}
 
-Every docs page is also available as Markdown: add \`.md\` to its URL (${SITE}/docs/signals.md). All pages in one file: ${SITE}/llms-full.txt. New Fyrqo apps contain an AGENTS.md with the rules for writing Fyrqo code.
+Every docs page is also available as Markdown: add \`.md\` to its URL (${pages.find((p) => p.slug !== '')?.markdownUrl ?? `${SITE}/docs.md`}). All pages in one file: ${SITE}/llms-full.txt. New Fyrqo apps contain an AGENTS.md with the rules for writing Fyrqo code.
 `
 
 /** The index: one section per docs section, a link and a one-line description per page. */
@@ -43,11 +42,14 @@ export function llmsFull(pages: DocMarkdown[]): string {
   return `${intro(pages)}\n---\n\n${body}`
 }
 
+/** How long a generated index (llms.txt, search.json) is cached: five minutes, so a deploy shows soon. */
+export const CACHE_SHORT = 'public, max-age=300'
+
 /** A plain-text response, cached like search.json. */
 export const text = (body: string): Response =>
   new Response(body, {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
-      'cache-control': 'public, max-age=300',
+      'cache-control': CACHE_SHORT,
     },
   })

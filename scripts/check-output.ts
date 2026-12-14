@@ -1,11 +1,15 @@
 /**
  * Checks the built site (dist/static) and fails the build on what a reader or a crawler would trip over:
- *   - an internal link, asset or canonical that points to no file (the version menu's links included);
- *   - a page without a link preview image, or one whose image isn't a PNG in the output;
+ *   - an internal link, asset, form, frame, srcset candidate, canonical or `#anchor` that points to nothing, on every
+ *     page (the 404 and error pages too), relative links resolved against their page, and `url()` in the stylesheets;
+ *   - a page (not an error page) without a link preview image, or one whose image isn't a PNG in the output;
+ *   - a page that is not an older docs page or an error page and is not indexable, not in sitemap.xml, or without a
+ *     canonical link to itself;
  *   - an older docs page (`/docs/v0.6/…`) that is indexable, has no canonical link to an existing latest page,
  *     or is listed in sitemap.xml, llms.txt, llms-full.txt or search.json;
- *   - a latest docs page that isn't indexable or isn't in the sitemap;
- *   - a redirect in `_redirects` to no page, or from an address that is a page (the redirect would hide it).
+ *   - a search.json that is not a list of every latest docs page, once each, at addresses that resolve;
+ *   - a redirect in `_redirects` with a status that is not a redirect, to no page, or from an address that is a page
+ *     (the redirect would hide it). A link to a redirect's source is a link to its target.
  * Runs after `fyrqo build` and scripts/sitemap.ts in `bun run build`.
  *   bun scripts/check-output.ts [dir]
  */
@@ -14,10 +18,11 @@ import { join } from 'node:path'
 import { minorOf } from '../src/lib/docs-versions.ts'
 import { SITE } from '../src/lib/site.ts'
 
-/** One page of the output: its URL path and its HTML. */
+/** One page of the output: its URL path, its HTML, and whether it is an error page (404, 500). */
 interface Page {
   path: string
   html: string
+  error: boolean
 }
 
 const ERROR_PAGE = /(^|\/)(404|500|error)(\/index)?\.html$/
@@ -26,43 +31,107 @@ const ERROR_PAGE = /(^|\/)(404|500|error)(\/index)?\.html$/
 export function readPages(dir: string): Page[] {
   return readdirSync(dir, { recursive: true })
     .map(String)
-    .filter((f) => f.endsWith('.html') && !ERROR_PAGE.test(f))
+    .filter((f) => f.endsWith('.html'))
     .map((f) => ({
       path: `/${f.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')}`.replace(
         /(.)\/$/,
         '$1',
       ),
       html: readFileSync(join(dir, f), 'utf8'),
+      error: ERROR_PAGE.test(f),
     }))
 }
 
-const attr = (tag: string, name: string): string | undefined =>
-  new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1]?.replaceAll('&amp;', '&')
+/** What a page holds that the checks read, parsed with an HTML tokenizer (not a pattern over the text). */
+export interface Parsed {
+  /** Every URL the page refers to, as written. */
+  urls: string[]
+  /** The ids and names an `#anchor` can reach. */
+  ids: Set<string>
+  /** `<meta name|property>` → content. */
+  meta: Map<string, string>
+  /** `<link rel>` → href, the first of each. */
+  links: Map<string, string>
+}
 
-/** The tags `<name …>` of a page. */
-const tags = (html: string, name: string): string[] =>
-  html.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? []
+/** The URLs of a srcset: the first word of each candidate. */
+const srcset = (value: string): string[] =>
+  value
+    .split(',')
+    .map((c) => c.trim().split(/\s+/)[0] ?? '')
+    .filter(Boolean)
 
-/** Internal URLs a page refers to: links, assets, its canonical and its preview image (SITE made relative). */
-export function internalUrls(html: string): string[] {
-  const urls = [
-    ...tags(html, 'a').map((t) => attr(t, 'href')),
-    ...tags(html, 'link').map((t) => attr(t, 'href')),
-    ...['img', 'script', 'source'].flatMap((n) => tags(html, n).map((t) => attr(t, 'src'))),
-    ...tags(html, 'meta')
-      .filter((t) => /property="og:image"|name="twitter:image"/.test(t))
-      .map((t) => attr(t, 'content')),
-  ]
-  return urls
-    .filter((u): u is string => Boolean(u))
-    .map((u) => (u.startsWith(`${SITE}/`) || u === SITE ? u.slice(SITE.length) || '/' : u))
-    .filter((u) => u.startsWith('/') && !u.startsWith('//'))
-    .map((u) => u.replace(/[?#].*$/, ''))
+/** A page's references, ids, meta tags and links. */
+export function parse(html: string): Parsed {
+  const out: Parsed = { urls: [], ids: new Set(), meta: new Map(), links: new Map() }
+  const add = (v: string | null) => {
+    if (v) out.urls.push(v)
+  }
+  new HTMLRewriter()
+    .on('*', {
+      element(el) {
+        const id = el.getAttribute('id')
+        if (id) out.ids.add(id)
+        if (el.tagName === 'a' && el.getAttribute('name')) out.ids.add(el.getAttribute('name') ?? '')
+      },
+    })
+    .on('a[href], area[href], use[href]', { element: (el) => add(el.getAttribute('href')) })
+    .on('link[href]', {
+      element(el) {
+        const href = el.getAttribute('href')
+        const rel = el.getAttribute('rel') ?? ''
+        add(href)
+        if (href && !out.links.has(rel)) out.links.set(rel, href)
+      },
+    })
+    .on('img, source, script, iframe, video, audio, track, embed', {
+      element(el) {
+        add(el.getAttribute('src'))
+        for (const u of srcset(el.getAttribute('srcset') ?? '')) add(u)
+        add(el.getAttribute('poster'))
+      },
+    })
+    .on('form[action]', { element: (el) => add(el.getAttribute('action')) })
+    .on('meta', {
+      element(el) {
+        const key = el.getAttribute('property') ?? el.getAttribute('name')
+        const content = el.getAttribute('content')
+        if (key && content !== null) out.meta.set(key, content)
+        if (key === 'og:image' || key === 'twitter:image') add(content)
+      },
+    })
+    .transform(html)
+  return out
+}
+
+/** An internal reference as a path and an anchor, relative to the page at `from`; other origins are `undefined`. */
+export function internal(url: string, from: string): { path: string; hash: string } | undefined {
+  const site = new URL(SITE)
+  let u: URL
+  try {
+    u = new URL(url, `${SITE}${from}`)
+  } catch {
+    return { path: url, hash: '' }
+  }
+  if (u.host !== site.host || !/^https?:$/.test(u.protocol)) return undefined
+  return { path: u.pathname, hash: u.hash.slice(1) }
+}
+
+/** Internal URLs a page refers to (anchors and queries dropped): links, assets, forms, frames, preview images. */
+export function internalUrls(html: string, from = '/'): string[] {
+  return parse(html)
+    .urls.map((u) => internal(u, from)?.path)
+    .filter((u): u is string => u !== undefined)
 }
 
 /** Whether URL path `url` is served from `dir` (a page as `<path>.html` or `<path>/index.html`, else a file). */
 export function resolves(dir: string, url: string): boolean {
-  const path = decodeURIComponent(url)
+  let path: string
+  try {
+    path = decodeURIComponent(url)
+  } catch {
+    return false
+  }
   if (path === '/') return existsSync(join(dir, 'index.html'))
   const file = join(dir, path)
   return [`${file}.html`, join(file, 'index.html'), file].some(
@@ -70,17 +139,33 @@ export function resolves(dir: string, url: string): boolean {
   )
 }
 
-const meta = (html: string, key: string): string | undefined =>
-  tags(html, 'meta')
-    .filter((t) => attr(t, 'name') === key || attr(t, 'property') === key)
-    .map((t) => attr(t, 'content'))[0]
+/** The redirects of `_redirects`, source → target, and the problems of its lines. */
+export function readRedirects(text: string): { rules: Map<string, string>; problems: string[] } {
+  const rules = new Map<string, string>()
+  const problems: string[] = []
+  for (const line of text.split('\n')) {
+    const [from, to, status = '301'] = line.trim().split(/\s+/)
+    if (!from || from.startsWith('#')) continue
+    if (!to) problems.push(`_redirects: ${from} has no target`)
+    else if (!['301', '302', '307', '308'].includes(status))
+      problems.push(`_redirects: ${from} → ${to} has status ${status}, not a redirect`)
+    else rules.set(from.replace(/(.)\/$/, '$1'), to)
+  }
+  return { rules, problems }
+}
 
-const linkHref = (html: string, rel: string): string | undefined =>
-  tags(html, 'link')
-    .filter((t) => attr(t, 'rel') === rel)
-    .map((t) => attr(t, 'href'))[0]
+/** The URLs of an llms file, by line: an exact address, not a substring of a longer one. */
+const llmsUrls = (text: string): Set<string> =>
+  new Set([...text.matchAll(/https?:\/\/[^\s)<>"']+/g)].map((m) => m[0].replace(/[.,;:]$/, '')))
 
 const PNG = [0x89, 0x50, 0x4e, 0x47]
+
+/** A search.json entry, as the docs search reads it. */
+interface SearchEntry {
+  url: string
+}
+const isEntry = (v: unknown): v is SearchEntry =>
+  typeof v === 'object' && v !== null && typeof Reflect.get(v, 'url') === 'string'
 
 /** Every problem in the build output at `dir`; empty when it is fine. */
 export function checkOutput(dir: string): string[] {
@@ -90,50 +175,109 @@ export function checkOutput(dir: string): string[] {
     existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8') : ''
   const sitemap = read('sitemap.xml')
   const listed = new Set([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]))
-  const llms = `${read('llms.txt')}\n${read('llms-full.txt')}`
-  let search: { slug?: unknown }[] = []
-  try {
-    search = JSON.parse(read('search.json') || '[]')
-  } catch {
-    problems.push('search.json: not JSON')
-  }
+  const llms = llmsUrls(`${read('llms.txt')}\n${read('llms-full.txt')}`)
+  const redirects = readRedirects(read('_redirects'))
+  problems.push(...redirects.problems)
+  const parsed = new Map(pages.map((p) => [p.path, parse(p.html)]))
 
-  for (const { path, html } of pages) {
-    for (const url of new Set(internalUrls(html)))
-      if (!resolves(dir, url)) problems.push(`${path}: broken link ${url}`)
+  /** Where a path lands: itself when it is a file, else a redirect's target (a redirect over a page is reported below). */
+  const land = (path: string): string =>
+    resolves(dir, path) ? path : (redirects.rules.get(path.replace(/(.)\/$/, '$1')) ?? path)
 
-    const image = meta(html, 'og:image')
+  for (const page of pages) {
+    const { path, error } = page
+    const p = parsed.get(path)
+    if (!p) continue
+    for (const url of new Set(p.urls)) {
+      const ref = internal(url, path)
+      if (!ref) continue
+      const target = land(ref.path)
+      if (!resolves(dir, target)) {
+        problems.push(`${path}: broken link ${url}`)
+        continue
+      }
+      // An anchor must be an id on the page it points to.
+      if (ref.hash) {
+        const to = parsed.get(target.replace(/(.)\/$/, '$1'))
+        let id = ref.hash
+        try {
+          id = decodeURIComponent(id)
+        } catch {}
+        if (to && !to.ids.has(id)) problems.push(`${path}: broken anchor ${url}`)
+      }
+    }
+
+    // A page to share has a preview image; an error page is not shared.
+    const image = p.meta.get('og:image')
+    if (error) continue
     if (!image) problems.push(`${path}: no og:image`)
     else {
-      const file = join(dir, image.startsWith(SITE) ? image.slice(SITE.length) : image)
+      const file = join(dir, internal(image, path)?.path ?? image)
       const bytes = existsSync(file) ? readFileSync(file).subarray(0, 4) : new Uint8Array()
       if (!PNG.every((b, i) => bytes[i] === b))
         problems.push(`${path}: og:image ${image} is not a PNG`)
     }
 
-    const noindex = /noindex/.test(meta(html, 'robots') ?? '')
-    if (!path.startsWith('/docs')) continue
+    const noindex = /noindex/.test(p.meta.get('robots') ?? '')
+    const canonical = p.links.get('canonical')
+    const canonicalPath = canonical ? internal(canonical, path)?.path : undefined
     if (minorOf(path) === undefined) {
-      if (noindex) problems.push(`${path}: latest docs page is noindex`)
-      if (!listed.has(`${SITE}${path}`)) problems.push(`${path}: not in sitemap.xml`)
+      if (noindex) problems.push(`${path}: not indexable`)
+      if (!listed.has(`${SITE}${path === '/' ? '' : path}`) && !listed.has(`${SITE}${path}`))
+        problems.push(`${path}: not in sitemap.xml`)
+      if (path.startsWith('/docs') && canonicalPath !== path)
+        problems.push(`${path}: canonical ${canonical ?? '(none)'} is not the page itself`)
       continue
     }
     if (!noindex) problems.push(`${path}: older docs page without noindex`)
-    const canonical = linkHref(html, 'canonical')
-    const target = canonical?.startsWith(`${SITE}/`) ? canonical.slice(SITE.length) : undefined
-    if (!target || minorOf(target) !== undefined || !resolves(dir, target))
+    if (!canonicalPath || minorOf(canonicalPath) !== undefined || !resolves(dir, canonicalPath))
       problems.push(`${path}: canonical ${canonical ?? '(none)'} is not a latest docs page`)
     if (listed.has(`${SITE}${path}`)) problems.push(`${path}: in sitemap.xml`)
-    if (llms.includes(`${SITE}${path}`)) problems.push(`${path}: in llms.txt or llms-full.txt`)
-    if (search.some((e) => typeof e.slug === 'string' && `/docs/${e.slug}` === path))
-      problems.push(`${path}: in search.json`)
+    if (llms.has(`${SITE}${path}`) || llms.has(`${SITE}${path}.md`))
+      problems.push(`${path}: in llms.txt or llms-full.txt`)
   }
-  for (const line of read('_redirects').split('\n')) {
-    const [from, to] = line.trim().split(/\s+/)
-    if (!from || from.startsWith('#') || !to) continue
-    if (!resolves(dir, to)) problems.push(`_redirects: ${from} → ${to}, which is no page`)
-    if (resolves(dir, from.replace(/(.)\/$/, '$1')))
-      problems.push(`_redirects: ${from} is a page, which the redirect would hide`)
+
+  // The search index: every latest docs page once, each at an address that is a page, and nothing else.
+  let search: unknown
+  try {
+    search = JSON.parse(read('search.json'))
+  } catch {
+    problems.push('search.json: missing or not JSON')
+  }
+  if (search !== undefined) {
+    if (!Array.isArray(search) || !search.every(isEntry))
+      problems.push('search.json: not a list of pages with a url')
+    else {
+      const urls = search.map((e) => e.url)
+      const latest = pages
+        .filter((p) => p.path.startsWith('/docs') && minorOf(p.path) === undefined && !p.error)
+        .map((p) => p.path)
+      for (const u of urls) {
+        if (minorOf(u) !== undefined) problems.push(`${u}: in search.json`)
+        else if (!resolves(dir, u)) problems.push(`search.json: ${u} is no page`)
+      }
+      for (const u of latest)
+        if (urls.filter((x) => x === u).length !== 1)
+          problems.push(`search.json: ${u} is not listed once`)
+    }
+  }
+
+  // The stylesheets' url()s: fonts and images the CSS loads.
+  for (const f of readdirSync(dir, { recursive: true }).map(String)) {
+    if (!f.endsWith('.css')) continue
+    const from = `/${f}`
+    for (const m of read(f).matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
+      const u = m[1] ?? ''
+      if (u.startsWith('data:') || u.startsWith('#')) continue
+      const ref = internal(u, from)
+      if (ref && !resolves(dir, ref.path)) problems.push(`${from}: broken url(${u})`)
+    }
+  }
+
+  for (const [from, to] of redirects.rules) {
+    if (!/^https?:/.test(to) && !resolves(dir, to))
+      problems.push(`_redirects: ${from} → ${to}, which is no page`)
+    if (resolves(dir, from)) problems.push(`_redirects: ${from} is a page, which the redirect would hide`)
   }
   return problems
 }
@@ -149,6 +293,6 @@ if (import.meta.main) {
   }
   const older = pages.filter((p) => minorOf(p.path) !== undefined).length
   console.log(
-    `check-output: ${pages.length} pages (${older} older docs), links, og images and indexing fine`,
+    `check-output: ${pages.length} pages (${older} older docs), links, anchors, og images, search and indexing fine`,
   )
 }
