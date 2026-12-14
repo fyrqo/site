@@ -170,7 +170,7 @@ test('playground: an example compiles and runs in the browser, its island hydrat
   await frame.getByText('+', { exact: true }).click()
   await shows(page, 'doubled: 4')
   // Edit the page: the preview follows without a reload of the playground.
-  await page.locator('#pg-files pm-segment[value="src/routes/+page.tsx"]').click()
+  await fileItem(page, 'src/routes/+page.tsx').click()
   await page
     .locator('#pg-editor .cm-line', { hasText: 'Static HTML, one island' })
     .getByText('one island')
@@ -220,7 +220,7 @@ test('playground: a shared link opens the same files, in another tab', async () 
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
   const { page, errors } = await open(ctx, '/playground?example=counter')
   await shows(page, 'Static HTML, one island')
-  await page.locator('#pg-files pm-segment[value="src/routes/+page.tsx"]').click()
+  await fileItem(page, 'src/routes/+page.tsx').click()
   await page
     .locator('#pg-editor .cm-line', { hasText: 'Static HTML, one island' })
     .getByText('one island')
@@ -276,6 +276,123 @@ test('playground: client navigation in the preview, with its loading page and a 
   await ctx.close()
 })
 
+/** An entry of the playground's file tree, by its path in the project. */
+const fileItem = (page: Page, path: string) =>
+  page.locator(`#pg-tree pm-tree-item[value="${path}"]`)
+/** The row of a tree entry (a folder's box holds its children too: its own row is at the top). */
+const row = { x: 48, y: 12 }
+/** The paths the file tree shows. */
+const treePaths = (page: Page) =>
+  page
+    .locator('#pg-tree pm-tree-item')
+    .evaluateAll((items) => items.map((i) => i.getAttribute('value') ?? ''))
+/** The entries the file menu shows now. */
+const menuEntries = (page: Page) =>
+  page
+    .locator('#pg-file-menu [role="menuitem"]:visible')
+    .evaluateAll((items) =>
+      items.map((i) => (i instanceof HTMLElement ? (i.dataset.action ?? '') : '')),
+    )
+
+test('playground: the file tree adds, renames, duplicates and deletes, and share and zip keep it', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+  const { page, errors } = await open(ctx, '/playground?example=routing')
+  await shows(page, 'All posts')
+  // The example's files are a tree under its entry: src/ is its top, folders first.
+  expect((await treePaths(page)).slice(0, 3)).toEqual(['src/lib', 'src/lib/posts.ts', 'src/routes'])
+  expect(await page.locator('#pg-crumbs').textContent()).toBe('routesposts[slug]+page.tsx')
+
+  // A right-click on a folder: its menu; New file, named in place, with a wrong name refused first.
+  await fileItem(page, 'src/routes').click({ button: 'right', position: row })
+  expect(await menuEntries(page)).toEqual(['new-file', 'new-folder', 'rename', 'delete'])
+  await page.click('#pg-file-menu [data-action="new-file"]')
+  const field = page.locator('#pg-tree input')
+  await field.waitFor()
+  await field.fill('+page.tsx')
+  await field.press('Enter')
+  expect(await field.getAttribute('aria-invalid')).toBe('true')
+  await field.fill('notes.ts')
+  await field.press('Enter')
+  await fileItem(page, 'src/routes/notes.ts').waitFor()
+  expect(await page.locator('#pg-crumbs').textContent()).toBe('routesnotes.ts')
+  // New and changed files carry a dot, in the tree and beside the path.
+  expect(await fileItem(page, 'src/routes/notes.ts').locator('[data-changed]').count()).toBe(1)
+  expect(await page.locator('#pg-crumbs + [data-changed]').count()).toBe(1)
+
+  // The keyboard: Delete asks first, in a dialog; Cancel keeps the file, Delete takes it away.
+  await fileItem(page, 'src/routes/notes.ts').focus()
+  await page.keyboard.press('Delete')
+  await page.locator('#pg-confirm[open]').waitFor()
+  await page.click('#pg-confirm button[value="cancel"]')
+  expect(await treePaths(page)).toContain('src/routes/notes.ts')
+  await fileItem(page, 'src/routes/notes.ts').focus()
+  // At once, as a quick hand does: the first question's close arrives after the second opened.
+  await page.keyboard.press('Delete')
+  await page.click('#pg-confirm button[value="delete"]')
+  await page.waitForFunction(
+    () => !document.querySelector('#pg-tree pm-tree-item[value="src/routes/notes.ts"]'),
+  )
+
+  // F2 renames a route folder in place; the preview, on a page inside it, follows to the new URL.
+  const frame = await preview(page)
+  await frame.click('a[href$="/posts/hello"]')
+  await page.waitForFunction(
+    () => (document.querySelector('#pg-url') as HTMLInputElement).value === '/posts/hello',
+  )
+  await fileItem(page, 'src/routes/posts').focus()
+  await page.keyboard.press('F2')
+  await field.waitFor()
+  await field.fill('articles')
+  await field.press('Enter')
+  await fileItem(page, 'src/routes/articles/[slug]/+page.tsx').waitFor()
+  await page.waitForFunction(
+    () => (document.querySelector('#pg-url') as HTMLInputElement).value === '/articles/hello',
+  )
+  await shows(page, 'Hello, Fyrqo')
+
+  // The "…" button opens the same menu, with a file's entries; Duplicate makes a copy beside it.
+  await fileItem(page, 'src/app.css').hover()
+  await fileItem(page, 'src/app.css').locator('button[data-more]').click()
+  expect(await menuEntries(page)).toEqual(['rename', 'duplicate', 'delete'])
+  await page.click('#pg-file-menu [data-action="duplicate"]')
+  await fileItem(page, 'src/app-copy.css').waitFor()
+
+  // A right-click on the example itself: a new folder at the top, kept though it holds no file.
+  await page.locator('a[data-example="routing"]').click({ button: 'right' })
+  expect(await menuEntries(page)).toEqual(['new-file', 'new-folder'])
+  await page.click('#pg-file-menu [data-action="new-folder"]')
+  await field.waitFor()
+  await field.fill('drafts')
+  await field.press('Enter')
+  await fileItem(page, 'src/drafts').waitFor()
+
+  // The zip holds the renamed route, the copy and the empty folder.
+  const download = page.waitForEvent('download')
+  await page.click('#pg-zip')
+  const zipPath = await (await download).path()
+  const zip = new TextDecoder().decode(await Bun.file(zipPath).arrayBuffer())
+  for (const entry of [
+    'fyrqo-routing/src/routes/articles/[slug]/+page.tsx',
+    'fyrqo-routing/src/app-copy.css',
+    'fyrqo-routing/src/drafts/',
+  ])
+    expect(zip).toContain(entry)
+  expect(zip).not.toContain('src/routes/posts/')
+
+  // A shared link opens the same tree.
+  await page.click('#pg-share')
+  await page.waitForFunction(() => location.hash.startsWith('#code='))
+  const url = new URL(page.url())
+  const other = await open(ctx, url.pathname + url.search + url.hash)
+  await other.page.locator('#pg-tree pm-tree-item[value="src/drafts"]').waitFor()
+  const shared = await treePaths(other.page)
+  expect(shared).toContain('src/routes/articles/[slug]/+page.tsx')
+  expect(shared).toContain('src/app-copy.css')
+  expect([...errors, ...other.errors]).toEqual([])
+  await ctx.close()
+})
+
 test('playground: on a phone the panes are views of one column', async () => {
   const ctx = await browser.newContext({ ...devices['Pixel 7'] })
   const { page, errors } = await open(ctx, '/playground')
@@ -293,6 +410,11 @@ test('playground: on a phone the panes are views of one column', async () => {
   await page.locator('#pg-views-narrow pm-segment[value="preview"]').click()
   expect(await visible('pg-frame')).toBe(true)
   await shows(page, 'Cart: 1 item(s)')
+  // The files are in the list's view, under the example; choosing one opens it in the code view.
+  await page.click('#pg-back')
+  await fileItem(page, 'src/stores/cart.ts').click()
+  await page.waitForFunction(() => document.querySelector('#pg-editor')?.checkVisibility())
+  expect(await page.locator('#pg-crumbs').textContent()).toBe('storescart.ts')
   expect(errors).toEqual([])
   await ctx.close()
 })
