@@ -14,7 +14,11 @@ const pages = readdirSync(out, { recursive: true })
   .filter((f) => f.endsWith('.html'))
   .filter((f) => !/(^|\/)(404|500|error)(\/index)?\.html$/.test(f))
   .filter(
-    (f) => !/<meta name="robots" content="[^"]*noindex/.test(readFileSync(join(out, f), 'utf8')),
+    // A robots meta with noindex, its attributes in any order.
+    (f) =>
+      !/<meta\b(?=[^>]*\bname=["']?robots\b)(?=[^>]*noindex)[^>]*>/i.test(
+        readFileSync(join(out, f), 'utf8'),
+      ),
   )
   .map((f) => `/${f.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')}`)
   .sort()

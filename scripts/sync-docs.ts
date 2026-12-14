@@ -26,13 +26,14 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { GITHUB } from '../src/lib/site.ts'
 import { olderReleases, parseTags, type Release, type VersionsManifest } from './versions.ts'
 
 const root = join(import.meta.dir, '..')
 const target = join(root, 'content', 'docs')
 const versionsDir = join(root, 'content', 'versions')
 const cacheDir = join(root, '.cache', 'docs')
-const REPO = 'fyrqo/fyrqo'
+const REPO = new URL(GITHUB).pathname.slice(1)
 const offline = process.env.FYRQO_DOCS_OFFLINE === '1'
 
 function fail(message: string): never {
@@ -120,26 +121,33 @@ function releaseVersions(): string[] | undefined {
 /* ------------------------------------------------------------------ the latest docs */
 
 const installed = installedVersion()
-let source = localCore()
-let from = source
-if (!source) {
-  const refs = [process.env.FYRQO_CORE_REF, installed && `fyrqo@${installed}`, 'main'].filter(
-    (r): r is string => Boolean(r),
-  )
-  for (const ref of refs) {
-    const got =
-      ref === `fyrqo@${installed}` && installed ? await tagDocs(installed) : await download(ref)
-    if (got !== 'network' && got !== 'missing') {
-      source = got
-      from = `${REPO}@${ref}`
-      break
-    }
-  }
-} else source = join(source, 'docs', 'guide')
-if (!source || !existsSync(source))
-  fail('no docs found (set FYRQO_CORE to a checkout of fyrqo/fyrqo)')
+const core = localCore()
+/** A download's temporary folder, removed once its docs are copied (a tag's goes to the cache instead). */
+let downloaded: string | undefined
+let source: string
+let from: string
+if (core) {
+  source = join(core, 'docs', 'guide')
+  from = core
+} else {
+  // The docs of the installed release, which the header and the version menu name; another ref only when asked for
+  // (FYRQO_CORE_REF), or with no release installed. A missing tag fails rather than serve unreleased docs as it.
+  const ref = process.env.FYRQO_CORE_REF ?? (installed ? `fyrqo@${installed}` : 'main')
+  const got =
+    ref === `fyrqo@${installed}` && installed ? await tagDocs(installed) : await download(ref)
+  if (got === 'network') fail(`can't download the docs of ${REPO}@${ref}, and they aren't cached`)
+  if (got === 'missing')
+    fail(
+      `${REPO}@${ref} has no docs/guide${installed && !process.env.FYRQO_CORE_REF ? ' (the installed release has no tag: set FYRQO_CORE_REF or FYRQO_CORE to build from another source)' : ''}`,
+    )
+  if (!got.startsWith(cacheDir)) downloaded = resolve(got, '..', '..')
+  source = got
+  from = `${REPO}@${ref}`
+}
+if (!existsSync(source)) fail(`no docs at ${source} (set FYRQO_CORE to a checkout of ${REPO})`)
 rmSync(target, { recursive: true, force: true })
 cpSync(source, target, { recursive: true })
+if (downloaded) rmSync(downloaded, { recursive: true, force: true })
 console.log(`docs: from ${from}`)
 
 /* ------------------------------------------------------------------ older minors */
@@ -169,7 +177,7 @@ for (const release of olderReleases(versions ?? [], installed ?? '0.0.0')) {
   cpSync(docs, join(versionsDir, release.minor), { recursive: true })
   older.push(release)
 }
-const manifest: VersionsManifest = { latest: installed ?? '0.0.0', older }
+const manifest: VersionsManifest = { older }
 writeFileSync(join(root, 'content', 'versions.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 console.log(
   `docs: older versions ${older.length ? older.map((r) => `${r.minor} (${r.version})`).join(', ') : 'none'}`,

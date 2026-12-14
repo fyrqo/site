@@ -28,7 +28,7 @@ import { HOSTS } from '../src/lib/hosts.ts'
 import { SITE } from '../src/lib/site.ts'
 import { htmlText } from './html-text.ts'
 import { playgroundModule } from './playground-examples.ts'
-import { jsLabel, stripTypes } from './strip-types.ts'
+import { jsLabel, NoJsForm, stripTypes } from './strip-types.ts'
 import { minorOfVersion, type Release, type VersionsManifest } from './versions.ts'
 
 const root = join(import.meta.dir, '..')
@@ -132,9 +132,11 @@ function javascriptOf(code: string, lang: string): string | null {
     )
     return js.trim() === code.trim() ? null : js
   } catch (e) {
-    console.warn(
-      `  no JS version for a ${lang} block: ${e instanceof Error ? e.message : String(e)}`,
-    )
+    // A signature or an enum is TypeScript by design; anything else is a sample the stripper can't handle yet.
+    if (!(e instanceof NoJsForm))
+      console.warn(
+        `  no JS version for a ${lang} block (${code.split('\n', 1)[0]}…): ${e instanceof Error ? e.message : String(e)}`,
+      )
     return null
   }
 }
@@ -584,6 +586,8 @@ buildLighthouse()
 build()
 
 if (process.argv.includes('--watch')) {
+  // Started by scripts/dev.ts: the content is there, so the dev server can start.
+  process.send?.('built')
   let timer: ReturnType<typeof setTimeout> | undefined
   // What the content is made of: the docs, the snippets, the older docs and the hosts' config lines.
   const hostsFile = join(root, 'src', 'lib', 'hosts.ts')

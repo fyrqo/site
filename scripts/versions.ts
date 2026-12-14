@@ -19,7 +19,6 @@ export interface Release {
 
 /** What scripts/sync-docs.ts writes to content/versions.json for scripts/build-content.ts. */
 export interface VersionsManifest {
-  latest: string
   older: Release[]
 }
 

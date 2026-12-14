@@ -4,11 +4,12 @@
  * when the committed file is not what this config and the installed Prismora generate.
  */
 import { buildThemeCss, defineTheme } from '@prismora/elements/theme'
+import { BRAND } from '../src/lib/brand.ts'
 
 export const THEME = defineTheme({
   name: 'fyrqo',
-  seed: '#FF6A00',
-  secondary: '#FF2D75',
+  seed: BRAND.flame,
+  secondary: BRAND.magenta,
   neutralChroma: 0.012,
   surface: 'flat',
   // Corners: one family from a 10 px base. Cards, code and panels 16 px, controls 10 px, chips (inline code, keys) 5 px:
