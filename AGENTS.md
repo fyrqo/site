@@ -1,7 +1,7 @@
 # AGENTS.md
 
 These rules are for anyone changing www.fyrqo.com, people and AI assistants alike. The checks named here enforce
-them; a rule without a check is a bug in this file. The code of conduct, security policy and support policy are the
+them; a rule no check enforces yet says so ("not checked yet"), and the check is owed. The code of conduct, security policy and support policy are the
 organization's (github.com/fyrqo/.github) and apply here.
 
 ## Sources of truth
@@ -9,8 +9,8 @@ organization's (github.com/fyrqo/.github) and apply here.
 | What | Where it comes from | Never |
 | --- | --- | --- |
 | Docs | the core repo's `docs/guide`, copied by `scripts/sync-docs.ts` | edit a copy in this repo |
-| Look: colour, type, radius, spacing, motion | Prismora theme parameters (`fyrqo.config.ts` → `scripts/build-theme.ts` → `src/styles/theme.css`) | set a length, colour, radius, shadow or duration by hand |
-| Components and page sections | Prismora elements and patterns (`pm-*` classes, `<pm-*>` elements, their attributes) | restyle them from the site |
+| Look: colour, type, radius, spacing, motion | Prismora theme parameters in `scripts/build-theme.ts`, written to `src/styles/theme.css` by `bun run theme` (`scripts/theme.test.ts` fails when the file differs) | set a length, colour, radius, shadow or duration by hand (durations: not checked yet) |
+| Components and page sections | Prismora elements and patterns (`pm-*` classes, `<pm-*>` elements, their attributes) | restyle them from the site (not checked yet) |
 | Versions, sizes | `node_modules/fyrqo` and `fyrqo/framework-sizes` | type a version or a byte count |
 
 ## Design rules (`scripts/design-rules.test.ts`)
@@ -19,18 +19,21 @@ organization's (github.com/fyrqo/.github) and apply here.
   (with a test and docs) and use it here. Don't write it in the site.
 - `style="…"` may set custom properties that carry data (`--pm-value`, an animation delay). It may not set CSS
   properties.
-- The site's own CSS is the illustrations (`src/styles/art.css`, `features.css`; class prefixes in
-  `ART_PREFIXES`). Other stylesheets shrink toward zero.
-- Each count in `scripts/design-rules.json` (inline style properties, own classes, page CSS lines, literal colours,
-  literal lengths, `!important`) may only fall. When one falls, lower it in the same change.
+- The illustration sheets (`ART_SHEETS` in `scripts/design-rules.ts`) and classes (`ART_PREFIXES`) are the site's
+  own drawing; the counts below leave them out. Every other stylesheet (home, brand, nav) is page CSS, counted, and
+  shrinks toward zero.
+- Each count in `scripts/design-rules.json` may only fall; when one falls, lower it in the same change. The counts
+  are the `Measures` in `scripts/design-rules.ts`: inline style properties, own classes, page CSS lines, literal
+  colours, literal lengths, `!important`, and Prismora classes no imported sheet styles.
 
 ## Code
 
-- Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), with no `any` and no
-  new casts. Biome formats and lints.
-- Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
+- Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), with no `any`
+  (Biome) and no new casts (not checked yet). Biome formats and lints.
+- Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`; not checked yet).
 - A UI change comes with screenshots: desktop and phone, light and dark, before and after. Someone other than the
-  author reviews them before merge. Passing tests is not enough for a visual change.
+  author reviews them before merge (not checked: a person's review). Passing tests is not enough for a visual
+  change.
 
 ## Before a push
 
