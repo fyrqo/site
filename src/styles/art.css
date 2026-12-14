@@ -371,9 +371,115 @@
   }
 }
 
+/* Heat ribbons behind the hero (islands/HeroField.tsx): full width, fading out at the bottom. */
+.hero-field {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 100vw;
+  translate: -50% 0;
+  block-size: 100%;
+  color: var(--pm-color-fg);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  & canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+/* ---------- Live demo: the spark and the store between the islands ---------- */
+/* The flame grows and glows with the store's level (--level, 0 to 1, set by the SparkMeter island). */
+.isl-flame {
+  display: grid;
+  place-items: center;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  color: #ff6a00;
+  font-size: calc(1.75rem + var(--level, 0) * 2.25rem);
+  filter: drop-shadow(0 0 calc(4px + var(--level, 0) * 22px) rgb(255 106 0 / 0.7));
+  transition:
+    font-size var(--pm-duration-moderate) var(--pm-ease-spring),
+    filter var(--pm-duration-moderate);
+  & .icon {
+    animation: flicker 1.6s ease-in-out infinite;
+  }
+}
+@keyframes flicker {
+  50% {
+    scale: 1.06 0.96;
+  }
+}
+/* The store between the islands: a wire through it, and a pulse along it each time the store changes. The meter's
+   count flips data-beat on every change; the two names restart the animation (the same name would not). */
+.isl-wire {
+  inline-size: 9rem;
+  block-size: auto;
+  overflow: visible;
+  fill: none;
+}
+.isl-wire-base {
+  stroke: var(--pm-color-border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+}
+.isl-wire-node {
+  fill: var(--pm-color-bg-surface);
+  stroke: #ff6a00;
+  stroke-width: 1.5;
+}
+.isl-wire-core {
+  fill: #ff6a00;
+}
+.isl-wire-pulse {
+  stroke: #ff6a00;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 14 200;
+  stroke-dashoffset: 14;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px rgb(255 106 0 / 0.8));
+}
+.spark-demo:has([data-beat="0"]) .isl-wire-pulse {
+  animation: wire-beat-a 0.9s var(--pm-ease-standard);
+}
+.spark-demo:has([data-beat="1"]) .isl-wire-pulse {
+  animation: wire-beat-b 0.9s var(--pm-ease-standard);
+}
+@keyframes wire-beat-a {
+  0% {
+    stroke-dashoffset: 14;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@keyframes wire-beat-b {
+  0% {
+    stroke-dashoffset: 14;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-art *,
-  .islands-diagram * {
+  .islands-diagram *,
+  .isl-flame *,
+  .isl-wire * {
     animation: none !important;
   }
   .ha-spark,

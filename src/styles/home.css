@@ -1,51 +1,45 @@
-/* Heat ribbons behind the hero (islands/HeroField.tsx): full width, fading out at the bottom. */
-.hero-field {
-  position: absolute;
-  z-index: -1;
-  inset-block: 0;
-  inset-inline-start: 50%;
-  inline-size: 100vw;
-  translate: -50% 0;
-  block-size: 100%;
-  color: var(--pm-color-fg);
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
-  & canvas {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-  }
-}
-.spark-meter {
-  --level: 0;
+/* The live demo: two islands and the store between them, in three columns whose rows line up (badge, control, the
+   line under it). An island's .spark-rows takes the last two rows of its column; on a phone the columns stack. */
+.spark-demo {
   display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  text-align: center;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: auto minmax(5rem, auto) auto;
+  gap: var(--pm-space-4) var(--pm-space-6);
+  & > *,
+  & .spark-rows {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    place-items: center;
+  }
+  & .spark-rows {
+    grid-row: span 2;
+  }
+  & .pm-meter {
+    inline-size: min(100%, 14rem);
+  }
+  @media (width < 48rem) {
+    grid-template-columns: 1fr;
+  }
 }
-.spark-flame {
+/* The hosts: radio cards in groups, and under them the chosen host's config and command, with no script. Each panel
+   follows its card in the source and shows while that card's radio is checked; `order` moves it under every card. */
+.hosts {
   display: grid;
-  place-items: center;
-  block-size: 4.5rem;
-  color: #ff6a00;
-  font-size: calc(1.75rem + var(--level) * 2.5rem);
-  filter: drop-shadow(0 0 calc(4px + var(--level) * 22px) rgb(255 106 0 / 0.7));
-  transition:
-    font-size var(--pm-duration-moderate) var(--pm-ease-spring),
-    filter var(--pm-duration-moderate);
-  & .icon {
-    animation: flicker 1.6s ease-in-out infinite;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(10rem, 22%)), 1fr));
+  gap: var(--pm-space-2);
+  & > :not(.pm-check-label) {
+    grid-column: 1 / -1;
   }
-}
-@keyframes flicker {
-  50% {
-    scale: 1.06 0.96;
+  & > .pm-eyebrow:not(:first-of-type) {
+    margin-block-start: var(--pm-space-3);
   }
-}
-.spark-count {
-  font-family: var(--pm-font-display);
-  font-size: 3.25rem;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  & > div {
+    display: none;
+    order: 1;
+    margin-block-start: var(--pm-space-4);
+  }
+  & > :has(:checked) + div {
+    display: grid;
+  }
 }

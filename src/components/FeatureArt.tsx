@@ -23,6 +23,10 @@ export type FeatureArtKind =
   | 'rendering'
   | 'middleware'
   | 'lighthouse'
+  | 'images'
+  | 'i18n'
+  | 'caching'
+  | 'styling'
 
 const SHIELD = 'M100 6 L132 18 V42 C132 62 118 76 100 82 C82 76 68 62 68 42 V18 Z'
 
@@ -401,6 +405,91 @@ function Art(props: { kind: FeatureArtKind }) {
               />
             </>
           ))}
+        </>
+      )
+    case 'images':
+      // One picture at three widths: each size wakes in turn, as srcset picks the one a screen needs.
+      return (
+        <>
+          {[
+            { x: 14, w: 40, h: 30, label: '480' },
+            { x: 62, w: 54, h: 44, label: '960' },
+            { x: 124, w: 64, h: 60, label: '1920' },
+          ].map((s, i) => (
+            <>
+              <rect
+                class="fa-cell fa-wake"
+                x={s.x}
+                y={76 - s.h}
+                width={s.w}
+                height={s.h}
+                rx="6"
+                style={`--d:${(i * 0.6).toFixed(1)}s`}
+              />
+              <text class="fa-label" x={s.x + s.w / 2} y={80 - s.h / 2}>
+                {s.label}
+              </text>
+            </>
+          ))}
+        </>
+      )
+    case 'i18n':
+      // One page, its text in one language after another.
+      return (
+        <>
+          <rect class="fa-frame" x="12" y="12" width="84" height="64" rx="8" />
+          <rect class="fa-solid" x="24" y="24" width="40" height="7" rx="3.5" />
+          <rect class="fa-line" x="24" y="38" width="60" height="5" rx="2.5" />
+          <rect class="fa-line" x="24" y="50" width="48" height="5" rx="2.5" />
+          {['Hello', 'Hallo', 'Hola'].map((word, i) => (
+            <>
+              <rect
+                class="fa-cell fa-wake"
+                x="112"
+                y={14 + i * 22}
+                width="76"
+                height="18"
+                rx="9"
+                style={`--d:${(i * 0.8).toFixed(1)}s`}
+              />
+              <text class="fa-label" x="150" y={27 + i * 22}>
+                {word}
+              </text>
+            </>
+          ))}
+        </>
+      )
+    case 'caching':
+      // A hashed file is fetched once, squeezed on the way; after that the cache answers.
+      return (
+        <>
+          <rect class="fa-frame" x="10" y="26" width="70" height="36" rx="7" />
+          <text class="fa-label" x="45" y="48">
+            app.3f9a
+          </text>
+          <path class="fa-wire" d="M80 44 H122" />
+          <circle class="fa-dot fa-travel" cx="80" cy="44" r="4" />
+          <rect class="fa-soft" x="122" y="30" width="30" height="28" rx="6" />
+          <text class="fa-label" x="137" y="48">
+            br
+          </text>
+          <rect class="fa-cell fa-wake" x="160" y="30" width="32" height="28" rx="6" />
+          <text class="fa-label" x="176" y="48">
+            304
+          </text>
+        </>
+      )
+    case 'styling':
+      // One page, its look from a stylesheet: a palette, its last colour still being picked.
+      return (
+        <>
+          <rect class="fa-frame" x="12" y="12" width="96" height="64" rx="8" />
+          <rect class="fa-solid" x="24" y="24" width="44" height="7" rx="3.5" />
+          <rect class="fa-line" x="24" y="38" width="72" height="5" rx="2.5" />
+          <rect class="fa-soft" x="24" y="52" width="32" height="14" rx="7" />
+          <circle class="fa-solid" cx="136" cy="44" r="9" />
+          <circle class="fa-soft" cx="158" cy="44" r="9" />
+          <circle class="fa-cell fa-wake" cx="180" cy="44" r="9" />
         </>
       )
     case 'apps':

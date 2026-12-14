@@ -1,6 +1,5 @@
 import {
   arrowRight,
-  arrowUpRight,
   cloud,
   cpu,
   globe,
@@ -30,11 +29,13 @@ import { IslandsDiagram } from '../components/IslandsDiagram.tsx'
 import { HeroField } from '../components/islands/HeroField.tsx'
 import { SparkButton, SparkMeter } from '../components/islands/Spark.tsx'
 import { kb, SizeMeters } from '../components/SizeMeters.tsx'
+import { StoreWire } from '../components/StoreWire.tsx'
 import { lighthouse } from '../generated/lighthouse.ts'
 import { examples } from '../generated/playground.ts'
 import { sizes } from '../generated/sizes.ts'
 import { snippets } from '../generated/snippets.ts'
 import { FYRQO_VERSION } from '../generated/version.ts'
+import { HOST_GROUPS } from '../lib/hosts.ts'
 import { GITHUB } from '../lib/site.ts'
 
 export const head = {
@@ -169,10 +170,28 @@ const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string
     body: `HTML first, tiny JS, inlined critical CSS and per-page head tags for SEO. CI fails this site below ${LIGHTHOUSE_RULE}.`,
   },
   {
+    art: 'images',
+    tone: 'info',
+    title: 'Responsive images',
+    body: '<Image> builds AVIF and WebP at several widths with srcset and sizes, keeps the space so nothing shifts, and fetches the LCP image first.',
+  },
+  {
+    art: 'caching',
+    tone: 'warning',
+    title: 'Cached and compressed',
+    body: 'Hashed assets are cached for good, HTML caching is one option, and the self-hosted adapters serve brotli and gzip.',
+  },
+  {
     art: 'budgets',
     tone: 'secondary',
     title: 'Budgets that fail CI',
     body: 'Every bundle has a brotli budget. Go over it and the build fails, so the numbers on this page stay true.',
+  },
+  {
+    art: 'styling',
+    tone: 'secondary',
+    title: 'Bring your own CSS',
+    body: 'Write plain CSS; a small stylesheet is inlined into the page. Bring the design system you like: this site uses Prismora.',
   },
   {
     art: 'safe',
@@ -197,6 +216,12 @@ const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string
     tone: 'secondary',
     title: 'Typed realtime',
     body: 'Channels with typed events, RPC, rooms and presence over WebSocket or SSE, plus WebRTC signalling. One contract for the server and the browser.',
+  },
+  {
+    art: 'i18n',
+    tone: 'success',
+    title: 'Translation without keys',
+    body: 'Write plain text in TSX. The build extracts it into gettext catalogs and compiles the lookups, routed by path prefix, domain, query or cookie, on both runtimes.',
   },
   {
     art: 'data',
@@ -234,23 +259,6 @@ const MATRIX = [
     hosts: 'A native binary (Docker, VPS, Fly), a Cloudflare Wasm worker, a Tauri app',
     note: 'No JS engine on the server. Call Rust crates from TS with rust: imports.',
   },
-]
-
-const DEPLOY = [
-  { name: 'Bun', icon: bun, cmd: 'bun dist/index.js', pkg: 'bun' },
-  { name: 'Node.js', icon: nodejs, cmd: 'node dist/node/index.js', pkg: 'node' },
-  { name: 'Deno', icon: terminal, cmd: 'deno run -A dist/deno/server.js', pkg: 'deno' },
-  {
-    name: 'Cloudflare',
-    icon: cloudflare,
-    cmd: 'wrangler deploy',
-    pkg: 'cloudflare',
-  },
-  { name: 'Vercel', icon: vercel, cmd: 'vercel deploy --prebuilt', pkg: 'vercel' },
-  { name: 'Netlify', icon: netlify, cmd: 'netlify deploy', pkg: 'netlify' },
-  { name: 'AWS Lambda', icon: cloud, cmd: 'zip -r fn.zip dist/lambda', pkg: 'aws-lambda' },
-  { name: 'Static', icon: globe, cmd: 'any CDN: dist/static', pkg: 'static' },
-  { name: 'Rust binary', icon: cpu, cmd: './dist/server/app', pkg: 'rust' },
 ]
 
 const FAQ = [
@@ -483,8 +491,8 @@ export default function Home() {
           <div class="pm-card" data-reveal>
             <SizeMeters />
           </div>
-          <div class="pm-card pm-items-center pm-justify-center" data-reveal>
-            <div class="pm-cluster pm-justify-center">
+          <div class="pm-card pm-justify-center" data-reveal>
+            <div class="pm-grid" data-fit style="--pm-grid-min: 7rem">
               <For each={lighthouse.categories}>
                 {(c) => (
                   <div
@@ -515,24 +523,21 @@ export default function Home() {
             global store saved to localStorage. Open this page in a second tab and press Ignite.
           </p>
         </div>
-        <div class="pm-card pm-grid" data-fit data-min="lg" data-reveal>
-          <div class="pm-stack pm-items-center pm-gap-5">
+        <div class="pm-card spark-demo" data-reveal>
+          <div>
             <span class="pm-badge pm-font-mono" data-variant="outline">
               island · SparkButton
             </span>
             <SparkButton />
-            <a
-              class="pm-button"
-              data-variant="link"
-              data-size="sm"
-              href="/#demo"
-              target="_blank"
-              rel="noopener"
-            >
-              Open a second tab <Icon data={arrowUpRight} />
-            </a>
           </div>
-          <div class="pm-stack pm-items-center pm-gap-5">
+          <div>
+            <span class="pm-badge pm-font-mono" data-tone="accent">
+              store · spark
+            </span>
+            <StoreWire />
+            <span class="pm-caption">localStorage, every tab</span>
+          </div>
+          <div>
             <span class="pm-badge pm-font-mono" data-variant="outline">
               island · SparkMeter
             </span>
@@ -550,22 +555,46 @@ export default function Home() {
           <p class="pm-eyebrow">Deploy anywhere</p>
           <h2>One app, every host</h2>
           <p class="pm-lead">
-            Switch hosts by changing one line in fyrqo.config.ts. Desktop and mobile apps build with
-            Tauri.
+            Pick a host: one line of fyrqo.config.ts changes, and one command ships it. Desktop and
+            mobile apps build with Tauri.
           </p>
         </div>
-        <ul class="pm-site-points" data-columns="2">
-          <For each={DEPLOY}>
-            {(d) => (
-              <li>
-                <a href="/docs/deployment">{d.name}</a>
-                <p>
-                  <code>fyrqo/adapters/{d.pkg}</code>, then <code>{d.cmd}</code>
-                </p>
-              </li>
+        <fieldset class="pm-field hosts">
+          <legend class="pm-visually-hidden">Host</legend>
+          <For each={HOST_GROUPS}>
+            {(group) => (
+              <>
+                <p class="pm-eyebrow">{group.name}</p>
+                <For each={group.hosts}>
+                  {(host) => (
+                    <>
+                      <label class="pm-check-label" data-card>
+                        <input
+                          type="radio"
+                          class="pm-radio"
+                          name="host"
+                          value={host.id}
+                          checked={host.id === 'cloudflare'}
+                        />
+                        <span class="pm-cluster pm-gap-2">
+                          <Icon data={host.icon} />
+                          {host.name}
+                        </span>
+                      </label>
+                      <div class="pm-stack pm-gap-3">
+                        <div innerHTML={snippets[`host-${host.id}`] ?? ''} />
+                        <CopyCommand command={host.command} />
+                        <p class="pm-muted pm-text-sm">
+                          {host.note} <a href={host.doc}>Read the guide</a>
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </For>
+              </>
             )}
           </For>
-        </ul>
+        </fieldset>
       </section>
 
       <section class="pm-site-section">
