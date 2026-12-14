@@ -234,9 +234,9 @@ test('home: its facts come from their sources, the rendering visual stays beside
   const announce = page.locator('.pm-announce')
   expect((await announce.textContent())?.trim()).toStartWith(`v${FYRQO_VERSION}`)
   expect(await announce.getAttribute('href')).toEndWith(`/releases/tag/fyrqo%40${FYRQO_VERSION}`)
-  // One Lighthouse ring per category CI asserts, at the minimum it asserts.
+  // One Lighthouse ring per category CI asserts, at the minimum it asserts: "98+", but "100" (nothing is above it).
   expect(await page.locator('.pm-score-value').allTextContents()).toEqual(
-    lighthouse.categories.map((c) => `${c.min}+`),
+    lighthouse.categories.map((c) => (c.min < 100 ? `${c.min}+` : String(c.min))),
   )
   // A visual is never wider than half the content, and sits beside its text.
   const box = await page.evaluate(() => {
