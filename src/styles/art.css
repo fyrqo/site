@@ -45,7 +45,6 @@
   stroke-linecap: round;
   stroke-dasharray: 10 110;
   stroke-dashoffset: 10;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--pm-color-accent-solid) 80%, transparent));
   opacity: 0;
   @media (prefers-reduced-motion: no-preference) {
     animation: art-wire-flow 2.7s var(--pm-ease-standard) infinite;
@@ -381,7 +380,6 @@
   stroke-dasharray: 6 120;
   stroke-dashoffset: 6;
   opacity: 0;
-  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--pm-color-accent-solid) 90%, transparent));
   @media (prefers-reduced-motion: no-preference) {
     animation: art-packet 6s ease-in infinite;
   }
@@ -487,7 +485,6 @@
   stroke-dasharray: 14 200;
   stroke-dashoffset: 14;
   opacity: 0;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--pm-color-accent-solid) 80%, transparent));
 }
 .spark-demo:has([data-beat="0"]) .isl-wire-pulse {
   @media (prefers-reduced-motion: no-preference) {

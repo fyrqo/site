@@ -2,6 +2,11 @@
 .feature-art {
   /* The drawing sits in the card's media (Prismora's .pm-card-media draws its backdrop): only its own parts here. */
   overflow: visible;
+  /* Off screen, a card's drawing is neither painted nor animated (24 cards, each with looping motion). The ratio is
+     the viewBox's, so the box keeps its size while skipped. */
+  content-visibility: auto;
+  aspect-ratio: 200 / 88;
+  contain-intrinsic-size: auto 200px auto 88px;
   --tone: var(--pm-tone-solid, var(--pm-color-accent-solid));
   --tone-soft: var(--pm-tone-soft, var(--pm-color-accent-soft));
   --tone-on: var(--pm-tone-on-solid, var(--pm-color-accent-on-solid));

@@ -234,7 +234,7 @@ export default function Home() {
           <div class="pm-card" data-reveal>
             <SizeMeters />
           </div>
-          <div class="pm-card pm-stack pm-gap-6" data-reveal>
+          <div class="pm-card pm-stack pm-gap-6">
             <div class="pm-grid" data-fit data-min="xs">
               <For each={lighthouse.categories}>
                 {(c) => (
