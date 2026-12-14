@@ -29,6 +29,7 @@ import { Icon } from '../components/Icon.tsx'
 import { IslandsDiagram } from '../components/IslandsDiagram.tsx'
 import { HeroField } from '../components/islands/HeroField.tsx'
 import { SparkButton, SparkMeter } from '../components/islands/Spark.tsx'
+import { kb, SizeMeters } from '../components/SizeMeters.tsx'
 import { sizes } from '../generated/sizes.ts'
 import { snippets } from '../generated/snippets.ts'
 import { GITHUB } from '../lib/site.ts'
@@ -63,8 +64,6 @@ const RUNTIMES = [
   { name: 'TypeScript', icon: typescript },
 ]
 
-/** Brotli KB, measured at build time by the same script that gates CI. */
-const kb = (n: number, digits = 2): string => `${n.toFixed(digits)} KB`
 const RUNTIME = kb(sizes.runtime.kb, 1)
 
 const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string }[] = [
@@ -187,34 +186,6 @@ const FEATURES: { art: FeatureArtKind; tone: string; title: string; body: string
     tone: 'accent',
     title: 'Desktop and mobile apps',
     body: 'Ship to Windows, macOS, Linux, Android and iOS with Tauri 2. The Rust backend runs inside the app, so it works offline.',
-  },
-]
-
-const SIZES = [
-  { name: 'A static page', kb: 0, budget: sizes.loader.budget, note: 'no script tag at all' },
-  {
-    name: 'Island loader',
-    kb: sizes.loader.kb,
-    budget: sizes.loader.budget,
-    note: 'inlined on pages with islands',
-  },
-  {
-    name: 'Runtime: signals + DOM',
-    kb: sizes.runtime.kb,
-    budget: sizes.runtime.budget,
-    note: 'loaded once with the first island, then cached',
-  },
-  {
-    name: 'Global store + persistence',
-    kb: sizes.store.kb,
-    budget: sizes.store.budget,
-    note: 'only when an island uses one',
-  },
-  {
-    name: 'Client navigation (opt-in)',
-    kb: sizes.router.kb,
-    budget: sizes.router.budget,
-    note: 'router, page diffing, navigation state and +loading',
   },
 ]
 
@@ -483,26 +454,7 @@ export default function Home() {
         </div>
         <div class="pm-grid" data-fit data-min="lg">
           <div class="pm-card" data-reveal>
-            <For each={SIZES}>
-              {(s) => (
-                <div class="pm-meter" data-fill="gradient" data-reveal>
-                  <div class="pm-meter-head">
-                    <span>{s.name}</span>
-                    <span class="pm-meter-value">
-                      <strong class="pm-text-fg">{s.kb === 0 ? '0 KB' : kb(s.kb)}</strong>
-                      {s.kb === 0 ? null : ` / ${kb(s.budget)}`}
-                    </span>
-                  </div>
-                  <div class="pm-meter-track">
-                    <div
-                      class="pm-meter-fill"
-                      style={`--pm-value:${Math.max((s.kb / s.budget) * 100, 1.2)}`}
-                    />
-                  </div>
-                  <span class="pm-caption">{s.note}</span>
-                </div>
-              )}
-            </For>
+            <SizeMeters />
           </div>
           <div class="pm-card pm-items-center" data-reveal>
             <div class="pm-cluster pm-justify-center">

@@ -127,7 +127,7 @@ export function CartBadge() {
       data-test="cart-badge"
       data-variant="outline"
       data-size="sm"
-      href="#cart-demo"
+      href="#stores"
     >
       <Icon data={shoppingCart} />
       <span>Cart</span>

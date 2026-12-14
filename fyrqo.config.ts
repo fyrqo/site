@@ -81,5 +81,9 @@ export default defineConfig({
   // 39.76, a docs page 34.12, /brand and the 404 28.44 (inline scripts included). Shared by all elements: Lit with
   // Prismora's base and foundation sheet, 7.49 KB. A budget per page would check what a reader pays; that is a Fyrqo
   // option still to propose (an RFC).
-  budgets: { clientJs: 60, css: 40 },
+  // 60 → 76 (2026-12-14): 74.80 KB measured (+16.04): the docs chrome on Prismora's elements, loaded on docs pages
+  // only: pm-combobox for the version picker (6.20 KB, with the listbox and popup chunks it shares with pm-command),
+  // pm-nav-filter for the page filter (2.92) and pm-toc for "On this page" (2.46, replacing TocSpy); and the
+  // showcase's Signals island (0.56).
+  budgets: { clientJs: 76, css: 40 },
 })

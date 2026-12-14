@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { chromium, devices } from 'playwright-core'
+import { FEATURES } from '../src/lib/showcase.ts'
 
 /** The banner on a page of older docs. */
 const OLDER_DOCS = '.pm-docs-main > .pm-alert'
@@ -141,8 +142,8 @@ test('the cart syncs across tabs and survives a reload (IndexedDB)', async () =>
   const a = await open(ctx, '/showcase')
   const b = await open(ctx, '/showcase')
   const badge = (p: Page) => p.locator('[data-test="cart-badge"] .pm-badge').textContent()
-  await a.page.locator('#cart-demo').scrollIntoViewIfNeeded()
-  await b.page.locator('#cart-demo').scrollIntoViewIfNeeded()
+  await a.page.locator('#stores').scrollIntoViewIfNeeded()
+  await b.page.locator('#stores').scrollIntoViewIfNeeded()
   await a.page.waitForFunction(
     () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening IndexedDB'),
   )
@@ -163,7 +164,7 @@ test('the cart syncs across tabs and survives a reload (IndexedDB)', async () =>
   )
   // Reload B: the cart comes back from IndexedDB.
   await b.page.reload()
-  await b.page.evaluate(() => document.querySelector('#cart-demo')?.scrollIntoView())
+  await b.page.evaluate(() => document.querySelector('#stores')?.scrollIntoView())
   await b.page.waitForFunction(
     () => document.querySelector('[data-test="cart-badge"] .pm-badge')?.textContent?.trim() === '2',
   )
@@ -172,6 +173,31 @@ test('the cart syncs across tabs and survives a reload (IndexedDB)', async () =>
     await b.page.evaluate(() => document.querySelector('[data-test="cart"] footer')?.textContent),
   ).toContain('€38.00')
   expect([...a.errors, ...b.errors]).toEqual([])
+  await ctx.close()
+})
+
+test('the showcase has every feature: live demos run, server answers come from the build', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/showcase')
+  // Every feature of the catalogue is a card, or a line in its group's next-release list.
+  const cards = await page.locator('[data-test="showcase-card"]').count()
+  const next = await page.locator('[data-test="showcase-next"] li').count()
+  expect(cards + next).toBe(FEATURES.length)
+  // A recording is what the demo app's real handler answered when the site was built.
+  const action = (await page.locator('#actions pm-code-block').first().textContent()) ?? ''
+  expect(action).toContain('HTTP/1.1 303 See Other')
+  expect(action).toContain('location: /posts/hello')
+  // A live demo: a signal and a computed list in their own island.
+  await page.locator('#signals').scrollIntoViewIfNeeded()
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((e) => e.name.includes('/Signals-')),
+  )
+  await page.waitForLoadState('networkidle')
+  await page.fill('[data-test="signals-demo"] input', 'rust')
+  await page.waitForFunction(() =>
+    document.querySelector('[data-test="signals-demo"]')?.textContent?.includes('1 of 10 targets'),
+  )
+  expect(errors).toEqual([])
   await ctx.close()
 })
 
@@ -516,7 +542,7 @@ test('client navigation updates the page in place, keeping islands, stores and l
   // A store-backed island elsewhere on the site keeps working after client navigation.
   await page.click('header a[href="/showcase"]')
   await page.waitForFunction(() => location.pathname === '/showcase')
-  await page.locator('#cart-demo').scrollIntoViewIfNeeded()
+  await page.locator('#stores').scrollIntoViewIfNeeded()
   await page.waitForFunction(
     () => !document.querySelector('[data-test="cart"]')?.textContent?.includes('Opening'),
   )
@@ -547,7 +573,7 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
   // (on the page's target only) no longer applies, so the docs skeleton would sometimes never show.
   const ctx = await browser.newContext({ serviceWorkers: 'block' })
   const { page, errors } = await open(ctx, '/showcase')
-  await page.locator('#nav-lab').scrollIntoViewIfNeeded()
+  await page.locator('#navigation').scrollIntoViewIfNeeded()
   await islandLoaded(page, 'NavLab')
   await page.waitForTimeout(200)
   await page.check('[data-test="nav-check"] input')
@@ -593,7 +619,7 @@ test('navigation state: slow guard shows the overlay, a dismissed guard cancels'
   // Unsaved draft: dismissing the confirm keeps the page and the text.
   await page.click('header a[href="/showcase"]')
   await page.waitForFunction(() => location.pathname === '/showcase')
-  await page.locator('#nav-lab').scrollIntoViewIfNeeded()
+  await page.locator('#navigation').scrollIntoViewIfNeeded()
   await islandLoaded(page, 'NavLab')
   await page.waitForTimeout(200)
   await page.fill('#nav-draft', 'keep me')

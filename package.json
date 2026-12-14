@@ -12,7 +12,7 @@
     "link-core": "bun scripts/link-core.ts",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "bun run content && tsc -p tsconfig.json",
+    "typecheck": "bun run content && tsc -p tsconfig.json && tsc -p content/showcase-app",
     "test": "bun test scripts",
     "e2e": "bun test e2e --timeout 120000"
   },
