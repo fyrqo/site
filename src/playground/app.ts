@@ -1,0 +1,756 @@
+/**
+ * The playground's page side, started by the Playground island on /playground. It owns the example's files; the
+ * compiler worker turns them into modules, the server worker runs them with Fyrqo's request handler, and the
+ * service worker (sw.ts) brings the preview frame's requests here, which hands each to the server worker with the
+ * port to answer on. It also draws the editor, the file bar, the console, the compiled output and the islands.
+ */
+
+import type { PlaygroundExample } from '../../scripts/playground-examples.ts'
+import { examples } from '../generated/playground.ts'
+import { FYRQO_VERSION } from '../generated/version.ts'
+import { createEditor, type Editor } from './editor.ts'
+import {
+  canWriteFolder,
+  decodeShared,
+  encodeShared,
+  projectFiles,
+  sizes,
+  writeFolder,
+  zip,
+} from './project.ts'
+import {
+  type CompiledModule,
+  type CompileFailure,
+  type Files,
+  isLogLine,
+  isMessage,
+  isPlace,
+  isRecord,
+  type LogLine,
+  type Place,
+  PREVIEW,
+  RUNTIME,
+  toFailures,
+  toModules,
+} from './protocol.ts'
+
+/** How long the playground waits after a keystroke before it compiles again. */
+const DEBOUNCE = 300
+/** Below this width the panes are views of one column (Prismora's master-detail switches at the same width). */
+const NARROW = '(width < 48rem)'
+/** Console lines kept. */
+const MAX_LINES = 500
+
+type View = 'code' | 'preview' | 'console' | 'compiled' | 'islands'
+const isView = (v: unknown): v is View =>
+  v === 'code' || v === 'preview' || v === 'console' || v === 'compiled' || v === 'islands'
+
+/** An element of the page by id, of the expected kind. */
+function el<T extends Element>(root: ParentNode, id: string, kind: { new (): T; prototype: T }): T {
+  const found = root.querySelector(`#${id}`)
+  if (!(found instanceof kind)) throw new Error(`playground: #${id} is missing`)
+  return found
+}
+const detailValue = (e: Event): string => {
+  const d: unknown = e instanceof CustomEvent ? e.detail : undefined
+  const v = typeof d === 'object' && d !== null ? Reflect.get(d, 'value') : undefined
+  return typeof v === 'string' ? v : ''
+}
+const newId = () => Math.random().toString(36).slice(2, 10)
+
+/** Starts the playground in `root` (#pg); returns what stops it. */
+export function start(root: HTMLElement): () => void {
+  const page = root.ownerDocument
+  const $ = <T extends Element>(id: string, kind: { new (): T; prototype: T }) => el(page, id, kind)
+  const layout = $('pg-layout', HTMLElement)
+  const split = $('pg-split', HTMLElement)
+  const code = $('pg-code', HTMLElement)
+  const out = $('pg-out', HTMLElement)
+  const frame = $('pg-frame', HTMLIFrameElement)
+  const urlInput = $('pg-url', HTMLInputElement)
+  const routesList = $('pg-routes', HTMLDataListElement)
+  const openLink = $('pg-open', HTMLAnchorElement)
+  const consoleList = $('pg-console', HTMLOListElement)
+  const consoleEmpty = $('pg-console-empty', HTMLElement)
+  const filesBar = $('pg-files', HTMLElement)
+  const nameForm = $('pg-name', HTMLFormElement)
+  const nameInput = nameForm.elements.namedItem('path')
+  const overlay = $('pg-overlay', HTMLElement)
+  const viewsWide = $('pg-views', HTMLElement)
+  const viewsNarrow = $('pg-views-narrow', HTMLElement)
+  const editorHost = $('pg-editor', HTMLElement)
+  const compiledHost = $('pg-compiled', HTMLElement)
+  const compiledNote = $('pg-compiled-note', HTMLElement)
+  const modeBar = $('pg-mode', HTMLElement)
+  const islandsBody = $('pg-islands', HTMLTableSectionElement)
+  const buttons = {
+    share: $('pg-share', HTMLButtonElement),
+    reset: $('pg-reset', HTMLButtonElement),
+    zip: $('pg-zip', HTMLButtonElement),
+    folder: $('pg-folder', HTMLButtonElement),
+    create: $('pg-new', HTMLButtonElement),
+    rename: $('pg-rename', HTMLButtonElement),
+    remove: $('pg-delete', HTMLButtonElement),
+    reload: $('pg-reload', HTMLButtonElement),
+    back: $('pg-back', HTMLButtonElement),
+    place: $('pg-overlay-place', HTMLButtonElement),
+  }
+  if (!(nameInput instanceof HTMLInputElement))
+    throw new Error('playground: the file name field is missing')
+
+  const session = newId()
+  const base = `${PREVIEW}/${session}`
+  const off: (() => void)[] = []
+  const on = (target: EventTarget, type: string, fn: (e: Event) => void) => {
+    target.addEventListener(type, fn)
+    off.push(() => target.removeEventListener(type, fn))
+  }
+
+  // ---- State ----
+  let example: PlaygroundExample = examples[0] ?? fail('no examples')
+  let files: Files = {}
+  let open = ''
+  let path = '/'
+  let modules: Record<string, CompiledModule> = {}
+  let errors: Record<string, CompileFailure> = {}
+  let view: View = 'preview'
+  let mode: 'dom' | 'ssr' = 'dom'
+  let naming: 'create' | 'rename' | undefined
+  let compileId = 0
+  let loadId = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let compiledView: Editor | undefined
+
+  // ---- Workers ----
+  const compiler = new Worker(`${RUNTIME}/compiler.js`, { type: 'module', name: 'fyrqo-compiler' })
+  const server = new Worker(`${RUNTIME}/server/server-worker.js`, {
+    type: 'module',
+    name: 'fyrqo-server',
+  })
+  off.push(
+    () => compiler.terminate(),
+    () => server.terminate(),
+  )
+
+  let compilerReady = false
+  let serverReady = false
+  on(compiler, 'message', (e) => {
+    const d: unknown = e instanceof MessageEvent ? e.data : undefined
+    if (!isMessage(d)) return
+    if (d.type === 'ready') {
+      compilerReady = true
+      if (typeof d.error === 'string')
+        log({ source: 'browser', level: 'error', text: `The compiler could not start: ${d.error}` })
+      run()
+    } else if (d.type === 'compiled' && d.id === compileId) compiled(d)
+  })
+  on(compiler, 'error', (e) =>
+    log({
+      source: 'browser',
+      level: 'error',
+      text: `The compiler failed: ${e instanceof ErrorEvent ? e.message : 'unknown error'}`,
+    }),
+  )
+  on(server, 'message', (e) => {
+    const d: unknown = e instanceof MessageEvent ? e.data : undefined
+    if (!isMessage(d)) return
+    if (d.type === 'ready') {
+      serverReady = true
+      run()
+    } else if (d.type === 'log' && isLogLine(d.line)) log(d.line)
+    else if (d.type === 'loaded' && d.id === loadId) loaded(d)
+  })
+  on(server, 'error', (e) =>
+    log({
+      source: 'server',
+      level: 'error',
+      text: `The server failed: ${e instanceof ErrorEvent ? e.message : 'unknown error'}`,
+    }),
+  )
+
+  // ---- The service worker: requests of the preview come here, and go on to the server worker with their port ----
+  const sw = navigator.serviceWorker
+  let swReady: Promise<unknown> = Promise.resolve()
+  if (sw) {
+    swReady = sw
+      .register('/playground/sw.js', { scope: `${PREVIEW}/` })
+      .then(async (r) => {
+        const worker = r.installing ?? r.waiting ?? r.active
+        if (worker && worker.state !== 'activated')
+          await new Promise<void>((resolve) =>
+            worker.addEventListener('statechange', () => worker.state === 'activated' && resolve()),
+          )
+      })
+      .catch((e: unknown) =>
+        log({
+          source: 'browser',
+          level: 'error',
+          text: `The preview's service worker could not start: ${String(e)}`,
+        }),
+      )
+    on(sw, 'message', (e) => {
+      const d: unknown = e instanceof MessageEvent ? e.data : undefined
+      if (!isMessage(d) || d.type !== 'preview-request' || d.session !== session) return
+      const port = e instanceof MessageEvent ? e.ports[0] : undefined
+      if (!port || !isRecord(d.request) || !Array.isArray(d.request.headers)) return
+      // A service worker never sees cookies; the page does (the example's own, set with path=/ by its scripts).
+      if (page.cookie) d.request.headers.push(['cookie', page.cookie])
+      server.postMessage({ type: 'request', request: d.request }, [port])
+    })
+    sw.startMessages()
+  } else
+    log({
+      source: 'browser',
+      level: 'error',
+      text: 'This browser has no service workers, which the preview needs.',
+    })
+
+  // ---- Logs of the preview page ----
+  on(window, 'message', (e) => {
+    if (
+      !(e instanceof MessageEvent) ||
+      e.origin !== location.origin ||
+      e.source !== frame.contentWindow
+    )
+      return
+    const d: unknown = e.data
+    if (!isMessage(d)) return
+    if (d.type === 'preview-location' && typeof d.href === 'string') {
+      const u = new URL(d.href)
+      if (u.pathname.startsWith(base)) showPath(u.pathname.slice(base.length) + u.search || '/')
+    } else if (d.type === 'preview-log') {
+      const level =
+        d.level === 'warn' || d.level === 'error' || d.level === 'info' || d.level === 'debug'
+          ? d.level
+          : 'log'
+      const place = browserPlace(d.url, d.line, d.column)
+      log({ source: 'browser', level, text: String(d.text ?? ''), ...(place ? { place } : {}) })
+      if (level === 'error' && /Uncaught|Unhandled|Error/.test(String(d.text)))
+        showOverlay('Error in the browser', String(d.text ?? ''), place)
+    }
+  })
+  /** An error's place in a module the preview loaded from /_app/<file>. */
+  function browserPlace(url: unknown, line: unknown, column: unknown): Place | undefined {
+    if (typeof url !== 'string' || typeof line !== 'number') return undefined
+    const { pathname } = new URL(url)
+    const at = pathname.indexOf('/_app/')
+    if (at < 0) return undefined
+    const file = decodeURIComponent(pathname.slice(at + '/_app/'.length))
+    return file in files
+      ? { file, line, column: typeof column === 'number' ? column : 1, compiled: 'dom' }
+      : undefined
+  }
+
+  // ---- Editor ----
+  const editor = createEditor(editorHost, {
+    label: 'Code',
+    onChange(file, doc) {
+      if (file !== open) return
+      files[file] = doc
+      schedule()
+    },
+  })
+  off.push(() => editor.destroy())
+  editorHost.dataset.state = 'ready'
+
+  // ---- Running ----
+  function schedule() {
+    clearTimeout(timer)
+    timer = setTimeout(run, DEBOUNCE)
+  }
+  function run() {
+    if (!compilerReady || !serverReady) return
+    compileId++
+    compiler.postMessage({ type: 'compile', id: compileId, files })
+  }
+  function compiled(d: Record<string, unknown>) {
+    modules = isRecord(d.modules) ? toModules(d.modules) : {}
+    errors = isRecord(d.errors) ? toFailures(d.errors) : {}
+    renderCompiled()
+    void renderIslands()
+    const failed = Object.entries(errors)
+    if (failed.length) {
+      for (const [file, f] of failed)
+        log({
+          source: 'browser',
+          level: 'error',
+          text: `${file}: ${f.message}`,
+          ...(f.place ? { place: f.place } : {}),
+        })
+      const [file, f] = failed[0] ?? ['', { message: '' }]
+      showOverlay(`Could not compile ${file}`, f.message, f.place)
+      return
+    }
+    loadId++
+    const islands: Record<string, string> = {}
+    for (const [file, m] of Object.entries(modules))
+      if (m.islands.length) islands[file] = `${base}/_app/${file}`
+    const styles: Record<string, string> = {}
+    for (const [file, text] of Object.entries(files)) if (file.endsWith('.css')) styles[file] = text
+    server.postMessage({
+      type: 'load',
+      id: loadId,
+      modules,
+      islands,
+      styles,
+      base,
+      origin: location.origin,
+    })
+  }
+  function loaded(d: Record<string, unknown>) {
+    const routes = Array.isArray(d.routes)
+      ? d.routes.filter((r): r is string => typeof r === 'string')
+      : []
+    routesList.replaceChildren(
+      ...routes.map((r) => Object.assign(page.createElement('option'), { value: r })),
+    )
+    const error: unknown = d.error
+    if (isRecord(error) && typeof error.message === 'string') {
+      const place = isPlace(error.place) ? error.place : undefined
+      log({ source: 'server', level: 'error', text: error.message, ...(place ? { place } : {}) })
+      showOverlay('The app could not start', error.message, place)
+      return
+    }
+    hideOverlay()
+    void swReady.then(() => navigate(path))
+  }
+
+  // ---- Preview ----
+  function navigate(to: string) {
+    path = to.startsWith('/') ? to : `/${to}`
+    showPath(path)
+    frame.src = base + path
+  }
+  function showPath(p: string) {
+    path = p
+    if (page.activeElement !== urlInput) urlInput.value = p
+    openLink.href = base + p
+  }
+  on($('pg-address', HTMLFormElement), 'submit', (e) => {
+    e.preventDefault()
+    navigate(urlInput.value.trim() || '/')
+  })
+  on(urlInput, 'change', () => navigate(urlInput.value.trim() || '/'))
+  on(buttons.reload, 'click', () => navigate(path))
+  // A frame that loads a page outside the preview (an address typed without the app, a link out) is not followed.
+  on(frame, 'load', () => {
+    try {
+      const href = frame.contentWindow?.location.href
+      if (href) {
+        const u = new URL(href)
+        if (u.pathname.startsWith(base)) showPath(u.pathname.slice(base.length) + u.search || '/')
+      }
+    } catch {
+      // Another origin: the reader followed a link out of the app.
+    }
+  })
+
+  // ---- Overlay: a compile or runtime error, over the preview, pointing at the file and line ----
+  let overlayPlace: Place | undefined
+  function showOverlay(title: string, text: string, place?: Place) {
+    overlayPlace = place
+    $('pg-overlay-title', HTMLElement).textContent = title
+    $('pg-overlay-text', HTMLElement).textContent = text.split('\n').slice(0, 8).join('\n')
+    buttons.place.hidden = !place
+    buttons.place.textContent = place
+      ? `${place.file}:${place.line}:${place.column}${place.compiled ? ` (compiled, ${place.compiled.toUpperCase()})` : ''}`
+      : ''
+    overlay.hidden = false
+  }
+  function hideOverlay() {
+    overlay.hidden = true
+  }
+  on(buttons.place, 'click', () => overlayPlace && goTo(overlayPlace))
+  /** Opens a place: a source line in the editor, a compiled one in the Compiled view. */
+  function goTo(place: Place) {
+    if (!(place.file in files)) return
+    if (place.compiled) {
+      openFile(place.file)
+      mode = place.compiled
+      modeBar.setAttribute('value', mode)
+      show('compiled')
+      renderCompiled()
+      compiledView?.reveal(place.line, place.column)
+    } else {
+      openFile(place.file)
+      show('code')
+      editor.reveal(place.line, place.column)
+    }
+  }
+
+  // ---- Console ----
+  let errorCount = 0
+  function log(line: LogLine) {
+    // Every line is an alert, so a long path or stack wraps inside it; its tone says how bad it is.
+    const item = page.createElement('li')
+    item.className = 'pm-alert'
+    item.dataset.tone =
+      line.level === 'error' ? 'danger' : line.level === 'warn' ? 'warning' : 'neutral'
+    const body = page.createElement('p')
+    body.className = 'pm-alert-body'
+    const badge = page.createElement('span')
+    badge.className = 'pm-badge'
+    badge.dataset.variant = 'outline'
+    badge.textContent = line.source
+    body.append(badge, ' ', line.text)
+    item.append(body)
+    if (line.place) {
+      const place = line.place
+      const go = page.createElement('button')
+      go.type = 'button'
+      go.className = 'pm-button'
+      go.dataset.variant = 'link'
+      go.dataset.size = 'sm'
+      go.textContent = `${place.file}:${place.line}:${place.column}`
+      go.addEventListener('click', () => goTo(place))
+      const at = page.createElement('p')
+      at.className = 'pm-alert-body'
+      at.append(go)
+      item.append(at)
+    }
+    consoleList.append(item)
+    consoleEmpty.hidden = true
+    while (consoleList.children.length > MAX_LINES) consoleList.firstElementChild?.remove()
+    item.scrollIntoView({ block: 'nearest' })
+    if (line.level === 'error') {
+      errorCount++
+      for (const bar of [viewsWide, viewsNarrow])
+        bar.querySelector('pm-segment[value="console"]')?.replaceChildren(`Console (${errorCount})`)
+    }
+  }
+  function clearConsole() {
+    consoleList.replaceChildren()
+    consoleEmpty.hidden = false
+    errorCount = 0
+    for (const bar of [viewsWide, viewsNarrow])
+      bar.querySelector('pm-segment[value="console"]')?.replaceChildren('Console')
+  }
+
+  // ---- Compiled and islands ----
+  function renderCompiled() {
+    if (view !== 'compiled') return
+    const m = modules[open]
+    const text = !m
+      ? errors[open]
+        ? `// ${errors[open]?.message ?? ''}`
+        : `// ${open} is not a script: nothing to compile.`
+      : mode === 'dom'
+        ? m.dom
+        : m.ssr
+    compiledNote.textContent = !m
+      ? ''
+      : m.islands.length
+        ? `Islands here: ${m.islands.join(', ')}`
+        : mode === 'dom'
+          ? 'No island in this file: the browser never loads it.'
+          : ''
+    compiledView ??= createEditor(compiledHost, {
+      label: 'Compiled code',
+      readOnly: true,
+      onChange() {},
+    })
+    compiledView.open(`${open}.${mode}.js`, text)
+  }
+  async function renderIslands() {
+    const rows: HTMLTableRowElement[] = []
+    for (const [file, m] of Object.entries(modules)) {
+      if (!m.islands.length) continue
+      const size = await sizes(m.dom)
+      for (const name of m.islands) {
+        const row = page.createElement('tr')
+        const cells = [
+          name,
+          file,
+          `${(size.raw / 1024).toFixed(2)} KB`,
+          `${(size.gzip / 1024).toFixed(2)} KB`,
+        ]
+        for (const [i, c] of cells.entries()) {
+          const cell = page.createElement(i === 0 ? 'th' : 'td')
+          if (i === 0) cell.scope = 'row'
+          cell.textContent = c
+          if (i === 1) cell.className = 'pm-font-mono'
+          row.append(cell)
+        }
+        rows.push(row)
+      }
+    }
+    if (!rows.length) {
+      const row = page.createElement('tr')
+      const cell = page.createElement('td')
+      cell.colSpan = 4
+      cell.className = 'pm-muted'
+      cell.textContent = 'No islands: every page of this example is HTML only, with no JavaScript.'
+      row.append(cell)
+      rows.push(row)
+    }
+    islandsBody.replaceChildren(...rows)
+  }
+
+  // ---- Files ----
+  function renderFiles() {
+    const names = Object.keys(files).sort(fileOrder)
+    filesBar.replaceChildren(
+      ...names.map((f) => {
+        const s = page.createElement('pm-segment')
+        s.setAttribute('value', f)
+        s.textContent = f.replace(/^src\//, '')
+        s.title = f
+        return s
+      }),
+    )
+    filesBar.setAttribute('value', open)
+  }
+  function openFile(file: string) {
+    if (!(file in files)) return
+    open = file
+    filesBar.setAttribute('value', file)
+    editor.open(file, files[file] ?? '')
+    renderCompiled()
+  }
+  on(filesBar, 'pm-change', (e) => {
+    const f = detailValue(e)
+    if (f && f !== open) openFile(f)
+  })
+  const startNaming = (what: 'create' | 'rename') => {
+    naming = what
+    nameForm.hidden = false
+    nameInput.value = what === 'rename' ? open : `${open.slice(0, open.lastIndexOf('/') + 1)}`
+    nameInput.focus()
+  }
+  on(buttons.create, 'click', () => startNaming('create'))
+  on(buttons.rename, 'click', () => startNaming('rename'))
+  on(nameForm, 'reset', () => {
+    naming = undefined
+    nameForm.hidden = true
+  })
+  on(nameForm, 'submit', (e) => {
+    e.preventDefault()
+    const name = nameInput.value.trim().replace(/^\.?\/+/, '')
+    const problem =
+      !name || name.endsWith('/')
+        ? 'Give the file a name.'
+        : name in files && !(naming === 'rename' && name === open)
+          ? `${name} exists already.`
+          : name.split('/').some((p) => p === '..' || p === '.')
+            ? 'A path in the example, without . or .. parts.'
+            : ''
+    nameInput.setCustomValidity(problem)
+    if (problem) {
+      nameInput.reportValidity()
+      return
+    }
+    if (naming === 'rename') {
+      const text = files[open] ?? ''
+      delete files[open]
+      files[name] = text
+    } else files[name] = ''
+    nameForm.reset()
+    renderFiles()
+    openFile(name)
+    schedule()
+  })
+  on(nameInput, 'input', () => nameInput.setCustomValidity(''))
+  on(buttons.remove, 'click', () => {
+    if (Object.keys(files).length < 2 || !confirm(`Delete ${open}?`)) return
+    delete files[open]
+    renderFiles()
+    openFile(Object.keys(files).sort(fileOrder)[0] ?? '')
+    schedule()
+  })
+
+  // ---- Examples ----
+  function load(next: PlaygroundExample, from?: { files: Files; open: string }) {
+    example = next
+    files = { ...(from?.files ?? next.files) }
+    path = next.path
+    $('pg-title', HTMLElement).textContent = next.title
+    const description = $('pg-description', HTMLElement)
+    const doc = $('pg-doc', HTMLAnchorElement)
+    doc.href = next.doc
+    description.replaceChildren(`${next.description} `, doc)
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('a[data-example]'))
+      if (a.dataset.example === next.id) a.setAttribute('aria-current', 'page')
+      else a.removeAttribute('aria-current')
+    clearConsole()
+    hideOverlay()
+    renderFiles()
+    openFile(
+      from && from.open in files
+        ? from.open
+        : next.open in files
+          ? next.open
+          : (Object.keys(files)[0] ?? ''),
+    )
+    showPath(path)
+    run()
+  }
+  const byId = (id: string | null) => examples.find((e) => e.id === id)
+  on(root, 'click', (e) => {
+    const a = e.target instanceof Element ? e.target.closest('a[data-example]') : null
+    if (
+      !(a instanceof HTMLAnchorElement) ||
+      !(e instanceof MouseEvent) ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey
+    )
+      return
+    const next = byId(a.dataset.example ?? null)
+    if (!next) return
+    e.preventDefault()
+    if (dirty() && !confirm('Leave your changes to this example?')) return
+    history.pushState(null, '', `/playground?example=${next.id}`)
+    load(next)
+    layout.dataset.view = 'detail'
+    if (narrow.matches) show('preview')
+  })
+  on(buttons.back, 'click', () => {
+    delete layout.dataset.view
+  })
+  on(window, 'popstate', () => void fromAddress())
+  const dirty = () =>
+    Object.keys(files).length !== Object.keys(example.files).length ||
+    Object.entries(files).some(([f, t]) => example.files[f] !== t)
+
+  /** The example the address names: a shared one in the hash, or ?example=. */
+  async function fromAddress() {
+    const shared = await decodeShared(location.hash)
+    if (shared) {
+      load(byId(shared.example) ?? example, shared)
+      layout.dataset.view = 'detail'
+      return
+    }
+    const id = new URLSearchParams(location.search).get('example')
+    const next = byId(id)
+    if (next) layout.dataset.view = 'detail'
+    load(next ?? example)
+  }
+
+  // ---- Toolbar ----
+  on(buttons.share, 'click', async () => {
+    const hash = await encodeShared({ example: example.id, files, open })
+    const url = `${location.origin}/playground?example=${example.id}#${hash}`
+    history.replaceState(null, '', url)
+    try {
+      await navigator.clipboard.writeText(url)
+      flash(buttons.share, 'Link copied')
+    } catch {
+      flash(buttons.share, 'Link in the address bar')
+    }
+  })
+  on(buttons.reset, 'click', () => {
+    if (dirty() && !confirm(`Put ${example.title} back as it was? Your changes are lost.`)) return
+    history.replaceState(null, '', `/playground?example=${example.id}`)
+    load(example)
+  })
+  on(buttons.zip, 'click', () => {
+    const a = page.createElement('a')
+    a.href = URL.createObjectURL(
+      zip(`fyrqo-${example.id}`, projectFiles(`fyrqo-${example.id}`, files, FYRQO_VERSION)),
+    )
+    a.download = `fyrqo-${example.id}.zip`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  })
+  buttons.folder.hidden = !canWriteFolder()
+  on(buttons.folder, 'click', async () => {
+    if (
+      await writeFolder(
+        `fyrqo-${example.id}`,
+        projectFiles(`fyrqo-${example.id}`, files, FYRQO_VERSION),
+      )
+    )
+      flash(buttons.folder, 'Saved')
+  })
+  /** A button's label for a moment, then its own again. */
+  function flash(button: HTMLButtonElement, text: string) {
+    const label = [...button.childNodes].find(
+      (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+    )
+    if (!label) return
+    const own = label.textContent
+    label.textContent = ` ${text}`
+    setTimeout(() => {
+      label.textContent = own
+    }, 1600)
+  }
+
+  // ---- Views: side by side on a wide screen, one at a time on a narrow one ----
+  const narrow = matchMedia(NARROW)
+  let position = '50'
+  function show(next: View) {
+    view = next
+    const outView = next === 'code' ? 'preview' : next
+    for (const panel of out.querySelectorAll<HTMLElement>('[data-view]'))
+      panel.hidden = panel.dataset.view !== outView
+    if (next !== 'code') viewsWide.setAttribute('value', next)
+    viewsNarrow.setAttribute('value', next)
+    if (narrow.matches) {
+      // One pane shows: the one in the splitter's first slot, at its full size (the separator is past the edge).
+      // The other is hidden, not removed, so the preview's frame keeps its page.
+      code.slot = next === 'code' ? 'start' : 'end'
+      out.slot = next === 'code' ? 'end' : 'start'
+      code.hidden = next !== 'code'
+      out.hidden = next === 'code'
+    }
+    if (next === 'compiled') renderCompiled()
+  }
+  const limits = (min: string, max: string, at: string) => {
+    split.setAttribute('min', min)
+    split.setAttribute('max', max)
+    split.setAttribute('position', at)
+  }
+  function arrange() {
+    const small = narrow.matches
+    viewsNarrow.hidden = !small
+    viewsWide.hidden = small
+    if (small) {
+      position = split.getAttribute('position') ?? position
+      limits('0', '100', '100')
+      split.toggleAttribute('disabled', true)
+    } else {
+      limits('20', '80', position)
+      split.removeAttribute('disabled')
+      code.slot = 'start'
+      out.slot = 'end'
+      code.hidden = false
+      out.hidden = false
+      if (view === 'code') view = 'preview'
+    }
+    show(view)
+  }
+  on(narrow, 'change', arrange)
+  for (const bar of [viewsWide, viewsNarrow])
+    on(bar, 'pm-change', (e) => {
+      const v = detailValue(e)
+      if (isView(v)) show(v)
+    })
+  on(modeBar, 'pm-change', (e) => {
+    const v = detailValue(e)
+    if (v === 'dom' || v === 'ssr') {
+      mode = v
+      renderCompiled()
+    }
+  })
+
+  // ---- Go ----
+  arrange()
+  for (const b of Object.values(buttons))
+    if (b instanceof HTMLButtonElement && b !== buttons.folder) b.disabled = false
+  void fromAddress()
+  return () => {
+    clearTimeout(timer)
+    for (const f of off.splice(0)) f()
+    compiledView?.destroy()
+  }
+}
+
+/** Routes first, then the rest, each by path: the order a reader looks for them in. */
+function fileOrder(a: string, b: string): number {
+  const rank = (f: string) => (f.startsWith('src/routes/') ? 0 : f.startsWith('src/') ? 1 : 2)
+  return rank(a) - rank(b) || a.localeCompare(b)
+}
+
+function fail(message: string): never {
+  throw new Error(`playground: ${message}`)
+}
