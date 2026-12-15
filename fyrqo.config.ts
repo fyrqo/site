@@ -99,5 +99,8 @@ export default defineConfig({
   headers: { '/playground/rt/*': { 'Content-Security-Policy': null }, ...PREVIEW_HEADERS },
   // clientJs adds up every script of every page (each Prismora element is its own chunk, loaded only on pages with its
   // tag). Why it moved, and by how much, is in each change's commit message.
-  budgets: { clientJs: 82, css: 40 },
+  // 82 KB until Fyrqo 0.11: its store gained RFC 0016's lifecycle, history, scopes and route rules, all carried by
+  // every defineStore (fyrqo's own store budget went 1.76 → 5.33 KB). Measured on this site: 82.05 KB on 0.10.0,
+  // 86.08 KB on 0.11, the growth all in the home demo's store island (Spark, 2.38 → 5.90 KB) and the router (+0.37).
+  budgets: { clientJs: 87, css: 40 },
 })
