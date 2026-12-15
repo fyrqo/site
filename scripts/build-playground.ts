@@ -33,8 +33,13 @@ const rt = join(out, 'rt')
  * Raised from 275 to 285 with the preview's isolation: its host page (2.2), Prismora's confirm dialog and toasts in
  * place of the browser's confirm and hand-made labels (6.5), and the session's cookie jar, link keeping and checks
  * of shared links (3.9). Measured: 268.6 before, 281.2 with them.
+ *
+ * Raised from 285 to 335 with Fyrqo 0.11.0, whose entries the playground bundles whole (an example may import any
+ * export): the server runtime 37.0 → 73.1 (body codecs by Content-Type and Accept, sessions and the security
+ * defaults, RFCs 0018 and 0031) and the browser entries 16.7 → 26.0 (the store's RFC 0016 features: 2.7 → 11.0).
+ * The page side and the compiler are unchanged (227.9). Measured: 282.6 on 0.10.0, 328.0 on 0.11.0.
  */
-export const PLAYGROUND_BUDGET_KB = 285
+export const PLAYGROUND_BUDGET_KB = 335
 /** oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker. */
 export const PARSER_WASM_BUDGET_KB = 420
 

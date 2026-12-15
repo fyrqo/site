@@ -17,7 +17,9 @@ interface Data {
 }
 
 /** Every page of every version: `/docs/signals`, and `/docs/v0.6/signals` for each older minor. */
-export const entries = () => versions.flatMap((v) => v.docs.map((d) => ({ slug: d.slug })))
+export const prerender = {
+  entries: () => versions.flatMap((v) => v.docs.map((d) => ({ slug: d.slug }))),
+}
 
 export const loader = ({ params }: RequestContext): Data => {
   const slug = params.slug ?? ''
