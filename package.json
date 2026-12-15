@@ -23,16 +23,16 @@
     "fyrqo": "^0.10.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
-    "@fontsource/inter": "^5.3.1",
+    "@biomejs/biome": "^2.6.11",
+    "@fontsource/inter": "^5.3.2",
     "@fontsource/space-grotesk": "^5.3.1",
     "@resvg/resvg-wasm": "^2.6.2",
     "@types/bun": "^1.4.5",
     "magic-string": "^1.4.5",
     "marked": "^18.4.1",
-    "oxc-parser": "^0.162.0",
-    "playwright-core": "^1.65.2",
-    "satori": "^0.64.3",
+    "oxc-parser": "^0.163.0",
+    "playwright-core": "^1.66.0",
+    "satori": "^0.65.0",
     "shiki": "^4.6.1",
     "typescript": "^7.0.2"
   },
