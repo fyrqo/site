@@ -12,9 +12,9 @@ export const THEME = defineTheme({
   secondary: BRAND.magenta,
   neutralChroma: 0.012,
   surface: 'flat',
-  // Corners: one family from a 10 px base. Cards, code and panels 16 px, controls 10 px, chips (inline code, keys) 5 px:
-  // a button reads as rounded beside a card, and the step between them is the same everywhere.
-  radius: { base: 10, surface: 1.6, control: 1, chip: 0.5 },
+  // Corners: one family from a 10 px base. Cards, code and panels 16 px; controls (buttons, fields, tabs, menu items)
+  // are pills (10 × the base rounds them fully); chips (inline code, keys) 5 px.
+  radius: { base: 10, surface: 1.6, control: 10, chip: 0.5 },
   // Density and spacing as designed (a 4 px grid); the type scale's ratio, 1.2, from body text to headings.
   space: { density: 1, scale: 1 },
   typography: { font: 'grotesk', scale: 1.2 },

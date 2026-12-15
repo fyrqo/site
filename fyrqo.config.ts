@@ -40,9 +40,10 @@ const CARRY_THEME = `<script>try{if(!localStorage.getItem('pm-theme')){var p=JSO
  * Connects Fyrqo's navigation to Prismora's page patterns: `data-page-transition` only while a client navigation runs
  * (theme flips keep a plain fade), and `data-busy` whenever the router marks a slow navigation (`data-nav`). The
  * transition attribute goes when the navigation has ended and Prismora's page-change animation (its fast and moderate
- * durations, scaled by the motion setting) has played.
+ * durations, which carry the motion setting) has played. The browser resolves those durations (they are calc()s): read
+ * as plain numbers they were 0, the attribute went before the animation began, and both pages showed at once.
  */
-const PAGE_TURN = `<script>(function(r,t){var d=document,ms=function(s,n){return parseFloat(s.getPropertyValue(n))||0};d.addEventListener('fyrqo:navigate-start',function(){clearTimeout(t);r.setAttribute('data-page-transition','')});d.addEventListener('fyrqo:navigate-end',function(){var s=getComputedStyle(r);clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-transition')},(ms(s,'--pm-duration-fast')+ms(s,'--pm-duration-moderate'))*(ms(s,'--pm-motion-scale')||1))});new MutationObserver(function(){var n=r.getAttribute('data-nav');n?r.setAttribute('data-busy',n==='submitting'?'':'Loading…'):r.removeAttribute('data-busy')}).observe(r,{attributes:true,attributeFilter:['data-nav']})})(document.documentElement)</script>`
+const PAGE_TURN = `<script>(function(r,t){var d=document,wait=function(){var p=d.createElement('i');p.style.transitionDuration='calc(var(--pm-duration-fast) + var(--pm-duration-moderate))';d.body.append(p);var s=parseFloat(getComputedStyle(p).transitionDuration)||0;p.remove();return s*1000+50};d.addEventListener('fyrqo:navigate-start',function(){clearTimeout(t);r.setAttribute('data-page-transition','')});d.addEventListener('fyrqo:navigate-end',function(){clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-transition')},wait())});new MutationObserver(function(){var n=r.getAttribute('data-nav');n?r.setAttribute('data-busy',n==='submitting'?'':'Loading…'):r.removeAttribute('data-busy')}).observe(r,{attributes:true,attributeFilter:['data-nav']})})(document.documentElement)</script>`
 
 export default defineConfig({
   // No noTransform: Cloudflare would stop compressing every response. The analytics beacon is off in the dashboard.
@@ -50,8 +51,9 @@ export default defineConfig({
   // TS runtime only: pages read icon data from npm packages on the server.
   portable: false,
   // Links and forms update the page in place; see the navigation overlay and page transition in
-  // src/styles/nav.css. showAfter 0: the ember bar runs on every navigation, prefetched ones too.
-  navigation: { mode: 'client', prefetch: 'hover', showAfter: 0 },
+  // src/styles/nav.css. The bar and the docs skeleton (+loading) wait the router's default before they show: a
+  // prefetched page arrives first, and goes straight from the old page to the new one with no skeleton in between.
+  navigation: { mode: 'client', prefetch: 'hover' },
   // Link preview images for every page, drawn at build time from src/og.tsx (www.fyrqo.com/docs/head-seo).
   og: {
     site: SITE,

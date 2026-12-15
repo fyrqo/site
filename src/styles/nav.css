@@ -13,3 +13,9 @@
 :root[data-nav] {
   --pm-progress-visible: 1;
 }
+
+/* After a client navigation the router focuses the new page's heading, so a screen reader starts there. It's not a
+   control: no focus ring, which would draw a box around the title after every click. */
+:where(main[tabindex="-1"], main h1[tabindex="-1"]):focus {
+  outline: none;
+}
