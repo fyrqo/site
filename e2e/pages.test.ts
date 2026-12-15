@@ -99,6 +99,47 @@ function smallTargets(page: Page): Promise<string[]> {
   })
 }
 
+/**
+ * What sticks out sideways: past the screen, or past a container that clips it (cut off). Content inside a container
+ * that scrolls sideways is reachable, so it does not count; nor do decorations (aria-hidden, SVG, no pointer events).
+ * The page scrolling sideways is checked apart. A `main` that clips (overflow-x: clip) would hide everything inside
+ * it from that check alone, which is why this one exists.
+ */
+async function sticksOut(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const vw = innerWidth
+    const out: string[] = []
+    const name = (e: Element) =>
+      e.tagName.toLowerCase() +
+      (e.id ? `#${e.id}` : '') +
+      (typeof e.className === 'string' && e.className.trim()
+        ? `.${e.className.trim().split(/\s+/).slice(0, 2).join('.')}`
+        : '')
+    const container = (e: Element): { el: Element; scrolls: boolean } | undefined => {
+      for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) {
+        const o = getComputedStyle(x).overflowX
+        if (o === 'auto' || o === 'scroll') return { el: x, scrolls: true }
+        if (o === 'hidden' || o === 'clip') return { el: x, scrolls: false }
+      }
+      return undefined
+    }
+    for (const e of document.body.querySelectorAll('*')) {
+      const r = e.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0) continue
+      const cs = getComputedStyle(e)
+      if (cs.position === 'fixed' || cs.visibility === 'hidden' || cs.pointerEvents === 'none')
+        continue
+      if (e.closest('[aria-hidden="true"], svg, canvas')) continue
+      const c = container(e)
+      if (c?.scrolls) continue
+      const box = c ? c.el.getBoundingClientRect() : { left: 0, right: vw }
+      if (r.right > Math.min(box.right, vw) + 1 || r.left < Math.max(box.left, 0) - 1)
+        out.push(`${name(e)} ${c ? `cut off by ${name(c.el)}` : 'past the screen'}`)
+    }
+    return [...new Set(out)]
+  })
+}
+
 describe('every page', () => {
   test('answers 200 with a heading, and logs no error', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -115,23 +156,45 @@ describe('every page', () => {
     await ctx.close()
   }, 180_000)
 
-  test('on a phone: no sideways scrolling, and every control is big enough to tap', async () => {
-    const ctx = await browser.newContext({ ...devices['Pixel 7'] })
+  test('on a phone: no sideways scrolling, nothing cut off, and every control is big enough to tap', async () => {
     const failures: string[] = []
-    for (const path of pages()) {
-      const { page } = await open(ctx, path)
-      await page.waitForLoadState('networkidle')
-      await settle(page)
-      const wide = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      )
-      if (wide > 0) failures.push(`${path}: ${wide}px wider than the screen`)
-      for (const t of await smallTargets(page)) failures.push(`${path}: ${t}`)
-      await page.close()
+    // The narrowest phones in use, and a common one.
+    for (const device of [
+      { ...devices['Pixel 7'], viewport: { width: 320, height: 720 } },
+      devices['Pixel 7'],
+    ]) {
+      const ctx = await browser.newContext(device)
+      for (const path of pages()) {
+        const { page } = await open(ctx, path)
+        await page.waitForLoadState('networkidle')
+        await settle(page)
+        const w = device.viewport.width
+        const wide = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        if (wide > 0) failures.push(`${w}px ${path}: ${wide}px wider than the screen`)
+        for (const t of await sticksOut(page)) failures.push(`${w}px ${path}: ${t}`)
+        for (const t of await smallTargets(page)) failures.push(`${w}px ${path}: ${t}`)
+        await page.close()
+      }
+      await ctx.close()
     }
     expect(failures).toEqual([])
+  }, 360_000)
+
+  test('the check above sees what it is for: a wide element in main is reported', async () => {
+    const ctx = await browser.newContext({ ...devices['Pixel 7'] })
+    const { page } = await open(ctx, '/docs')
+    await page.evaluate(() => {
+      const wide = document.createElement('div')
+      wide.id = 'too-wide'
+      wide.style.inlineSize = '2000px'
+      wide.style.blockSize = '4px'
+      document.querySelector('main')?.append(wide)
+    })
+    expect((await sticksOut(page)).some((t) => t.startsWith('div#too-wide'))).toBe(true)
     await ctx.close()
-  }, 180_000)
+  })
 })
 
 /** The links of a part of the page that stay on the site, by their text. */
