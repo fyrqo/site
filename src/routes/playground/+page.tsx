@@ -409,8 +409,8 @@ export default function PlaygroundPage() {
           </nav>
         </aside>
         <div slot="end" class="pm-pane pm-gap-2" data-fill id="pg-work">
-          {/* Inset as the regions under it are (their --pm-pane-inset), so the title lines up with their content. */}
-          <div class="pm-cluster" style="padding-inline: var(--pm-pane-inset, var(--pm-space-2))">
+          {/* The title and actions line up with the edges of the framed regions under them. */}
+          <div class="pm-cluster">
             <div class="pm-stack pm-gap-0">
               <h2 class="pm-text-md" id="pg-title">
                 {first?.title}

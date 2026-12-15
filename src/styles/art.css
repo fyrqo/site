@@ -545,7 +545,7 @@
    fields and rows are controls (pills when the theme's controls are); text bars and small blocks are chips. A
    radius past half a shape's height rounds it fully. */
 :where(
-  .art-surface,
+  .fa-surface,
   .ha-card-bg,
   .isl-server > rect:first-child,
   .isl-window > rect:first-of-type,
@@ -553,9 +553,9 @@
 ) {
   rx: var(--pm-radius-surface);
 }
-:where(.art-control, .ha-btn, .ha-input, .isl-url) {
+:where(.fa-control, .ha-btn, .ha-input, .isl-url) {
   rx: var(--pm-radius-control);
 }
-:where(.art-chip, .ha-line, .isl-rack, .isl-static rect) {
+:where(.fa-chip, .ha-line, .isl-rack, .isl-static rect) {
   rx: var(--pm-radius-chip);
 }
