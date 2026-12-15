@@ -409,7 +409,8 @@ export default function PlaygroundPage() {
           </nav>
         </aside>
         <div slot="end" class="pm-pane pm-gap-2" data-fill id="pg-work">
-          <div class="pm-cluster">
+          {/* Inset as the regions under it are (their --pm-pane-inset), so the title lines up with their content. */}
+          <div class="pm-cluster" style="padding-inline: var(--pm-pane-inset, var(--pm-space-2))">
             <div class="pm-stack pm-gap-0">
               <h2 class="pm-text-md" id="pg-title">
                 {first?.title}
@@ -422,7 +423,8 @@ export default function PlaygroundPage() {
               </span>
             </div>
             <span class="pm-spacer" />
-            <div class="pm-cluster pm-gap-1">
+            {/* A plain toolbar: on a narrow screen it scrolls sideways, its edge fading, instead of running off it. */}
+            <div class="pm-toolbar" data-plain role="toolbar" aria-label="Example">
               <ToolButton id="pg-share" icon={share2} label="Share" />
               <ToolButton id="pg-reset" icon={rotateCcw} label="Reset" />
               <ToolButton id="pg-zip" icon={download} label="Zip" />
@@ -459,7 +461,13 @@ export default function PlaygroundPage() {
                 label="Code"
                 flush
               >
-                <div slot="start" class="pm-pane pm-gap-1" data-fill data-inset id="pg-code">
+                <div
+                  slot="start"
+                  class="pm-pane pm-surface pm-gap-1"
+                  data-fill
+                  data-inset
+                  id="pg-code"
+                >
                   <div class="pm-cluster pm-gap-1 pm-text-sm">
                     <p class="pm-font-mono" id="pg-crumbs">
                       {first?.open
@@ -489,7 +497,13 @@ export default function PlaygroundPage() {
                     </div>
                   </div>
                 </div>
-                <div slot="end" class="pm-pane pm-gap-2" data-fill data-inset id="pg-out">
+                <div
+                  slot="end"
+                  class="pm-pane pm-surface pm-gap-2"
+                  data-fill
+                  data-inset
+                  id="pg-out"
+                >
                   <pm-segmented label="Output" value="preview" size="sm" id="pg-views">
                     <For each={VIEWS}>
                       {(v) => <pm-segment value={v.value}>{v.label}</pm-segment>}
@@ -501,6 +515,7 @@ export default function PlaygroundPage() {
             </div>
             <Terminal />
           </pm-splitter>
+          {/* The terminal names itself; here it is an icon with its error and warning counts. */}
           <div class="pm-cluster pm-gap-2 pm-text-xs" id="pg-status">
             <button
               type="button"
@@ -510,9 +525,10 @@ export default function PlaygroundPage() {
               id="pg-term-toggle"
               aria-controls="pg-terminal"
               aria-expanded="true"
+              aria-label="Terminal"
+              title="Terminal"
             >
               <Icon data={squareTerminal} />
-              Terminal
               <span class="pm-badge" data-tone="danger" id="pg-term-errors" hidden />
               <span class="pm-badge" data-tone="warning" id="pg-term-warnings" hidden />
             </button>
