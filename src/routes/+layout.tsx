@@ -1,27 +1,33 @@
 import type { LayoutProps } from 'fyrqo'
-import { CodeCopy } from '../components/islands/CodeCopy.tsx'
 import { Elements } from '../components/islands/Elements.tsx'
 import { Theme } from '../components/islands/Theme.tsx'
 import { SiteFooter } from '../components/SiteFooter.tsx'
 import { SiteHeader } from '../components/SiteHeader.tsx'
+import { isApp, TAGLINE } from '../lib/site.ts'
 
 export const head = {
   title: 'Fyrqo',
-  description: 'A TypeScript web framework that ships HTML, not JavaScript.',
+  description: TAGLINE,
 }
 
+/** One shell for every page; an app page (the playground) fills the window, with no header, footer or skip link. */
 export default function Layout(props: LayoutProps) {
+  const app = isApp(props.url)
   return (
-    <>
-      <a class="skip-link" href="#main">
-        Skip to content
-      </a>
-      <SiteHeader url={props.url} />
+    <div class="pm-shell">
+      <div class="pm-page-progress" aria-hidden="true" />
+      {app ? null : (
+        <>
+          <a class="pm-skip-link" href="#main">
+            Skip to content
+          </a>
+          <SiteHeader url={props.url} />
+        </>
+      )}
       <main id="main">{props.children}</main>
-      <SiteFooter />
-      <CodeCopy client:idle />
+      {app ? null : <SiteFooter />}
       <Theme client:idle />
       <Elements client:idle />
-    </>
+    </div>
   )
 }

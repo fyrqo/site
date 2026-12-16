@@ -10,7 +10,7 @@ adapter, islands, client navigation) and [Prismora](https://www.npmjs.com/org/pr
   `/docs/v0.6/introduction`, as a URL ending in `v0.6` would read as a file), from the newest
   `fyrqo@X.Y.Z` tag of that minor. The list comes from the core repo's tags, not by hand
   (`scripts/versions.ts`): every minor below the installed one, down to `OLDEST_DOCS_MINOR` (0.5).
-  When the site moves to 0.8, 0.7 becomes `/docs/v0.7` by itself. Each tag's docs are downloaded
+  When the site moves to the next minor, the current one becomes `/docs/v<minor>` by itself. Each tag's docs are downloaded
   once into `.cache/docs/<tag>` (tags don't change); offline, the cache is used, and a missing
   copy fails the build unless `FYRQO_DOCS_OFFLINE=1`, which skips it. Older pages have a version
   banner, `noindex` and a canonical link to the latest page, and stay out of the sitemap,
@@ -32,8 +32,18 @@ bun run e2e          # real-browser tests (CHROME_PATH)
 
 **Working on unreleased Fyrqo:** clone the core repo next to this one, `bun install` there, then
 `bun run link-core ../fyrqo` here. Docs then come from that checkout as well. Undo with
-`git checkout package.json && bun install`. Until the first npm release, CI builds this way
-against the core repo's `main` (see `.github/workflows/ci.yml`).
+`git checkout package.json && bun install`. CI builds against the Fyrqo release on npm.
+
+**Working on unreleased Prismora:** run `bun link` in the Prismora checkout's `packages/elements`,
+then `bun link @prismora/elements` here. Don't commit the change it makes to `package.json`: the
+site depends on Prismora's npm release.
+
+**Playground.** `/playground` compiles and runs small Fyrqo apps in the browser
+(`src/playground`, built by `scripts/build-playground.ts`). An app's preview runs in a frame on
+`PLAYGROUND_PREVIEW_ORIGIN` (`src/lib/site.ts`): empty is the site's own origin, where code from a
+shared link waits for the reader to run it; an origin of its own (serving this same build) keeps the
+preview's code away from the site's cookies, storage and pages, and `fyrqo.config.ts` sets the
+headers that let the two frame each other.
 
 The build output is `dist/static`; CI uploads it as an artifact. Deployment is set up separately
 for the chosen host.

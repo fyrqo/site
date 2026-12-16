@@ -1,4 +1,3 @@
-'use island'
 import type { PmSegmented } from '@prismora/elements/segmented'
 import type {} from '@prismora/elements/theme-switch'
 import { onMount } from 'fyrqo'
@@ -27,16 +26,15 @@ export function Theme() {
         if (surfaces.has(picker)) continue
         surfaces.add(picker)
         picker.value = controller.state.surface ?? 'flat'
-        // Read from the element: its events are not typed on addEventListener (a Prismora finding, fixed for 0.10).
         picker.addEventListener(
           'pm-change',
-          () => void controller.set({ surface: picker.value ?? null }),
+          (e) => void controller.set({ surface: e.detail.value ?? null }),
         )
       }
       // Pickers of a page that was left.
       for (const picker of surfaces) if (!picker.isConnected) surfaces.delete(picker)
     }
-    // The controller (3.4 KB) comes with the first switch or picker that is defined: on a phone, whose switch is in
+    // The controller comes with the first switch or picker that is defined: on a phone, whose switch is in
     // the closed menu, only once the menu opens. Until then a switch saves a choice by itself, where the controller
     // reads it.
     let stopped = false

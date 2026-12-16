@@ -5,7 +5,7 @@ The point is real use: where an element does not fit, or costs too much, that is
 Fyrqo), fixed there, not worked around here for good. Interim rules in the site say so where they are, and name the
 fix that removes them.
 
-Prismora is `@prismora/elements` 0.9 (with `@prismora/fonts` and `@prismora/icons`). The site imports only those
+Prismora is `@prismora/elements` (the version in `package.json`; with `@prismora/fonts` and `@prismora/icons`). The site imports only those
 three; `scripts/prismora-imports.test.ts` fails on an import of a name Prismora moved in 0.7 (`@prismora/css`,
 `@prismora/theme`, …).
 
@@ -18,62 +18,58 @@ markup the server sent, which Prismora's CSS draws. `pm-command` (search) loads 
 has no lazy definition of custom elements yet; the draft RFC 0027 in the core repo proposes it, and this island is
 the interim.
 
-Client JS (brotli), measured on the built site with every script a page loads (inline loader, router, its islands,
-and the element chunks of the tags it has):
-
-| Page | Before | After | Loaded later, when needed |
-| --- | --- | --- | --- |
-| A docs page (`/docs/signals`) | 15.94 KB | 26.32 KB | the theme controller with the switch (desktop) 3.59 KB; search 5.97 KB on first use |
-| Home (`/`) | 17.96 KB | 34.29 KB | the same |
-| Showcase | 19.92 KB | 34.94 KB | the same |
-| Brand, 404 | 15.53 KB | 25.91 KB | the same |
-| Whole site (the build's budget) | 21.82 KB | 50.71 KB | |
-
-What each element costs: Lit with Prismora's base class and foundation sheet, shared by all of them, 7.43 KB;
-`pm-command` 5.60, `pm-tabs` 3.89, `pm-segmented` 2.87, `pm-theme-switch` 1.47, `pm-copy-button` 0.85, their shared
-stylesheets 2.9, the theme controller 3.51. The floor of 7.43 KB for the first element on a page is most of the
-increase, and is reported to Prismora (its ROADMAP, "weight floor").
+Sizes are not typed here, as they go stale: `bun run build` checks the client JS of every page added up against
+`budgets.clientJs` in `fyrqo.config.ts`, and each change that moves it says by how much in its commit message. The
+first element on a page brings Lit, Prismora's base class and its foundation sheet; that floor is most of what
+Prismora costs a page, and is reported to Prismora (its ROADMAP, "weight floor"). A budget per page, what a reader
+pays, is a Fyrqo option still to propose.
 
 ## Inventory
 
 "Element" is a `pm-*` custom element; "class" is Prismora's plain-HTML form of a component (its CSS, no script).
 
-| Piece | Prismora | Used now | Notes |
+| Piece | Prismora | Used | Notes |
 | --- | --- | --- | --- |
-| Header bar | `.pm-site-header`, `.pm-site-nav`, `.pm-site-actions` | class | Items from `NAV` (`src/lib/site.ts`) |
-| Phone menu (drawer) | `.pm-drawer[data-side=bottom][data-sheet]` as a native popover; `pm-drawer` | class | A popover opens without JavaScript, the element does not (it is `display: none` until defined). Prismora 0.9 slides a drawer in only as a `<dialog open>`: an interim rule in `site.css` opens the popover one; fixed in Prismora (`.pm-drawer` opens as a popover) |
-| Docs side menu | `.pm-nav` (groups, headings, links); `pm-nav` | class | Sections and pages from the docs frontmatter. Plain links are what a docs sidebar needs; `pm-nav` (12.9 KB) adds collapsing and a rail, not needed here |
-| Docs menu on phones | `.pm-drawer` popover, as the phone menu | class | Its button is hand-built (`.docs-fab`): Prismora's `pm-fab` is element-only and does not open a popover |
-| Search | `pm-command` | element | Items from `/search.json`. Interim: the island opens pages with Fyrqo's router, as the palette's own `location.assign` reloads the page, and shows no page description, which `CommandItem` cannot carry; both fixed in Prismora |
-| Version switcher | `.pm-menu` in a native popover; `pm-menu` | class | Versions from the core repo's tags. `pm-menu` is `display: none` until defined; the popover works without JavaScript |
-| Theme switch | `pm-theme-switch` with `ThemeController`, Prismora's `noFlashScript` | element | Mode and surface are Prismora's now (they were the site's own store). The controller loads with the first switch |
-| Surface picker (showcase) | `pm-segmented` driving `ThemeController` | element | Choices from Prismora's `SURFACES`. Its events are not typed on `addEventListener` (fixed in Prismora); the island reads the value from the element |
-| Code blocks | `.pm-code`, `.pm-code-bar`, `.pm-code-btn`; `pm-code-block` | class | Highlighted at build time by shiki (light and dark). `pm-code-block` highlights text again in the browser with its own highlighter, so it cannot show this; fixed in Prismora (a `<pre>` child is shown as it is), to adopt with that release |
-| TS / JS switch in code blocks | `.pm-code-bar` with buttons | hand-built | Site-wide and remembered (the site's `prefs` store, before first paint). Prismora's tabs select per element, not across a page |
-| Copy buttons in code blocks | `.pm-code-btn` | class + CodeCopy island | One delegated listener for every block. Moves to `pm-code-block` with the fix above |
-| Code tabs (home) | `pm-tabs` | element | Tabs from `TABS` in the page. They were radio buttons with a selector per tab id in CSS. Without JavaScript every snippet shows: an interim rule hides the tab names until defined; fixed in Prismora (undefined tabs are drawn, not run together) |
-| Install command copy | `pm-copy-button` | element | Interim rule keeps its box until defined (reported: Prismora reserves it for `pm-button` and `pm-theme-switch`, not for this one) |
-| Callouts (`> [!NOTE]`) | `.pm-alert` with `data-tone`, icon, title, body | class | Written by `scripts/build-content.ts`. Static text: the element (8.9 KB) would add nothing |
+| Header bar | `.pm-site-header`, `.pm-site-nav[data-current=accent]`, `.pm-site-actions`, `.pm-brand` | class | Items from `NAV` (`src/lib/site.ts`). Search, theme switch, GitHub and menu buttons share Prismora's one control height (e2e checks it) |
+| Search button | `.pm-search-trigger` with `.pm-kbd` | class | |
+| Search | `pm-command` with rich items (`description`, `icon`, `iconEnd`, `group-display="inline"`) | element | Items from `/search.json`; the island opens pages with Fyrqo's router (`pm-select` is cancelable). Icons registered with `registerIcons` |
+| Phone menu | `.pm-drawer` popover with a `.pm-nav` of `.pm-nav-link` rows, `.pm-separator`, `pm-theme-switch show-labels` | class | Rows are 3rem tall in a sheet (Prismora) |
+| Docs layout | `.pm-docs` with `.pm-docs-nav`, `.pm-docs-main`, `.pm-docs-toc`, `.pm-fab.pm-docs-open` | class | Columns by width, sticky asides under the header; works through Fyrqo's `display: contents` outlet |
+| Docs side menu | `.pm-nav` (groups, headings, links) with `pm-nav-filter` (the `/` filter) | class + element | Sections and pages from the docs frontmatter |
+| Docs menu on phones | `.pm-drawer` popover opened by `.pm-button.pm-fab.pm-docs-open` | class | |
+| Version switcher | `pm-combobox` | element | Versions from the core repo's tags |
+| Theme switch | `pm-theme-switch` with `ThemeController`, Prismora's `noFlashScript` | element | |
+| Code blocks | `pm-code-block` with server-highlighted `<pre>` (Shiki's CSS-variables theme, which Prismora maps to the theme's token colours in both modes) | element | Written by `scripts/build-content.ts`; Prismora draws it before definition |
+| TSX / JSX switch | `pm-code-block` variants: two `<pre data-variant>`, `sync="code-lang"`, `codeVariantScript` before first paint | element | Site-wide and remembered under `pm-code-variants`; the site's old `fyrqo:prefs` choice is carried over once |
+| Code tabs (home) | `pm-tabs align="center"` | element | |
+| Install command | `.pm-shell-command` with `pm-copy-button` | class + element | |
+| Hero | `.pm-hero[data-layout=split]`, `.pm-hero-copy`, `.pm-announce`, `.pm-gradient-text[data-motion=sweep]`, `.pm-facts` | class | The spark field and the hero illustration stay the site's art |
+| Runtimes row | `.pm-logos` of `.pm-logo` | class | A still row: the marquee's script cost more than the budget allowed |
+| Hosts picker (home) | `.pm-choice-grid` of `.pm-check-label` radio cards | class | |
+| Steps, features, runtime and deploy cards | `.pm-grid[data-fit]` of `.pm-card.pm-feature` | class | The feature illustrations (`features.css`, `art.css`) stay the site's art |
+| Size numbers | `.pm-meter[data-fill=gradient][data-reveal]`, `.pm-score` rings | class | |
+| FAQ | `.pm-accordion` on `<details name>` | class | Works without JavaScript |
+| Call to action | `.pm-cta` | class | |
+| Callouts (`> [!NOTE]`) | `.pm-alert` with `data-tone`, icon, title, body | class | Written by `scripts/build-content.ts` |
 | Older-docs banner | `.pm-alert[data-tone=warning]` | class | |
+| Docs prose, headings | `.pm-prose[data-divided]`, `.pm-anchor` heading links | class | |
 | Tables in the docs | `.pm-table` in `.pm-table-wrap` / `.pm-table-scroll` | class | |
-| Table of contents | `.pm-toc` | class + TocSpy island | Following the reader is in Prismora's docs template only (its behaviour file); proposed to Prismora as a helper in `utils/` |
-| Cards, badges, keyboard keys | `.pm-card`, `.pm-badge`, `.pm-kbd` | class | Static; their elements cost 7.6 to 8.4 KB each for nothing more |
-| FAQ (home) | `.pm-accordion` on `<details name>` | class | Works without JavaScript |
-| Buttons | `.pm-button` | class | Links and native buttons |
-| Previous / next | none (`pm-pagination` is numbered pages) | hand-built (`.pager-link`) | Prismora's docs template uses two buttons; a docs pager is a candidate for Prismora |
-| Footer | `.pm-site-footer`, `-cols`, `-bottom` | class | Columns from `FOOTER` (`src/lib/site.ts`) |
-| Toasts ("copied") | `toast()` | not used | The copy buttons say "Copied" themselves (as `pm-code-block` does); a toast would say it twice |
-| Tooltips | `pm-tooltip` | not used | Native `title` is enough here |
-| Dialogs | `pm-dialog` | not used | The only dialog is search's, inside `pm-command` |
-| Link preview images (og) | none | hand-built | Drawn at build time by satori, which runs no custom elements and no CSS variables. Its colours are written in `src/og.tsx`; they should come from the theme's resolved tokens (remaining) |
-| Fonts, icons, theme | `@prismora/fonts`, `@prismora/icons`, `@prismora/elements/theme` (`defineTheme`, `buildThemeCss`) | yes | `scripts/build-theme.ts` writes `src/styles/theme.css` from the brand seed |
+| Table of contents | `pm-toc` | element | |
+| Previous / next | `.pm-pager` of `.pm-card[data-interactive]` with `rel` | class | |
+| Playground | `.pm-pane`, `pm-splitter`, `pm-tree`, `pm-menu`, `pm-context-menu`, `pm-segmented` tabs on phones, `.pm-table`, `.pm-alert`, `.pm-badge`; Prismora's `confirm()` and `toast()` | class + element | The editor is CodeMirror, in the theme's colours |
+| Brand page | `.pm-hero`, `.pm-grid`, `.pm-card` tiles and swatches, `.pm-alert` (do / don't) | class | The logo files sit on their own fixed backgrounds |
+| 404 and error pages | `.pm-hero[data-fill]`, `.pm-display`, `pm-code-block` for the stack | class | |
+| Navigation progress | `.pm-page-progress` fed by `--fyrqo-nav-progress` and `data-nav` | class | The bolt badge for slow loads is the site's |
+| Docs loading | `.pm-skeleton` in the shape of an article | class | |
+| Skip link | `.pm-skip-link` | class | |
+| Footer | `.pm-site-footer`, `-cols`, `-bottom`, `.pm-brand` | class | Columns from `FOOTER` (`src/lib/site.ts`) |
+| Link preview images (og) | none | hand-built | Drawn at build time by satori, which runs no custom elements and no CSS variables (remaining: colours from the theme) |
+| Fonts, icons, theme | `@prismora/fonts`, `@prismora/icons`, `@prismora/elements/theme` | yes | `scripts/build-theme.ts` writes `src/styles/theme.css` from the brand seed |
 
 ## Remaining
 
-- Code blocks to `pm-code-block` once it shows server-highlighted code (Prismora release after 0.9).
-- Remove the interim rules (popover drawer, undefined tabs, copy button box) with that release.
-- Search: page descriptions and the router taking the link, from the same release.
-- Previous / next and the docs-menu button: Prismora has no plain-HTML form for them.
+- Fyrqo: a client JS budget per page (an RFC), so the build checks what a reader pays rather than every page added up.
+- Fyrqo: lazy definition of custom elements (draft RFC 0027); the Elements island is the interim.
+- Bun's CSS bundler (1.4) cannot parse `@container scroll-state()`; Prismora keeps `.pm-sticky` in its own sheet
+  so the site can bundle `helpers.css`.
 - The og image's colours from the theme.
-- The showcase's todo filters are still the site's own segmented buttons (`.seg`): they are a Fyrqo store demo
-  with `aria-pressed` buttons; `pm-segmented` fits them too.

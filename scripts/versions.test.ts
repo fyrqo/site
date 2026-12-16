@@ -95,7 +95,7 @@ describe('links in older docs', () => {
 
   test('versionHref leaves other links alone', () => {
     for (const href of [
-      '/showcase',
+      '/playground',
       '/brand',
       '/docsearch',
       '/docs.md',
@@ -109,7 +109,7 @@ describe('links in older docs', () => {
   test('versionLinks rewrites inline links and definitions, not code', () => {
     const md = [
       'See [islands](/docs/islands) and [typed routes](/docs/routing#typed-routes).',
-      'Back to [the start](/docs) or [the showcase](/showcase).',
+      'Back to [the start](/docs) or [the playground](/playground).',
       '[ref]: /docs/signals',
       '',
       '```md',
@@ -126,7 +126,7 @@ describe('links in older docs', () => {
     expect(versionLinks(md, '0.6')).toBe(
       [
         'See [islands](/docs/v0.6/islands) and [typed routes](/docs/v0.6/routing#typed-routes).',
-        'Back to [the start](/docs/v0.6/introduction) or [the showcase](/showcase).',
+        'Back to [the start](/docs/v0.6/introduction) or [the playground](/playground).',
         '[ref]: /docs/v0.6/signals',
         '',
         '```md',
@@ -139,6 +139,25 @@ describe('links in older docs', () => {
         '```',
         '````',
         'After [the fence](/docs/v0.6/config).',
+      ].join('\n'),
+    )
+  })
+
+  test('versionLinks keeps a fence open past a marker with an info string, and leaves inline code alone', () => {
+    const md = [
+      '````md',
+      '```ts',
+      '[in code](/docs/islands)',
+      '````',
+      'Write `[a](/docs/x)` for [b](/docs/y).',
+    ].join('\n')
+    expect(versionLinks(md, '0.6')).toBe(
+      [
+        '````md',
+        '```ts',
+        '[in code](/docs/islands)',
+        '````',
+        'Write `[a](/docs/x)` for [b](/docs/v0.6/y).',
       ].join('\n'),
     )
   })

@@ -1,15 +1,33 @@
-/** Generates the Fyrqo theme for Prismora from the brand seed. Run: `bun run theme`. */
+/**
+ * The site's Prismora theme, set once: colours from the brand seed, and the parameters every component reads (corner
+ * roles, density, spacing, type scale). `bun run theme` writes src/styles/theme.css; `scripts/theme.test.ts` fails
+ * when the committed file is not what this config and the installed Prismora generate.
+ */
 import { buildThemeCss, defineTheme } from '@prismora/elements/theme'
+import { BRAND } from '../src/lib/brand.ts'
 
-const theme = defineTheme({
+export const THEME = defineTheme({
   name: 'fyrqo',
-  seed: '#FF6A00',
-  secondary: '#FF2D75',
+  seed: BRAND.flame,
+  secondary: BRAND.magenta,
   neutralChroma: 0.012,
-  radius: 'soft',
   surface: 'flat',
-  typography: { font: 'grotesk' },
+  // Corners: one family from a 10 px base. Cards, code and panels 16 px; controls (buttons, fields, tabs, menu items)
+  // are pills (10 × the base rounds them fully); chips (inline code, keys) 5 px.
+  radius: { base: 10, surface: 1.6, control: 10, chip: 0.5 },
+  // Density and spacing as designed (a 4 px grid); the type scale's ratio, 1.2, from body text to headings.
+  space: { density: 1, scale: 1 },
+  typography: { font: 'grotesk', scale: 1.2 },
+  // Every tab set on the site is a row of pills.
+  components: { tabs: { variant: 'pills' } },
 })
 
-await Bun.write(new URL('../src/styles/theme.css', import.meta.url), buildThemeCss(theme))
-console.log('src/styles/theme.css written')
+/** The stylesheet the theme generates. */
+export const themeCss = (): string => buildThemeCss(THEME)
+
+export const THEME_FILE = new URL('../src/styles/theme.css', import.meta.url)
+
+if (import.meta.main) {
+  await Bun.write(THEME_FILE, themeCss())
+  console.log('src/styles/theme.css written')
+}

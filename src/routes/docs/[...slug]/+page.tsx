@@ -1,10 +1,11 @@
-import { arrowLeft, arrowRight, externalLink, history } from '@prismora/icons'
+import { externalLink } from '@prismora/icons'
 import { For, type PageProps, type RequestContext } from 'fyrqo'
 import { notFound } from 'fyrqo/server'
 import { Icon } from '../../../components/Icon.tsx'
-import { TocSpy } from '../../../components/islands/TocSpy.tsx'
 import { type DocPage, type DocVersion, latest, versions } from '../../../generated/docs.ts'
+import { callout } from '../../../lib/callout.ts'
 import { GITHUB, SITE } from '../../../lib/site.ts'
+import { versionLabel } from '../../../lib/version.ts'
 
 interface Data {
   doc: DocPage
@@ -16,7 +17,9 @@ interface Data {
 }
 
 /** Every page of every version: `/docs/signals`, and `/docs/v0.6/signals` for each older minor. */
-export const entries = () => versions.flatMap((v) => v.docs.map((d) => ({ slug: d.slug })))
+export const prerender = {
+  entries: () => versions.flatMap((v) => v.docs.map((d) => ({ slug: d.slug }))),
+}
 
 export const loader = ({ params }: RequestContext): Data => {
   const slug = params.slug ?? ''
@@ -46,9 +49,11 @@ export const head = ({ data }: { data: Data }) => {
     links: [
       // The page as plain Markdown, written by scripts/build-content.ts (for AI assistants and tools).
       { rel: 'alternate', type: 'text/markdown', href: `${doc.url}.md` },
-      ...(version.latest
-        ? []
-        : [{ rel: 'canonical', href: `${SITE}${data.current?.url ?? '/docs'}` }]),
+      // One address per page: the latest's own, and an older page's latest twin (or the docs home).
+      {
+        rel: 'canonical',
+        href: `${SITE}${version.latest ? data.doc.url : (data.current?.url ?? '/docs')}`,
+      },
     ],
   }
 }
@@ -57,72 +62,67 @@ export default function DocsPage({ data }: PageProps<Data>) {
   const { doc, prev, next, version, current } = data
   return (
     <>
-      <article class="docs-article">
+      <article class="pm-docs-main">
         {version.latest ? null : (
-          <div class="pm-alert docs-old" data-tone="warning" role="note">
-            <span class="pm-alert-icon">
-              <Icon data={history} />
-            </span>
-            <p class="pm-alert-title">
-              These are the docs for Fyrqo {version.minor}. The latest is {latest.minor}.
-            </p>
-            <p class="pm-alert-body">
-              <a href={current?.url ?? '/docs'}>
-                {current
-                  ? `Read this page in Fyrqo ${latest.minor}`
-                  : `Go to the Fyrqo ${latest.minor} docs`}
-              </a>
-            </p>
-          </div>
+          <div
+            data-older-docs
+            innerHTML={callout(
+              'WARNING',
+              `<p><a href="${current?.url ?? '/docs'}">${current ? `Read this page in ${versionLabel(latest.minor)}` : `Go to the ${versionLabel(latest.minor)} docs`}</a></p>`,
+              `These are the docs for Fyrqo ${versionLabel(version.minor)}. The latest is ${versionLabel(latest.minor)}.`,
+            )}
+          />
         )}
-        <p class="eyebrow">{doc.section}</p>
-        <h1>{doc.title}</h1>
-        <p class="pm-lead docs-lead">{doc.description}</p>
-        <div class="doc-body pm-prose" innerHTML={doc.html} />
-        <nav class="docs-pager" aria-label="Previous and next">
+        <header class="pm-page-header">
+          <div>
+            <p class="pm-eyebrow">{doc.section}</p>
+            <h1 class="pm-page-title">{doc.title}</h1>
+            <p class="pm-lead">{doc.description}</p>
+          </div>
+        </header>
+        <div class="pm-prose" data-divided data-measure="none" innerHTML={doc.html} />
+        <nav class="pm-pager" aria-label="Previous and next">
           {prev ? (
-            <a class="pager-link" href={prev.url}>
-              <span>
-                <Icon data={arrowLeft} /> Previous
-              </span>
-              <strong>{prev.title}</strong>
+            <a class="pm-card" data-interactive rel="prev" href={prev.url}>
+              <span class="pm-caption">Previous</span>
+              <span class="pm-card-title">{prev.title}</span>
             </a>
-          ) : (
-            <span />
-          )}
+          ) : null}
           {next ? (
-            <a class="pager-link pager-next" href={next.url}>
-              <span>
-                Next <Icon data={arrowRight} />
-              </span>
-              <strong>{next.title}</strong>
+            <a class="pm-card" data-interactive rel="next" href={next.url}>
+              <span class="pm-caption">Next</span>
+              <span class="pm-card-title">{next.title}</span>
             </a>
           ) : null}
         </nav>
-        {/* Docs are edited where they live, in the core repo; only the latest docs are still edited. */}
+        {/* Docs are edited where they live, in the core repo, on its main branch: the next release's text, which may
+            already differ from this page. */}
         {version.latest ? (
-          <a class="edit-link" href={`${GITHUB}/edit/main/docs/guide/${doc.file}.md`}>
-            Edit this page on GitHub <Icon data={externalLink} />
-          </a>
+          <p class="pm-muted">
+            <a href={`${GITHUB}/edit/main/docs/guide/${doc.file}.md`}>
+              Edit this page for the next release on GitHub <Icon data={externalLink} />
+            </a>
+          </p>
         ) : null}
       </article>
-      <aside class="docs-toc" aria-label="On this page">
-        {doc.toc.length > 0 ? (
-          <>
-            <p class="toc-title">On this page</p>
+      {doc.toc.length > 0 ? (
+        <aside class="pm-docs-toc" aria-label="On this page">
+          <p class="pm-eyebrow">On this page</p>
+          {/* Prismora's contents element over the plain list (which works without it): it marks the section being
+              read and, on a screen without the side column, becomes one button above the article. */}
+          <pm-toc collapse="(width < 72rem)">
             <nav class="pm-toc">
               <For each={doc.toc}>
                 {(h) => (
-                  <a href={`#${h.id}`} class={h.depth === 3 ? 'toc-sub' : ''}>
+                  <a href={`#${h.id}`} data-level={h.depth === 3 ? '3' : undefined}>
                     {h.text}
                   </a>
                 )}
               </For>
             </nav>
-            <TocSpy client:idle />
-          </>
-        ) : null}
-      </aside>
+          </pm-toc>
+        </aside>
+      ) : null}
     </>
   )
 }

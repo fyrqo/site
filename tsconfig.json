@@ -16,7 +16,10 @@
     "jsx": "preserve",
     "jsxImportSource": "fyrqo",
     "allowImportingTsExtensions": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "fyrqo-src/*": ["./node_modules/fyrqo/src/*"]
+    }
   },
   "include": ["src", "scripts", "e2e", "fyrqo.config.ts"],
   "exclude": ["node_modules", "dist"]

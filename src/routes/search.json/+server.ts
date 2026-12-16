@@ -1,15 +1,16 @@
 import { json } from 'fyrqo/server'
 import { docs } from '../../generated/docs.ts'
+import { CACHE_SHORT } from '../../lib/llms.ts'
 
-/** The docs search index, prerendered to /search.json by the static adapter. */
+/** The docs search index, prerendered to /search.json by the static adapter: each page, with its headings to search. */
 export const GET = () =>
   json(
-    docs.map(({ slug, title, section, description, text }) => ({
-      slug,
+    docs.map(({ url, title, section, description, toc }) => ({
+      url,
       title,
       section,
       description,
-      text,
+      headings: toc.map((h) => h.text),
     })),
-    { headers: { 'cache-control': 'public, max-age=300' } },
+    { headers: { 'cache-control': CACHE_SHORT } },
   )

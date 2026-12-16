@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { jsLabel, stripTypes } from './strip-types.ts'
+import { jsLabel, NoJsForm, stripTypes } from './strip-types.ts'
 
 describe('stripTypes', () => {
   test('removes annotations, generics, assertions and type-only declarations, keeping layout', () => {
@@ -48,6 +48,41 @@ const g = (z) => z
       'const x = f()\nreturn <p>{x}</p>\n',
     )
     expect(stripTypes('let el!: HTMLElement\n', 'a.ts')).toBe('let el\n')
+  })
+
+  test('classes: member modifiers, optional and definite fields, implements, abstract, this parameters', () => {
+    const ts = `export abstract class Store<T> extends Base implements Readable, Disposable {
+  private readonly items: T[] = []
+  public static count?: number
+  declare ready: boolean
+  value!: T
+  protected override load(this: Store<T>, id: string): void {}
+  abstract save(): void
+  [key: string]: unknown
+}
+function on(this: Window, e: Event) {}
+const n = <number>value
+`
+    expect(stripTypes(ts, 'a.ts')).toBe(`export class Store extends Base {
+  items = []
+  static count
+  value
+  load(id) {}
+}
+function on(e) {}
+const n = value
+`)
+  })
+
+  test('an enum or a signature has no JS form: the block stays TypeScript only', () => {
+    expect(() => stripTypes('enum E { A }\n', 'a.ts')).toThrow(NoJsForm)
+    expect(() => stripTypes('function f(a: string): void\n', 'a.ts')).toThrow(NoJsForm)
+    expect(() => stripTypes('const x: number\n', 'a.ts')).toThrow(NoJsForm)
+    expect(() => stripTypes('class A {\n  m(): void\n}\n', 'a.ts')).toThrow(NoJsForm)
+    // Overloads, beside their implementation, are cut like types.
+    expect(stripTypes('function f(a: string): void\nfunction f(a: unknown) {}\n', 'a.ts')).toBe(
+      'function f(a) {}\n',
+    )
   })
 
   test('code without types is unchanged; broken code throws', () => {

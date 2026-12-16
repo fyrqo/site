@@ -19,3 +19,5 @@ content/versions/
 content/versions.json
 .cache/
 .core
+# The playground's compiler, server and editor, written by scripts/build-playground.ts
+public/playground/

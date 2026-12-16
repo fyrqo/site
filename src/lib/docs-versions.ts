@@ -38,15 +38,35 @@ export function versionLinks(markdown: string, minor: string): string {
     .split('\n')
     .map((line) => {
       const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1]
-      if (marker && (fence === undefined || marker.startsWith(fence))) {
-        fence = fence === undefined ? marker : undefined
+      // A fence opens on any marker line; it closes (CommonMark) only on a line that is nothing but a marker of the
+      // same character, at least as long: a "```ts" inside a "````md" example does not close it.
+      if (marker && fence === undefined) {
+        fence = marker
+        return line
+      }
+      if (
+        marker &&
+        fence !== undefined &&
+        line.trim() === marker &&
+        marker[0] === fence[0] &&
+        marker.length >= fence.length
+      ) {
+        fence = undefined
         return line
       }
       if (fence !== undefined) return line
+      // Inline code (`[a](/docs/x)` written as an example) is left as written: only the text between code spans moves.
       return line
-        .replace(/(\]\(\s*<?)(\/docs[^)\s>]*)/g, (_, head: string, href: string) => {
-          return head + versionHref(href, minor)
-        })
+        .split(/(`+[^`]*`+)/)
+        .map((part, i) =>
+          i % 2 === 1
+            ? part
+            : part.replace(
+                /(\]\(\s*<?)(\/docs[^)\s>]*)/g,
+                (_, head: string, href: string) => head + versionHref(href, minor),
+              ),
+        )
+        .join('')
         .replace(
           /^(\s*\[[^\]]+\]:\s*<?)(\/docs\S*?)(?=>|\s|$)/,
           (_, head: string, href: string) => {

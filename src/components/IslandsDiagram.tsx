@@ -8,7 +8,8 @@ export function IslandsDiagram() {
       class="islands-diagram"
       viewBox="0 0 680 360"
       role="img"
-      aria-labelledby="isl-title isl-desc"
+      aria-labelledby="isl-title"
+      aria-describedby="isl-desc"
     >
       <title id="isl-title">How islands work</title>
       <desc id="isl-desc">
@@ -86,7 +87,7 @@ export function IslandsDiagram() {
       />
       <path
         class="isl-packet"
-        d="M150 180 C 260 190 360 218 450 218"
+        d="M150 180 C 200 186 228 218 256 218"
         pathLength="100"
         style="--d:2.6s"
       />

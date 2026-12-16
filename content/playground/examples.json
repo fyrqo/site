@@ -1,0 +1,99 @@
+[
+  {
+    "id": "counter",
+    "group": "Components & state",
+    "title": "Counter",
+    "description": "A signal, a computed value and an event handler: the compiler makes the component an island.",
+    "doc": "/docs/signals",
+    "open": "src/components/Counter.tsx"
+  },
+  {
+    "id": "cart",
+    "group": "Components & state",
+    "title": "Shared cart",
+    "description": "Two islands, one global store: add in one, the other counts.",
+    "doc": "/docs/state-management",
+    "open": "src/stores/cart.ts"
+  },
+  {
+    "id": "todos",
+    "group": "Components & state",
+    "title": "Todos, saved and synced",
+    "description": "A store saved to localStorage and synced across tabs, with the filter in the URL.",
+    "doc": "/docs/persistence",
+    "open": "src/stores/todos.ts"
+  },
+  {
+    "id": "async-data",
+    "group": "Components & state",
+    "title": "Async data",
+    "description": "resource() fetches from an endpoint of the app, with loading, error and refetch.",
+    "doc": "/docs/persistence#async-data-resource",
+    "open": "src/components/Quote.tsx"
+  },
+  {
+    "id": "preferences",
+    "group": "Components & state",
+    "title": "Global preferences",
+    "description": "preference() declares a reader setting the server renders into the first HTML, so it never flashes.",
+    "doc": "/docs/persistence#reader-preferences-preference",
+    "open": "src/prefs.ts"
+  },
+  {
+    "id": "routing",
+    "group": "Routes & data",
+    "title": "Routes, params and loaders",
+    "description": "Folders are URLs; [slug] is a param; a loader feeds the page and its head, notFound() the rest.",
+    "doc": "/docs/routing",
+    "open": "src/routes/posts/[slug]/+page.tsx"
+  },
+  {
+    "id": "forms",
+    "group": "Routes & data",
+    "title": "Form action and validation",
+    "description": "A form posts to its page; the action answers with errors and the fields kept, or redirects.",
+    "doc": "/docs/data-loading",
+    "open": "src/routes/+page.tsx"
+  },
+  {
+    "id": "api",
+    "group": "Routes & data",
+    "title": "Typed endpoint",
+    "description": "route() validates params and answers problems as RFC 9457 JSON; the page links to it.",
+    "doc": "/docs/openapi",
+    "open": "src/routes/api/notes/[id]/+server.ts",
+    "path": "/api/notes/1"
+  },
+  {
+    "id": "streaming",
+    "group": "Routes & data",
+    "title": "Streaming with Suspense",
+    "description": "The page is sent at once; a deferred value streams into its place when it is ready.",
+    "doc": "/docs/streaming",
+    "open": "src/routes/+page.tsx"
+  },
+  {
+    "id": "errors",
+    "group": "Routes & data",
+    "title": "Error pages",
+    "description": "A missing page and a thrown error(503) render the nearest +404 or +error page, with the right status.",
+    "doc": "/docs/error-handling",
+    "open": "src/routes/+error.tsx"
+  },
+  {
+    "id": "middleware",
+    "group": "Server",
+    "title": "Middleware",
+    "description": "One handle function in src/hooks.ts runs around every request: locals in, headers out.",
+    "doc": "/docs/middleware",
+    "open": "src/hooks.ts"
+  },
+  {
+    "id": "navigation",
+    "group": "Server",
+    "title": "Client navigation",
+    "description": "Links update the page in place; the navigation state, a +loading page and a guard for an unsaved draft show how.",
+    "doc": "/docs/navigation",
+    "open": "fyrqo.config.ts"
+  }
+]

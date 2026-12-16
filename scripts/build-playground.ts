@@ -1,0 +1,237 @@
+/**
+ * Builds what the playground runs in the reader's browser, into public/playground/ (served as static files):
+ *
+ * - `rt/compiler.js`: Fyrqo's compiler (the installed package's src/compiler) on oxc-parser's WebAssembly build, as a
+ *   worker;
+ * - `rt/server/*.js`: the server side, as a worker: the installed package's request handler and SSR runtime, and one
+ *   module per `fyrqo` entry an example's server code imports, sharing one copy of the runtime;
+ * - `rt/client/*.js`: the browser side: the DOM runtime, the client router and the `fyrqo` entries islands import;
+ * - `rt/playground.js`: the page side, with the code editor (CodeMirror 6), loaded only on /playground;
+ * - `rt/host.js` and `host.html`: the preview's host (src/playground/host.ts), framed by the playground page;
+ * - `sw.js`: the service worker that serves the preview at /playground/preview/.
+ *
+ * None of it is part of the site's own client build: the site's budget (fyrqo.config.ts) is unchanged, and this one
+ * is checked here, PLAYGROUND_BUDGET_KB.
+ */
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { brotliCompressSync } from 'node:zlib'
+import type { BunPlugin } from 'bun'
+import { CLIENT_ENTRIES, SERVER_ENTRIES } from '../src/playground/protocol.ts'
+
+const root = join(import.meta.dir, '..')
+const fyrqoSrc = join(root, 'node_modules/fyrqo/src')
+const out = join(root, 'public/playground')
+const rt = join(out, 'rt')
+
+/**
+ * What /playground loads at most (brotli KB, every script in rt/ and sw.js; the parser's WebAssembly is counted on
+ * its own). The playground compiles and runs Fyrqo apps in the page: the page side with the editor (CodeMirror and
+ * its TypeScript grammar), the compiler with the parser's glue, and the server and browser runtimes. It loads on
+ * /playground alone; no other page's JavaScript grows. The build prints what it measured.
+ *
+ * Raised from 275 to 285 with the preview's isolation: its host page (2.2), Prismora's confirm dialog and toasts in
+ * place of the browser's confirm and hand-made labels (6.5), and the session's cookie jar, link keeping and checks
+ * of shared links (3.9). Measured: 268.6 before, 281.2 with them.
+ *
+ * Raised from 285 to 335 with Fyrqo 0.11.0, whose entries the playground bundles whole (an example may import any
+ * export): the server runtime 37.0 → 73.1 (body codecs by Content-Type and Accept, sessions and the security
+ * defaults, RFCs 0018 and 0031) and the browser entries 16.7 → 26.0 (the store's RFC 0016 features: 2.7 → 11.0).
+ * The page side and the compiler are unchanged (227.9). Measured: 282.6 on 0.10.0, 328.0 on 0.11.0.
+ */
+export const PLAYGROUND_BUDGET_KB = 335
+/** oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker. */
+export const PARSER_WASM_BUDGET_KB = 420
+
+/** `fyrqo-src/<path>`: the installed package's sources, which the site imports for what has no public entry. */
+const fyrqoSource: BunPlugin = {
+  name: 'fyrqo-src',
+  setup(build) {
+    build.onResolve({ filter: /^fyrqo-src\// }, (args) => ({
+      path: join(fyrqoSrc, args.path.slice('fyrqo-src/'.length)),
+    }))
+  },
+}
+
+/** `fyrqo/config` in an example's config: `defineConfig` returns what it is given (the rest needs files). */
+const configShim: BunPlugin = {
+  name: 'fyrqo-config-shim',
+  setup(build) {
+    build.onResolve({ filter: /^fyrqo\/config$/ }, () => ({ path: 'config', namespace: 'pg' }))
+    build.onLoad({ filter: /^config$/, namespace: 'pg' }, () => ({
+      contents: 'export const defineConfig = (config) => config\n',
+      loader: 'js',
+    }))
+  },
+}
+
+const define = async (): Promise<Record<string, string>> => {
+  const { builtInEnv } = await import(join(fyrqoSrc, 'compiler/env.ts'))
+  const d = await import(join(fyrqoSrc, 'config/defaults.ts'))
+  return {
+    ...builtInEnv(false),
+    __FYRQO_PREFERENCES__: JSON.stringify([
+      d.PREFERENCES_COOKIE,
+      d.PREFERENCES_MAX_AGE,
+      d.PREFERENCES_STORAGE_KEY,
+    ]),
+    // What a build gives `<Image>` with no `images` config: the widths and densities of the defaults, no loader.
+    __FYRQO_IMAGES__: JSON.stringify({
+      widths: d.IMAGE_WIDTHS,
+      densities: d.IMAGE_DENSITIES,
+      sizes: d.IMAGE_DEFAULT_SIZES,
+      sizesAuto: d.IMAGE_SIZES_AUTO,
+      autoPriority: d.IMAGE_AUTO_PRIORITY === 'first',
+      priorityMinWidth: d.IMAGE_PRIORITY_MIN_WIDTH,
+      loader: d.IMAGE_LOADER,
+      quality: d.IMAGE_QUALITY_LOADER,
+      public: {},
+    }),
+  }
+}
+
+/** One Bun build, failing loudly. */
+async function bundle(options: Parameters<typeof Bun.build>[0]): Promise<void> {
+  const result = await Bun.build({ ...options, throw: false })
+  if (!result.success) throw new Error(result.logs.map(String).join('\n'))
+}
+
+/** Entry files that re-export each specifier, written to a scratch directory. */
+function entryFiles(dir: string, entries: Record<string, string>): string[] {
+  mkdirSync(dir, { recursive: true })
+  return Object.entries(entries).map(([name, spec]) => {
+    const file = join(dir, `${name}.ts`)
+    writeFileSync(file, `export * from ${JSON.stringify(spec)}\n`)
+    return file
+  })
+}
+
+/** The island loader every page with islands inlines, built as `fyrqo build` builds it. */
+async function islandLoader(): Promise<string> {
+  const result = await Bun.build({
+    entrypoints: [join(fyrqoSrc, 'dom/loader.ts')],
+    target: 'browser',
+    format: 'esm',
+    minify: true,
+    throw: false,
+  })
+  if (!result.success) throw new Error(result.logs.map(String).join('\n'))
+  return (await result.outputs[0]?.text())?.trim() ?? ''
+}
+
+/** The host's page: only the app's frame, filling it. Not a page of the site: no index, no preview image. */
+const HOST_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Preview</title>
+<style>html,body,iframe{display:block;margin:0;border:0;inline-size:100%;block-size:100%;background:Canvas}</style>
+<script type="module" src="/playground/rt/host.js"></script>
+</head>
+<body><iframe id="app" title="Preview of the example"></iframe></body>
+</html>
+`
+
+const brotliKb = (file: string): number => brotliCompressSync(readFileSync(file)).byteLength / 1024
+
+export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }> {
+  const { frameworkResolver } = await import(join(fyrqoSrc, 'cli/build.ts'))
+  const resolver: BunPlugin = frameworkResolver(root)
+  const defines = await define()
+  const scratch = join(root, '.fyrqo/playground')
+  rmSync(out, { recursive: true, force: true })
+  rmSync(scratch, { recursive: true, force: true })
+  mkdirSync(rt, { recursive: true })
+  const common = {
+    target: 'browser' as const,
+    format: 'esm' as const,
+    minify: true,
+    define: defines,
+  }
+
+  // The server side: one shared runtime for the runner and every entry an example imports.
+  const loader = await islandLoader()
+  await bundle({
+    ...common,
+    entrypoints: [
+      join(root, 'src/playground/server-worker.ts'),
+      ...entryFiles(join(scratch, 'server'), SERVER_ENTRIES),
+    ],
+    outdir: join(rt, 'server'),
+    splitting: true,
+    naming: { entry: '[name].js', chunk: 'c-[hash].js' },
+    define: { ...defines, __PLAYGROUND_LOADER__: JSON.stringify(loader) },
+    plugins: [configShim, fyrqoSource, resolver],
+  })
+  // The browser side of the preview.
+  writeFileSync(join(scratch, 'router.ts'), "import '@fyrqo/dom/router'\n")
+  await bundle({
+    ...common,
+    entrypoints: [
+      ...entryFiles(join(scratch, 'client'), CLIENT_ENTRIES),
+      join(scratch, 'router.ts'),
+      join(root, 'src/playground/console-bridge.ts'),
+    ],
+    outdir: join(rt, 'client'),
+    splitting: true,
+    naming: { entry: '[name].js', chunk: 'c-[hash].js' },
+    plugins: [fyrqoSource, resolver],
+  })
+  // The compiler, its parser's WebAssembly beside it.
+  await bundle({
+    ...common,
+    entrypoints: [join(root, 'src/playground/compiler-worker.ts')],
+    outdir: rt,
+    naming: { entry: 'compiler.js', asset: '[name].[ext]' },
+    plugins: [fyrqoSource],
+  })
+  // The parser's WebAssembly, which its loader fetches from beside the module (`new URL(…, import.meta.url)`).
+  const parser = 'parser.wasm32-wasip1.wasm'
+  copyFileSync(
+    join(root, 'node_modules/@oxc-parser/binding-wasm32-wasip1', parser),
+    join(rt, parser),
+  )
+  // The page side with the editor, and the service worker.
+  await bundle({
+    ...common,
+    entrypoints: [join(root, 'src/playground/app.ts')],
+    outdir: rt,
+    naming: { entry: 'playground.js' },
+  })
+  // The preview's host: a page of its own (on the preview's origin when the site sets one), with the app's frame.
+  await bundle({
+    ...common,
+    entrypoints: [join(root, 'src/playground/host.ts')],
+    outdir: rt,
+    naming: { entry: 'host.js' },
+  })
+  writeFileSync(join(out, 'host.html'), HOST_HTML)
+  await bundle({
+    ...common,
+    entrypoints: [join(root, 'src/playground/sw.ts')],
+    outdir: out,
+    naming: { entry: 'sw.js' },
+  })
+  rmSync(scratch, { recursive: true, force: true })
+
+  // Budgets: the scripts, and the parser on its own.
+  const files = [...new Bun.Glob('**/*.js').scanSync({ cwd: out })].map((f) => join(out, f))
+  const kb = files.reduce((sum, f) => sum + brotliKb(f), 0)
+  const wasm = [...new Bun.Glob('**/*.wasm').scanSync({ cwd: out })].map((f) => join(out, f))
+  const wasmKb = wasm.reduce((sum, f) => sum + brotliKb(f), 0)
+  if (kb > PLAYGROUND_BUDGET_KB)
+    throw new Error(
+      `playground: ${kb.toFixed(1)} KB of scripts > budget ${PLAYGROUND_BUDGET_KB} KB`,
+    )
+  if (wasmKb > PARSER_WASM_BUDGET_KB)
+    throw new Error(
+      `playground: parser ${wasmKb.toFixed(1)} KB > budget ${PARSER_WASM_BUDGET_KB} KB`,
+    )
+  return { kb, wasmKb }
+}
+
+if (import.meta.main) {
+  const { kb, wasmKb } = await buildPlayground()
+  console.log(`playground: ${kb.toFixed(1)} KB of scripts, parser ${wasmKb.toFixed(1)} KB (brotli)`)
+}

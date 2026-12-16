@@ -1,27 +1,17 @@
-import { arrowRight } from '@prismora/icons'
 import type { ErrorProps } from 'fyrqo'
-import { Icon } from '../components/Icon.tsx'
+import { ErrorHero, LOST } from '../components/ErrorHero.tsx'
 
 export const head = { title: 'Page not found · Fyrqo' }
 
+/** Not found: the sentence for a reader, and the reason under it only when a page gave one of its own. */
 export default function NotFound(props: ErrorProps) {
+  const own = props.message && !/^not found$/i.test(props.message) ? ` ${props.message}` : ''
   return (
-    <section class="pm-hero not-found">
-      <p class="eyebrow">404</p>
-      <h1>This spark went out.</h1>
-      <p class="pm-lead">
-        {props.message === 'Not found'
-          ? "The page you're looking for doesn't exist, or it moved."
-          : props.message}
-      </p>
-      <div class="hero-actions">
-        <a class="pm-button" data-variant="solid" href="/">
-          Home <Icon data={arrowRight} />
-        </a>
-        <a class="pm-button" data-variant="outline" href="/docs">
-          Read the docs
-        </a>
-      </div>
-    </section>
+    <ErrorHero
+      eyebrow="404"
+      title={LOST}
+      lead={`The page you're looking for doesn't exist, or it moved.${own}`}
+      action={{ href: '/docs', label: 'Read the docs' }}
+    />
   )
 }

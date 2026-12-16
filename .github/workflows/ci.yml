@@ -1,42 +1,59 @@
 name: CI
 
 # Builds and tests www.fyrqo.com against the Fyrqo release on npm, with that release's docs (scripts/sync-docs.ts).
-# FYRQO_FROM=core builds against the core repo instead (scripts/link-core.ts), e.g. to try an unreleased change.
+# A manual run can build against the core repo instead (`from: core`, scripts/link-core.ts), to try an unreleased
+# change. Actions are pinned by commit (the tag in the comment); Dependabot keeps the pins current.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
+      from:
+        description: Where Fyrqo comes from
+        type: choice
+        options: [npm, core]
+        default: npm
       core_ref:
-        description: Core repo ref to build against (when FYRQO_FROM is core)
+        description: Core repo ref to build against (with from = core)
         default: main
-  # The core repo can trigger a rebuild when its docs change (repository_dispatch: core-docs).
-  repository_dispatch:
-    types: [core-docs]
 
+# A newer push to a pull request replaces its run; every commit on main gets its own result and artifact.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 env:
-  FYRQO_FROM: npm
+  FYRQO_FROM: ${{ inputs.from || 'npm' }}
 
 jobs:
   site:
     name: Lint, typecheck, test, build, e2e, Lighthouse
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: latest
+          # The Bun every run uses, bumped by a change of its own (not whatever was released that day).
+          bun-version-file: .bun-version
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      # Older docs come from release tags, which never change: once downloaded, always valid.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/docs
+          key: docs-${{ hashFiles('content/versions.json', 'bun.lock') }}
+          restore-keys: docs-
       - name: Check out the core repo
         if: env.FYRQO_FROM == 'core'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: fyrqo/fyrqo
           ref: ${{ inputs.core_ref || 'main' }}
@@ -53,15 +70,16 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
       - run: bun run build
+      # The build above, the one uploaded below, is the one the browser tests use.
       - run: bun run e2e
         env:
+          E2E_BUILT: "1"
           CHROME_PATH: /usr/bin/google-chrome
-      - uses: treosh/lighthouse-ci-action@v12
+      - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           configPath: ./lighthouserc.json
           uploadArtifacts: true
-          temporaryPublicStorage: true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: dist/static
