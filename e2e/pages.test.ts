@@ -107,7 +107,8 @@ function smallTargets(page: Page): Promise<string[]> {
  */
 async function sticksOut(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const vw = innerWidth
+    // The layout width: innerWidth grows when a phone zooms out to fit a wide page, which would hide it.
+    const vw = document.documentElement.clientWidth
     const out: string[] = []
     const name = (e: Element) =>
       e.tagName.toLowerCase() +
