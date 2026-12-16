@@ -18,10 +18,10 @@
     "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
-    "@prismora/elements": "file:/home/axxra/Documents/github/pm-dogfood2/.publish/elements",
+    "@prismora/elements": "^0.10.0",
     "@prismora/fonts": "^0.9.0",
     "@prismora/icons": "^0.9.0",
-    "fyrqo": "^0.11.0"
+    "fyrqo": "^0.11.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
