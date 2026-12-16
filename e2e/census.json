@@ -1,5 +1,5 @@
 {
-  "button › radius": ["0", "pill"],
+  "button › radius": ["0", "0.91", "0.94", "pill"],
   "button:lg › font-size": ["1"],
   "button:lg › height": ["3"],
   "button:md › font-size": ["0.69", "0.83"],
@@ -16,9 +16,9 @@
   "button:xs:icon › height": ["1.5"],
   "card › border": ["1px"],
   "card › padding": ["1.5 1.5 1.5 1.5"],
-  "card › radius": ["0.97", "1"],
+  "card › radius": ["0.91", "0.94"],
   "code block › font-size": ["0.83", "0.9"],
-  "code block › radius": ["0.97", "1"],
+  "code block › radius": ["0.91", "0.94"],
   "colour › not a token": [
     "oklab(0 0 0 / 0)",
     "oklab(0.165 0.00851927 0.00845115 / 0.82)",
@@ -57,7 +57,7 @@
   ],
   "field › font-size": ["0.83"],
   "field › height": ["1.52", "2", "2.02", "2.5"],
-  "field › radius": ["0", "pill"],
+  "field › radius": ["0", "0.91", "0.94"],
   "h1 on a page › font-size": ["1", "1.59", "2.07", "3.05", "4.3"],
   "h1 on a page › line-height": ["1.02", "1.15"],
   "h2 in prose › font-size": ["1.43", "1.73"],
@@ -80,7 +80,7 @@
     "0.15 0.46 0.15 0.46",
     "0.19 0.56 0.19 0.56"
   ],
-  "inline code › radius": ["0", "0.3", "0.31"],
+  "inline code › radius": ["0", "0.45", "0.47"],
   "inline code › size to its text": ["0.9"],
   "section › padding": [
     "0 1.53",

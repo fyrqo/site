@@ -14,6 +14,7 @@ import { readExamples } from '../scripts/playground-examples.ts'
 import { docs } from '../src/generated/docs.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
 import { projectFiles } from '../src/playground/project.ts'
+import { isHostPath } from '../src/playground/protocol.ts'
 import {
   appFrame,
   browser as chrome,
@@ -462,7 +463,7 @@ test("playground: on a preview origin of its own, the frame is sandboxed and the
     },
   )
   await ctx.route(
-    (url) => url.origin === apart && url.pathname === '/playground/host.html',
+    (url) => url.origin === apart && isHostPath(url.pathname),
     async (route) => {
       // Fetched by the test, not the browser: through the address the server answers on.
       const response = await route.fetch({ url: route.request().url().replace(apart, origin) })

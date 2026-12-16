@@ -100,10 +100,17 @@ export const RUNTIME = '/playground/rt'
 /** Browser modules of the example, under the preview's prefix. */
 export const APP_MODULES = '/_app/'
 /**
- * The page that holds the preview, on the preview's origin: it runs the example's server worker, answers the
+ * The page that holds the preview, on the preview's origin (the file `host.html`, served at this address): it runs the example's server worker, answers the
  * service worker's requests with it, and shows the app in a frame of its own. `?session=<id>&parent=<origin>`.
  */
-export const HOST = '/playground/host.html'
+export const HOST = '/playground/host'
+/**
+ * Whether a path is the host page's: its address, or its file's name (`host.html`), which a server without clean
+ * URLs serves it at. Cloudflare Pages redirects the file's name to the address, so a check on the file's name alone
+ * never matched there and the preview never started.
+ */
+export const isHostPath = (pathname: string): boolean =>
+  pathname === HOST || pathname === `${HOST}.html`
 /** Where the preview's pages write cookies and hear of the jar's changes: one channel per session. */
 export const cookieChannel = (session: string): string => `fyrqo-preview-cookies:${session}`
 /** A session id: what the service worker routes a preview's requests by. */

@@ -1,5 +1,5 @@
 /**
- * The preview's host: /playground/host.html, framed by the playground page, on the preview's origin. That origin is
+ * The preview's host: /playground/host (the file host.html), framed by the playground page, on the preview's origin. That origin is
  * the site's own unless the site sets one apart (PLAYGROUND_PREVIEW_ORIGIN in src/lib/site.ts), and then the example's
  * code, the reader's or a shared link's, runs with none of the site's cookies, storage or pages within reach.
  *
@@ -14,8 +14,8 @@ import {
   appPath,
   cookieChannel,
   type FromHost,
-  HOST,
   isFromPreview,
+  isHostPath,
   isLogLine,
   isMessage,
   isPlace,
@@ -287,4 +287,4 @@ async function activated(sw: ServiceWorkerContainer): Promise<void> {
   })
 }
 
-if (typeof location !== 'undefined' && location.pathname === HOST) start()
+if (typeof location !== 'undefined' && isHostPath(location.pathname)) start()

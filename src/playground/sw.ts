@@ -4,7 +4,7 @@
  * (host.ts), whose server worker answers it with the example's app. Nothing leaves the browser, and no other window
  * sees the request. The site's own pages are not in its scope.
  */
-import { HOST, isMessage, PREVIEW, RUNTIME, type WireRequest } from './protocol.ts'
+import { isHostPath, isMessage, PREVIEW, RUNTIME, type WireRequest } from './protocol.ts'
 
 // The service worker's own API, typed here: the site's TypeScript program is a page's (DOM), not a worker's.
 interface FetchEventLike extends Event {
@@ -77,7 +77,7 @@ async function answer(e: FetchEventLike, url: URL, all: ClientsLike): Promise<Re
   // The host of this session answers: one window, found by its address (a host is never navigated).
   const hosts = (await all.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => {
     const u = new URL(c.url)
-    return u.pathname === HOST && u.searchParams.get('session') === session
+    return isHostPath(u.pathname) && u.searchParams.get('session') === session
   })
   const host = hosts[0]
   if (!host)

@@ -4,6 +4,7 @@ import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'
 import { BRAND } from './src/lib/brand.ts'
 import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
+import { HOST } from './src/playground/protocol.ts'
 
 /**
  * The playground's preview on an origin of its own (src/lib/site.ts), serving this same build: the site's pages may
@@ -11,12 +12,15 @@ import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
  * 'self'`). With the preview on the site's origin, nothing changes.
  */
 const PREVIEW_APART = PLAYGROUND_PREVIEW_ORIGIN !== ''
+const HOST_HEADERS = {
+  'X-Frame-Options': null,
+  'Content-Security-Policy': `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' ${SITE}`,
+}
 const PREVIEW_HEADERS = PREVIEW_APART
   ? {
-      '/playground/host.html': {
-        'X-Frame-Options': null,
-        'Content-Security-Policy': `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' ${SITE}`,
-      },
+      // Its address (Cloudflare Pages redirects the file's name there), and its file's name for other hosts.
+      [HOST]: HOST_HEADERS,
+      [`${HOST}.html`]: HOST_HEADERS,
     }
   : {}
 
