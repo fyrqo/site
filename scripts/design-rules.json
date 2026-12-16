@@ -25,17 +25,7 @@
   "important": {},
   "unstyledClasses": {
     "src/components/NavList.tsx: pm-nav-list": 1,
-    "src/components/Sheet.tsx: pm-dialog-body": 1,
-    "src/components/Sheet.tsx: pm-dialog-close": 1,
     "src/components/SiteFooter.tsx: pm-brand-name": 1,
-    "src/components/SizeMeters.tsx: pm-meter-fill": 1,
-    "src/components/SizeMeters.tsx: pm-meter-head": 1,
-    "src/components/SizeMeters.tsx: pm-meter-track": 1,
-    "src/components/SizeMeters.tsx: pm-meter-value": 1,
-    "src/routes/+page.tsx: pm-card-media": 1,
-    "src/routes/+page.tsx: pm-score-label": 1,
-    "src/routes/+page.tsx: pm-score-value": 1,
-    "src/routes/brand/+page.tsx: pm-card-title": 1,
     "src/routes/docs/+layout.tsx: pm-docs-open": 1,
     "src/routes/playground/+page.tsx: pm-pane-body": 1
   }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { compare, MEASURES, type Measures, RECORD_FILE, record } from './design-rules.ts'
+import { compare, files, MEASURES, type Measures, RECORD_FILE, record } from './design-rules.ts'
 
 const root = join(import.meta.dir, '..')
 const recorded: unknown = JSON.parse(readFileSync(join(root, RECORD_FILE), 'utf8'))
@@ -35,4 +35,10 @@ describe('design rules: each finding may only go away, file by file', () => {
     expect(rose).toEqual(['b.css (0 → 1)'])
     expect(fell).toEqual(['a.css (2 → 1)'])
   })
+})
+
+test('the scan reads files in path order, so the record is the same on every machine', () => {
+  const list = files(join(root, 'src'), '.tsx')
+  expect(list.length).toBeGreaterThan(10)
+  expect(list).toEqual([...list].sort())
 })

@@ -119,7 +119,9 @@ async function sticksOut(page: Page): Promise<string[]> {
     const container = (e: Element): { el: Element; scrolls: boolean } | undefined => {
       for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) {
         const o = getComputedStyle(x).overflowX
-        if (o === 'auto' || o === 'scroll') return { el: x, scrolls: true }
+        // A marquee's row moves through it by design (and with reduced motion the reader scrolls it).
+        if (o === 'auto' || o === 'scroll' || x.classList.contains('pm-marquee'))
+          return { el: x, scrolls: true }
         if (o === 'hidden' || o === 'clip') return { el: x, scrolls: false }
       }
       return undefined

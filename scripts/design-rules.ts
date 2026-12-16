@@ -43,9 +43,15 @@ export interface Measures {
   unstyledClasses: number
 }
 
-function files(dir: string, ext: string): string[] {
+/**
+ * The files under `dir` with extension `ext`, in path order. A finding is recorded against the first file that has it
+ * (a Prismora class used in two components); the directory's own order differs from machine to machine, so unsorted,
+ * the same tree passed on one runner and failed on the next.
+ */
+export function files(dir: string, ext: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((f) => f.endsWith(ext))
+    .sort()
     .map((f) => join(dir, f))
 }
 
@@ -105,15 +111,16 @@ export function findings(root: string): Record<keyof Measures, string[]> {
       if (/(?<![\w-])\d*\.?\d+(?:px|rem)\b/.test(code)) out.literalLengths.push(`${rel}: ${code}`)
     })
   }
-  // A class counts as styled when a rule starts with it (`.x`, `:where(.x)`, `.x[data-…]`, `.y, .x`), not only
-  // when it appears under an ancestor: `.header .x` styles it in one place, so a missing sheet would go unseen.
+  // A class counts as styled when a rule starts with it (`.x`, `:where(.x)`, `.x[data-…]`, `.y, .x`, or nested in
+  // its block's own rule, `& > :where(.x)`, as Prismora writes a part of an element), not only when it appears under
+  // an ancestor: `.header .x` styles it in one place, so a missing sheet would go unseen.
   const css = importedCss(root, join(root, 'src/app.css'), new Set()).replace(
     /\/\*[\s\S]*?\*\//g,
     '',
   )
   for (const [name, rel] of used) {
     const leads = new RegExp(
-      `(?:^|[,{};]\\s*)(?::where\\(|:is\\()?[\\w-]*\\.${name}(?![\\w-])`,
+      `(?:^|[,{};]\\s*)(?:&\\s*[>+~]?\\s*)?(?::where\\(|:is\\()?[\\w-]*\\.${name}(?![\\w-])`,
       'm',
     )
     if (!leads.test(css)) out.unstyledClasses.push(`${rel}: ${name}`)

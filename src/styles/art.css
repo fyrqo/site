@@ -539,23 +539,3 @@
     fill: var(--pm-color-accent-text);
   }
 }
-
-/* ---------- Corners: the drawings take the theme's corner roles, as every element does ----------
-   SVG `rx` is a CSS property, and it wins over the attribute: frames, windows and cards are surfaces; buttons,
-   fields and rows are controls (pills when the theme's controls are); text bars and small blocks are chips. A
-   radius past half a shape's height rounds it fully. */
-:where(
-  .fa-surface,
-  .ha-card-bg,
-  .isl-server > rect:first-child,
-  .isl-window > rect:first-of-type,
-  .isl-island > rect
-) {
-  rx: var(--pm-radius-surface);
-}
-:where(.fa-control, .ha-btn, .ha-input, .isl-url) {
-  rx: var(--pm-radius-control);
-}
-:where(.fa-chip, .ha-line, .isl-rack, .isl-static rect) {
-  rx: var(--pm-radius-chip);
-}

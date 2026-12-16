@@ -1,5 +1,16 @@
-import { arrowRight, rocket } from '@prismora/icons'
-import { github } from '@prismora/icons/brands'
+import { arrowRight, cloud, cpu, globe, rocket, smartphone, terminal } from '@prismora/icons'
+import {
+  appleLogo,
+  bun,
+  cloudflare,
+  docker,
+  github,
+  linux,
+  netlify,
+  nodejs,
+  typescript,
+  vercel,
+} from '@prismora/icons/brands'
 import { For } from 'fyrqo'
 import { CopyCommand } from '../components/CopyCommand.tsx'
 import { FeatureArt } from '../components/FeatureArt.tsx'
@@ -51,7 +62,23 @@ function snippet(key: string): string {
 }
 
 /** The "Runs on" strip: every host, then Tauri for apps (the systems it installs on are on its card). */
-const RUNS_ON = [...HOSTS.filter((h) => h.kind !== 'App').map((h) => h.name), 'Tauri']
+/** The marquee under the hero: where one build runs, each with its mark. */
+const RUNS_ON = [
+  { name: 'Bun', icon: bun },
+  { name: 'Node.js', icon: nodejs },
+  { name: 'Deno', icon: terminal },
+  { name: 'Cloudflare', icon: cloudflare },
+  { name: 'Vercel', icon: vercel },
+  { name: 'Netlify', icon: netlify },
+  { name: 'AWS Lambda', icon: cloud },
+  { name: 'Static hosts', icon: globe },
+  { name: 'Rust', icon: cpu },
+  { name: 'Docker', icon: docker },
+  { name: 'macOS & iOS', icon: appleLogo },
+  { name: 'Android', icon: smartphone },
+  { name: 'Linux', icon: linux },
+  { name: 'TypeScript', icon: typescript },
+]
 
 /** A section's heading: eyebrow, title and lead, centred: one pattern for every section of the page. */
 function Intro(props: { eyebrow: string; title: string; lead?: string }) {
@@ -112,16 +139,25 @@ export default function Home() {
         <HeroArt />
       </section>
 
-      <section class="pm-site-section" data-space="sm" aria-labelledby="runs-on">
+      <div class="pm-site-section" data-space="sm">
         <p class="pm-eyebrow pm-text-center" id="runs-on">
           One build, every runtime and host
         </p>
-        {/* Prismora's logo strip: every name at once, wrapping, still. A moving row would need a pause control and
-            script; a list needs neither. */}
-        <ul class="pm-logos" aria-labelledby="runs-on">
-          <For each={RUNS_ON}>{(name) => <li class="pm-logo">{name}</li>}</For>
-        </ul>
-      </section>
+        {/* Prismora's marquee: the row moves, stops while pointed at or focused, and with reduced motion is a row
+            the reader scrolls. The second copy makes the loop seamless and is hidden from assistive technology. */}
+        <section class="pm-marquee" tabindex="0" aria-labelledby="runs-on">
+          <div class="pm-marquee-track">
+            <For each={[...RUNS_ON, ...RUNS_ON.map((r) => ({ ...r, copy: true }))]}>
+              {(r) => (
+                <div class="pm-logo" aria-hidden={'copy' in r ? 'true' : undefined}>
+                  <Icon data={r.icon} />
+                  {r.name}
+                </div>
+              )}
+            </For>
+          </div>
+        </section>
+      </div>
 
       <section class="pm-site-section">
         <Intro
