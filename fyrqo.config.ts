@@ -106,5 +106,6 @@ export default defineConfig({
   // 86.08 KB on 0.11, the growth all in the home demo's store island (Spark, 2.38 → 5.90 KB) and the router (+0.37).
   // 87 until Prismora's conformance pass: its elements' own styles read the theme's corner, border, focus and motion
   // roles instead of fixed values. Measured: 86.23 → 87.61 KB, spread over the element chunks (0.1–0.35 KB each) and the router (+0.1 KB).
+  // CSS: 35.99 KB brotli on fyrqo 0.11.2, 33.70 KB on 0.11.3 (the stylesheet is no longer rewritten for Chrome 80).
   budgets: { clientJs: 88, css: 40 },
 })
