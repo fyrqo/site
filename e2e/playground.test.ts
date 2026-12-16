@@ -442,7 +442,9 @@ test("playground: the app's cookies stay in the preview, apart from the site's",
 
 test("playground: on a preview origin of its own, the frame is sandboxed and the app can't reach the site", async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const apart = origin.replace('localhost', '127.0.0.1')
+  // Another origin on the same server: Chrome takes every *.localhost name for this machine, over IPv4 and IPv6 alike
+  // (the preview listens on `localhost`, which a CI runner may serve on IPv6 only, so 127.0.0.1 is refused there).
+  const apart = origin.replace('localhost', 'preview.localhost')
   // The site as it is built with PLAYGROUND_PREVIEW_ORIGIN set (fyrqo.config.ts): the page names the origin and may
   // frame it, and the origin's host page may be framed by the site.
   await ctx.route(
@@ -462,7 +464,8 @@ test("playground: on a preview origin of its own, the frame is sandboxed and the
   await ctx.route(
     (url) => url.origin === apart && url.pathname === '/playground/host.html',
     async (route) => {
-      const response = await route.fetch()
+      // Fetched by the test, not the browser: through the address the server answers on.
+      const response = await route.fetch({ url: route.request().url().replace(apart, origin) })
       const headers = response.headers()
       delete headers['x-frame-options']
       headers['content-security-policy'] =

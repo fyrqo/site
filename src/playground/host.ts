@@ -34,7 +34,9 @@ const CURL_LIMIT = 4000
 /** How long the service worker has to start before the preview says it could not. */
 const SW_TIMEOUT = 10_000
 
-const loopback = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
+/** This machine: `localhost` and every name under it (RFC 6761; browsers resolve them to it), or a loopback address. */
+const loopback = (host: string) =>
+  host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]'
 
 /**
  * Whether `origin` may drive this host: its own origin, the site's, or (both on this machine) any local one, so a

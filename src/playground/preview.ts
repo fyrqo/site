@@ -75,6 +75,9 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
   const base = `${PREVIEW}/${session}`
   const apart = origin !== location.origin
   let path = '/'
+  // Placed by the playground (a rename, another example) and not yet sent there: the page still in the frame may report
+  // where it is a moment later, which must not take the preview back to a page that is gone.
+  let placed = false
   let ready = false
   let loadId = 0
   let fetchId = 0
@@ -116,10 +119,11 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
           ...d.routes.map((r) => Object.assign(document.createElement('option'), { value: r })),
         )
         on.loaded(d.routes, d.error)
+        placed = false
         if (!d.error) send({ type: 'navigate', path })
         break
       case 'location':
-        show(d.path)
+        if (!placed) show(d.path)
         break
       case 'fetched':
         fetches.get(d.id)?.(d.response)
@@ -136,17 +140,16 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
   }
   function navigate(to: string) {
     const next = to.startsWith('/') ? to : `/${to}`
+    placed = false
     show(next)
     send({ type: 'navigate', path: next })
   }
   // Enter in the field submits; a pick from the list fills it, and Enter goes.
   listen(stop.signal, el.address, 'submit', (e) => {
     e.preventDefault()
-    const to = el.url.value.trim() || '/'
-    show(to.startsWith('/') ? to : `/${to}`)
-    send({ type: 'navigate', path })
+    navigate(el.url.value.trim() || '/')
   })
-  listen(stop.signal, el.reload, 'click', () => send({ type: 'navigate', path }))
+  listen(stop.signal, el.reload, 'click', () => navigate(path))
 
   return {
     load(modules, files) {
@@ -163,6 +166,7 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
     },
     navigate,
     place(next, blank) {
+      placed = true
       show(next.startsWith('/') ? next : `/${next}`)
       if (blank) send({ type: 'blank' })
     },

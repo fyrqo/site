@@ -59,6 +59,12 @@ describe('the host answers only the playground that framed it', () => {
     expect(allowedParent('https://evil.example', site, site)).toBe(false)
     expect(allowedParent('http://localhost:4391', 'http://127.0.0.1:4391', site)).toBe(true)
     expect(allowedParent('http://localhost:4391', site, site)).toBe(false)
+    // A name under localhost is this machine too (a second local origin that works over IPv4 and IPv6 alike).
+    expect(allowedParent('http://localhost:4391', 'http://preview.localhost:4391', site)).toBe(true)
+    expect(allowedParent('http://preview.localhost:4391', site, site)).toBe(false)
+    expect(
+      allowedParent('http://localhost.evil.example', 'http://preview.localhost:4391', site),
+    ).toBe(false)
     expect(allowedParent('https://www.fyrqo.com/path', site, site)).toBe(false)
     expect(allowedParent('not a url', site, site)).toBe(false)
   })
