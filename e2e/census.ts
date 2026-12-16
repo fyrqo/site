@@ -43,7 +43,13 @@ export function measure(page: Page): Promise<PageCensus> {
       const r = el.getBoundingClientRect()
       return r.width > 0 && r.height > 0 && el.checkVisibility()
     }
-    const radius = (cs: CSSStyleDeclaration) => rem(cs.borderTopLeftRadius)
+    // A corner at least half the box's short side draws a pill, whatever its number (100px or 9999px): one shape.
+    const radius = (cs: CSSStyleDeclaration, el: Element) => {
+      const r = el.getBoundingClientRect()
+      return Number.parseFloat(cs.borderTopLeftRadius) >= Math.min(r.width, r.height) / 2
+        ? 'pill'
+        : rem(cs.borderTopLeftRadius)
+    }
     const pad = (cs: CSSStyleDeclaration) =>
       rem(`${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`)
 
@@ -74,7 +80,7 @@ export function measure(page: Page): Promise<PageCensus> {
         const role = `button:${el.dataset.size ?? el.getAttribute('size') ?? 'md'}${cls.contains('pm-fab') ? ':fab' : ''}${el.hasAttribute('data-icon') ? ':icon' : ''}`
         put(role, 'height', rem(`${el.getBoundingClientRect().height}px`), el)
         put(role, 'font-size', size, el)
-        put('button', 'radius', radius(cs), el)
+        put('button', 'radius', radius(cs, el), el)
       }
       if (
         (tag === 'input' &&
@@ -83,23 +89,23 @@ export function measure(page: Page): Promise<PageCensus> {
         tag === 'textarea'
       ) {
         put('field', 'height', rem(`${el.getBoundingClientRect().height}px`), el)
-        put('field', 'radius', radius(cs), el)
+        put('field', 'radius', radius(cs, el), el)
         put('field', 'font-size', size, el)
       }
       if (cls.contains('pm-card')) {
         put(`card${el.dataset.size ? `:${el.dataset.size}` : ''}`, 'padding', pad(cs), el)
-        put('card', 'radius', radius(cs), el)
+        put('card', 'radius', radius(cs, el), el)
         put('card', 'border', cs.borderTopWidth, el)
       }
       // Code: the block (its frame) and its text; inline code relative to the text around it.
-      if (cls.contains('pm-code')) put('code block', 'radius', radius(cs), el)
+      if (cls.contains('pm-code')) put('code block', 'radius', radius(cs, el), el)
       if (tag === 'pre') put('code block', 'font-size', size, el)
       if (tag === 'code' && !el.closest('pre') && el.parentElement) {
         const around = Number.parseFloat(getComputedStyle(el.parentElement).fontSize)
         const ratio = Math.round((Number.parseFloat(cs.fontSize) / around) * 100) / 100
         put('inline code', 'size to its text', `${ratio}`, el)
         put('inline code', 'padding', pad(cs), el)
-        put('inline code', 'radius', radius(cs), el)
+        put('inline code', 'radius', radius(cs, el), el)
       }
       if (/^h[1-4]$/.test(tag)) {
         const where = el.closest('.pm-prose') ? 'in prose' : 'on a page'

@@ -335,7 +335,7 @@ test('code blocks switch between TSX and JSX, site-wide and before first paint',
   ).toEqual({ 'code-lang': 'js' })
   await block.locator('[part="copy"]').click()
   const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied).toContain('function ErrorPage({ status, message, stack })')
+  expect(copied).toContain('export default function ErrorPage({ status, message, stack')
   expect(copied).not.toContain('ErrorProps')
   // Another page: the head script shows the JSX before any element is defined.
   await page.route(/\.js$/, (route) =>
@@ -497,7 +497,16 @@ for (const device of ['Pixel 7', 'iPhone 15'] as const) {
       )
     await go('/docs')
     await go('/docs/signals')
-    await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }))
+    // Where the reader is, once the page has settled: content laid out as it comes into view may move the page
+    // (the browser keeps what is on screen in place), so the number is read back, not assumed.
+    const left = await page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          scrollTo({ top: 700, behavior: 'instant' })
+          requestAnimationFrame(() => requestAnimationFrame(() => done(scrollY)))
+        }),
+    )
+    expect(left).toBeGreaterThan(200)
     await go('/brand')
     // Open the mobile menu, then press back: the menu closes, the page stays.
     await page.click('[popovertarget="site-menu"]')
@@ -515,7 +524,7 @@ for (const device of ['Pixel 7', 'iPhone 15'] as const) {
       () => location.pathname === '/docs/signals' && document.title.startsWith('Signals'),
     )
     // …at the scroll position it had.
-    await page.waitForFunction(() => scrollY > 500)
+    await page.waitForFunction((y) => Math.abs(scrollY - y) <= 1, left)
     await page.goBack()
     await page.waitForFunction(
       () => location.pathname === '/docs' && document.title.startsWith('Introduction'),

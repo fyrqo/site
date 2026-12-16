@@ -1,5 +1,5 @@
 {
-  "button › radius": ["0", "0.61", "0.63", "624.94"],
+  "button › radius": ["0", "pill"],
   "button:lg › font-size": ["1"],
   "button:lg › height": ["3"],
   "button:md › font-size": ["0.69", "0.83"],
@@ -57,7 +57,7 @@
   ],
   "field › font-size": ["0.83"],
   "field › height": ["1.52", "2", "2.02", "2.5"],
-  "field › radius": ["0", "0.61", "0.63"],
+  "field › radius": ["0", "pill"],
   "h1 on a page › font-size": ["1", "1.59", "2.07", "3.05", "4.3"],
   "h1 on a page › line-height": ["1.02", "1.15"],
   "h2 in prose › font-size": ["1.43", "1.73"],
