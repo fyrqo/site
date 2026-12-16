@@ -105,6 +105,6 @@ export default defineConfig({
   // every defineStore (fyrqo's own store budget went 1.76 → 5.33 KB). Measured on this site: 82.05 KB on 0.10.0,
   // 86.08 KB on 0.11, the growth all in the home demo's store island (Spark, 2.38 → 5.90 KB) and the router (+0.37).
   // 87 until Prismora's conformance pass: its elements' own styles read the theme's corner, border, focus and motion
-  // roles instead of fixed values. Measured: 86.23 → 87.58 KB, spread over the element chunks (0.1–0.35 KB each).
+  // roles instead of fixed values. Measured: 86.23 → 87.61 KB, spread over the element chunks (0.1–0.35 KB each) and the router (+0.1 KB).
   budgets: { clientJs: 88, css: 40 },
 })
