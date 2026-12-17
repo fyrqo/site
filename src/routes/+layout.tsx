@@ -1,6 +1,5 @@
 import type { LayoutProps } from 'fyrqo'
 import { Elements } from '../components/islands/Elements.tsx'
-import { Theme } from '../components/islands/Theme.tsx'
 import { SiteFooter } from '../components/SiteFooter.tsx'
 import { SiteHeader } from '../components/SiteHeader.tsx'
 import { isApp, TAGLINE } from '../lib/site.ts'
@@ -26,7 +25,6 @@ export default function Layout(props: LayoutProps) {
       )}
       <main id="main">{props.children}</main>
       {app ? null : <SiteFooter />}
-      <Theme client:idle />
       <Elements client:idle />
     </div>
   )

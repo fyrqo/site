@@ -323,14 +323,18 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
   expect(await treePaths(page)).toContain('src/routes/notes.ts')
   await fileItem(page, 'src/routes/notes.ts').focus()
   await page.keyboard.press('Delete')
-  await page.click('dialog.pm-dialog[open] button[value="confirm"]')
+  // Deletion rebuilds and reloads the preview. Clicking the old document can lose the navigation.
+  const frame = await preview(page)
+  await Promise.all([
+    page.waitForEvent('framenavigated', (next) => next === frame),
+    page.click('dialog.pm-dialog[open] button[value="confirm"]'),
+  ])
   await page.waitForFunction(
     () => !document.querySelector('#pg-tree pm-tree-item[value="src/routes/notes.ts"]'),
   )
   await page.waitForFunction(() => document.activeElement?.closest('pm-tree-item') !== null)
 
   // F2 renames a route folder in place; the preview, on a page inside it, follows to the new URL.
-  const frame = await preview(page)
   await frame.click('a[href$="/posts/hello"]')
   await page.waitForFunction(
     () => (document.querySelector('#pg-url') as HTMLInputElement).value === '/posts/hello',
