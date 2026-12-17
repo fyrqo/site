@@ -29,7 +29,7 @@ import { SITE } from '../src/lib/site.ts'
 import { htmlText } from './html-text.ts'
 import { playgroundModule } from './playground-examples.ts'
 import { type GuideSource, javascriptOf, jsLabel } from './strip-types.ts'
-import { minorOfVersion, type Release, type VersionsManifest } from './versions.ts'
+import { guideFiles, minorOfVersion, type Release, type VersionsManifest } from './versions.ts'
 
 const root = join(import.meta.dir, '..')
 const docsDir = join(root, 'content', 'docs')
@@ -384,13 +384,11 @@ function sectionsOf(docs: Rendered[]): string[] {
     return i === -1 ? SECTION_ORDER.length : i
   }
   const seen = [...new Set(docs.map((d) => d.section))]
-  return seen.sort((a, b) => rank(a) - rank(b) || seen.indexOf(a) - seen.indexOf(b))
+  return seen.sort((a, b) => rank(a) - rank(b))
 }
 
 function compileVersion(dir: string, minor: string | undefined, version: string): Version {
-  const rendered = readdirSync(dir)
-    .filter((f) => f.endsWith('.md'))
-    .map((f) => renderDoc(join(dir, f), minor, version))
+  const rendered = guideFiles(readdirSync(dir)).map((f) => renderDoc(join(dir, f), minor, version))
   const sections = sectionsOf(rendered)
   const docs = rendered.sort(
     (a, b) => sections.indexOf(a.section) - sections.indexOf(b.section) || a.order - b.order,
@@ -426,7 +424,7 @@ function build(): void {
     compileVersion(join(versionsDir, r.minor), r.minor, r.version),
   )
   const snippets: Record<string, string> = {}
-  for (const f of readdirSync(snippetsDir)) {
+  for (const f of readdirSync(snippetsDir).sort()) {
     // `<key>@<path with __ for />.<ext>`, e.g. `page@src__routes__+page.tsx`
     const ext = extname(f).slice(1)
     const [key, path = f] = basename(f).split('@')
