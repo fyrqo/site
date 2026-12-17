@@ -343,7 +343,7 @@ test('code blocks switch between TSX and JSX, site-wide and before first paint',
   )
   await page.goto(`${origin}/docs/islands`)
   await page.waitForSelector('pm-code-block[sync="code-lang"]', { state: 'attached' })
-  expect(await page.evaluate(() => document.getElementById('pm-code-variants') !== null)).toBe(true)
+  expect(await page.evaluate(() => customElements.get('pm-code-block') === undefined)).toBe(true)
   const shown = await page.evaluate(() => {
     const b = document.querySelector('pm-code-block[sync="code-lang"]')
     return [...(b?.querySelectorAll(':scope > pre') ?? [])]

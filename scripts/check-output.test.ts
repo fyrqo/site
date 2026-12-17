@@ -34,6 +34,7 @@ function site() {
 }
 
 /** A consistent site: home, two latest docs pages, an older one, its search index, sitemap, llms files. */
+const guides = `- [Docs](${SITE}/docs.md)\n- [Signals](${SITE}/docs/signals.md)`
 function consistent() {
   const s = site()
   s.page(
@@ -53,6 +54,7 @@ function consistent() {
   )
   s.put('i-1.png', PNG)
   s.put('i-2.png', PNG)
+  s.put('docs.md', '# Docs')
   s.put('docs/signals.md', '# Signals')
   s.page(
     '/docs/v0.6/signals',
@@ -63,8 +65,15 @@ function consistent() {
     'sitemap.xml',
     ['/', '/docs', '/docs/signals'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
   )
-  s.put('llms.txt', `- [Signals](${SITE}/docs/signals.md)`)
-  s.put('llms-full.txt', `<!-- Source: ${SITE}/docs/signals -->`)
+  s.put('llms.txt', guides)
+  s.put(
+    'llms-full.txt',
+    '<!-- Source: ' +
+      SITE +
+      '/docs -->\n\n# Docs\n\n---\n\n<!-- Source: ' +
+      SITE +
+      '/docs/signals -->\n\n# Signals\n',
+  )
   s.put('search.json', JSON.stringify([{ url: '/docs' }, { url: '/docs/signals' }]))
   s.put('_redirects', '# comment\n/old /docs 301\n/old/ /docs 301\n')
   s.put('404.html', '<html><body><a href="/">home</a></body></html>')
@@ -80,6 +89,19 @@ describe('checkOutput', () => {
         .map((p) => p.path)
         .sort(),
     ).toEqual(['/', '/404', '/docs', '/docs/signals', '/docs/v0.6/signals'])
+  })
+
+  test('checks both AI indexes against the built guides and their Markdown twins', () => {
+    const s = consistent()
+    s.put('docs/signals.md', '# New title')
+    s.put('llms.txt', `${guides}\n${guides}`)
+    expect(checkOutput(s.dir).sort()).toEqual(
+      [
+        'llms.txt: /docs.md is not listed once',
+        'llms.txt: /docs/signals.md is not listed once',
+        'llms-full.txt: stale copy of /docs/signals.md',
+      ].sort(),
+    )
   })
 
   test('finds broken links, anchors and assets, on error pages too', () => {
@@ -117,7 +139,7 @@ describe('checkOutput', () => {
       'sitemap.xml',
       ['/', '/docs', '/docs/v0.6/islands'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
     )
-    s.put('llms.txt', `${SITE}/docs/v0.6/routing.md`)
+    s.put('llms.txt', `${guides}\n${SITE}/docs/v0.6/routing.md`)
     s.put('search.json', JSON.stringify([{ url: '/docs' }, { url: '/docs/v0.6/routing' }]))
     expect(checkOutput(s.dir).sort()).toEqual(
       [

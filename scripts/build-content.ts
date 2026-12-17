@@ -28,7 +28,7 @@ import { HOSTS } from '../src/lib/hosts.ts'
 import { SITE } from '../src/lib/site.ts'
 import { htmlText } from './html-text.ts'
 import { playgroundModule } from './playground-examples.ts'
-import { jsLabel, NoJsForm, stripTypes } from './strip-types.ts'
+import { type GuideSource, javascriptOf, jsLabel } from './strip-types.ts'
 import { minorOfVersion, type Release, type VersionsManifest } from './versions.ts'
 
 const root = join(import.meta.dir, '..')
@@ -124,25 +124,6 @@ export function fenceLang(raw: string): string {
   return lang
 }
 
-/** A TypeScript snippet as JavaScript, or null when stripping its types changes nothing (or cannot be done). */
-function javascriptOf(code: string, lang: string): string | null {
-  try {
-    // File paths in comments (`// src/routes/+page.tsx`) follow the language too.
-    const js = stripTypes(code, `example.${lang}`).replace(
-      /^(\s*\/\/.*?)(\S+)$/gm,
-      (line, head: string, word: string) => (/\.tsx?$/.test(word) ? head + jsLabel(word) : line),
-    )
-    return js.trim() === code.trim() ? null : js
-  } catch (e) {
-    // A signature or an enum is TypeScript by design; anything else is a sample the stripper can't handle yet.
-    if (!(e instanceof NoJsForm))
-      console.warn(
-        `  no JS version for a ${lang} block (${code.split('\n', 1)[0]}…): ${e instanceof Error ? e.message : String(e)}`,
-      )
-    return null
-  }
-}
-
 /**
  * Highlighted code in a Prismora code block, set up one way everywhere: a long line scrolls inside the block, as code
  * reads best unbroken (on a phone a wrapped line breaks mid-token; Wrap turns wrapping on, except in a diff, whose +/-
@@ -151,11 +132,16 @@ function javascriptOf(code: string, lang: string): string | null {
  * language; the reader's choice is site-wide and remembered (`sync="code-lang"`). Code that is the same in both
  * languages is shown once.
  */
-export function codeBlock(code: string, rawLang = 'ts', title?: string): string {
+export function codeBlock(
+  code: string,
+  rawLang = 'ts',
+  title?: string,
+  guide?: GuideSource,
+): string {
   const lang = fenceLang(rawLang)
   const wrap = lang === 'diff' ? ' hide-wrap' : ''
   const variant = VARIANTS[lang]
-  const js = variant ? javascriptOf(code, lang) : null
+  const js = variant ? javascriptOf(code, lang, guide) : null
   if (variant && js !== null) {
     const [tsName, jsName] = variant.labels
     // One block with both versions. The switch says which language shows, so the bar has only a file name, or nothing.
@@ -322,7 +308,7 @@ function renderDoc(file: string, minor: string | undefined, version: string): Re
         // An indented block (no fence) and a fence with no language hold output, not TypeScript.
         const [l = 'text', ...rest] = (lang ?? '').split(/\s+/)
         const title = /title="([^"]+)"/.exec(rest.join(' '))?.[1]
-        return codeBlock(text, l, title)
+        return codeBlock(text, l, title, { file: basename(file), minor })
       },
       blockquote({ tokens }: Tokens.Blockquote) {
         const inner = this.parser.parse(tokens)
