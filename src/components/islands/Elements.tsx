@@ -1,6 +1,7 @@
 import { onMount } from 'fyrqo'
 import { afterNavigate } from 'fyrqo/navigation'
 import { DEFINITIONS, undefinedTags } from '../../lib/elements.ts'
+import { themeControls } from '../../lib/theme-controls.ts'
 
 /**
  * Defines the Prismora elements of the page when they are needed: a behaviour island that renders nothing.
@@ -15,6 +16,7 @@ import { DEFINITIONS, undefinedTags } from '../../lib/elements.ts'
  */
 export function Elements() {
   onMount(() => {
+    const theme = themeControls()
     const started = new Set<string>()
     const near = new IntersectionObserver(
       (entries) => {
@@ -32,6 +34,7 @@ export function Elements() {
       { rootMargin: '100% 0px' },
     )
     const scan = () => {
+      theme.attach()
       for (const tag of undefinedTags(document)) {
         if (started.has(tag)) continue
         for (const el of document.querySelectorAll(tag)) near.observe(el)
@@ -40,6 +43,7 @@ export function Elements() {
     scan()
     const off = afterNavigate(scan)
     return () => {
+      theme.dispose()
       off()
       near.disconnect()
     }
