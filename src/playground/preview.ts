@@ -5,7 +5,6 @@
  */
 import { dataOf, listen } from './dom.ts'
 import {
-  APP_MODULES,
   type CompiledModule,
   type CompileFailure,
   type Fetched,
@@ -154,13 +153,10 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
   return {
     load(modules, files) {
       loadId++
-      const islands: Record<string, string> = {}
-      for (const [file, m] of Object.entries(modules))
-        if (m.islands.length) islands[file] = `${base}${APP_MODULES}${file}`
       const styles: Record<string, string> = {}
       for (const [file, text] of Object.entries(files))
         if (file.endsWith('.css')) styles[file] = text
-      const message: ToHost = { type: 'load', id: loadId, modules, islands, styles }
+      const message: ToHost = { type: 'load', id: loadId, modules, styles }
       if (ready) send(message)
       else pendingLoad = message
     },

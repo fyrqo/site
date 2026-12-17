@@ -134,8 +134,8 @@ for (const level of ['log', 'info', 'warn', 'error', 'debug'] as const) {
 }
 
 // ---- The app ----
-interface Loaded {
-  handler: Handler
+interface BrowserFiles {
+  build: string
   modules: Record<string, CompiledModule>
   files: Set<string>
   base: string
@@ -144,7 +144,18 @@ interface Loaded {
   /** The `+loading` pages as HTML, for the client router (as `fyrqo build` prerenders them). */
   loading: string
 }
+interface Loaded {
+  handler: Handler
+  browser: BrowserFiles
+}
 let app: Loaded | undefined
+// The outgoing frame can still be fetching its islands while the next app loads.
+// Keep one set of browser files, without retaining a second request handler.
+let previous: BrowserFiles | undefined
+
+function asset(base: string, build: string, file: string) {
+  return `${base}${APP_MODULES}${file}?build=${build}`
+}
 
 /** Imports every module through blob URLs, dependencies first, imports pointed at blobs and the runtime. */
 async function importAll(
@@ -235,7 +246,7 @@ function importedCss(
 
 async function load(
   modules: Record<string, CompiledModule>,
-  islands: Record<string, string>,
+  build: string,
   styles: Record<string, string>,
   base: string,
   origin: string,
@@ -316,21 +327,28 @@ async function load(
         }
       : {}),
   }
+  const islands: Record<string, string> = {}
+  for (const [file, module] of Object.entries(modules)) {
+    if (module.islands.length) islands[file] = asset(base, build, file)
+  }
   const handler = createHandler({
     routes,
     fallbacks,
     manifest: {
       islands,
       loader: __PLAYGROUND_LOADER__,
-      ...(css ? { css: { href: `${base}${APP_MODULES}app.css` } } : {}),
-      ...(client ? { router: `${RUNTIME}/client/router.js`, build: String(Date.now()) } : {}),
-      ...(loading !== '[]' ? { loading: `${base}${APP_MODULES}loading.json` } : {}),
+      ...(css ? { css: { href: asset(base, build, 'app.css') } } : {}),
+      ...(client ? { router: `${RUNTIME}/client/router.js`, build } : {}),
+      ...(loading !== '[]' ? { loading: asset(base, build, 'loading.json') } : {}),
     },
     options,
     ...(hooks ? { hooks } : {}),
   })
   return {
-    app: { handler, modules, files: new Set(Object.keys(modules)), base, css, loading },
+    app: {
+      handler,
+      browser: { build, modules, files: new Set(Object.keys(modules)), base, css, loading },
+    },
     routes: scan.routes.map((r) => r.pattern),
   }
 }
@@ -372,7 +390,7 @@ function prefixStream(
 }
 
 /** The browser module of one of the example's files. */
-function browserModule(path: string, loaded: Loaded): Response {
+function browserModule(path: string, loaded: BrowserFiles): Response {
   if (path === `${APP_MODULES}app.css`)
     return new Response(loaded.css, { headers: { 'content-type': 'text/css' } })
   if (path === `${APP_MODULES}loading.json`)
@@ -392,7 +410,7 @@ function browserModule(path: string, loaded: Loaded): Response {
   const code = rewrite(m.dom, m.domImports, (spec) => {
     if (spec.startsWith('.')) {
       const target = resolveFile(file, spec, loaded.files)
-      if (target) return `${loaded.base}${APP_MODULES}${target}`
+      if (target) return asset(loaded.base, loaded.build, target)
       return throwing(`${file}: no file for '${spec}'`)
     }
     return (
@@ -434,13 +452,17 @@ let failure: string | undefined
 
 async function respond(req: WireRequest, raw: boolean): Promise<WireResponse> {
   const loaded = app
+  const url = new URL(req.url)
+  if (url.pathname.startsWith(APP_MODULES)) {
+    const id = url.searchParams.get('build')
+    const files = previous?.build === id ? previous : loaded?.browser
+    if (!files || files.build !== id) return plain(404, 'Not Found', 'Unknown preview build')
+    return toWire(browserModule(url.pathname, files), files, url, raw)
+  }
   if (!loaded)
     return failure
       ? plain(500, 'The app could not start', failure)
       : plain(503, 'Loading', 'The app is starting.')
-  const url = new URL(req.url)
-  if (url.pathname.startsWith(APP_MODULES))
-    return toWire(browserModule(url.pathname, loaded), loaded, url, raw)
   const headers = req.headers.filter(([k]) => k.toLowerCase() !== 'cookie')
   const cookie = jar.header(url.pathname)
   if (cookie) headers.push(['cookie', cookie])
@@ -452,7 +474,7 @@ async function respond(req: WireRequest, raw: boolean): Promise<WireResponse> {
   const started = performance.now()
   let res: WireResponse
   try {
-    res = toWire(await loaded.handler(request), loaded, url, raw)
+    res = toWire(await loaded.handler(request), loaded.browser, url, raw)
   } catch (e) {
     console.error(e)
     res = plain(500, 'Internal Server Error', e instanceof Error ? e.message : String(e))
@@ -478,7 +500,7 @@ const plain = (status: number, statusText: string, body: string): WireResponse =
   body: new TextEncoder().encode(body).buffer,
 })
 
-function toWire(res: Response, loaded: Loaded, url: URL, raw: boolean): WireResponse {
+function toWire(res: Response, loaded: BrowserFiles, url: URL, raw: boolean): WireResponse {
   // The app's cookies go in the session's jar; the browser never sees them (it drops Set-Cookie from a response a
   // service worker made anyway), and the app's next requests carry them, as a server's would.
   const cookies = res.headers.getSetCookie()
@@ -567,17 +589,19 @@ async function loadNow(id: number, data: Record<string, unknown>) {
     const modules = isRecord(data.modules) ? toModules(data.modules) : {}
     const next = await load(
       modules,
-      toStrings(data.islands),
+      String(id),
       toStrings(data.styles),
       String(data.base),
       String(data.origin),
     )
     if (id !== latest) return
+    if (app) previous = app.browser
     app = next.app
     failure = undefined
     post({ type: 'loaded', id, routes: next.routes })
   } catch (e) {
     if (id !== latest) return
+    if (app) previous = app.browser
     app = undefined
     const place =
       e instanceof LoadError ? e.place : placeOf(e instanceof Error ? e.stack : undefined)

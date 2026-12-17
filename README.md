@@ -15,6 +15,8 @@ adapter, islands, client navigation) and [Prismora](https://www.npmjs.com/org/pr
   copy fails the build unless `FYRQO_DOCS_OFFLINE=1`, which skips it. Older pages have a version
   banner, `noindex` and a canonical link to the latest page, and stay out of the sitemap,
   `llms.txt`, `llms-full.txt` and `search.json`; their `/docs/…` links point into their version.
+  Run the site commands from the repository root. The dev server and static renderer read the
+  compiled pages from `src/generated/docs.json` so editing a component skips bundling the archive.
   The docs sidebar has a version menu. `bun run build` ends with `scripts/check-output.ts`, which
   fails on a broken internal link, a missing preview image or an indexable older page.
 - **For AI assistants**, `/llms.txt` (index) and `/llms-full.txt` (every page) are endpoints in

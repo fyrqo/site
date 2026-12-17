@@ -392,6 +392,36 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
   await ctx.close()
 })
 
+test('playground: an outgoing frame can finish its imports after switching examples', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  try {
+    const { page, errors } = await open(ctx, '/playground#example=cart')
+    await shows(page, 'Cart: 0 item(s)')
+    const cart = await preview(page)
+    const module = await cart.waitForFunction(
+      () =>
+        performance
+          .getEntriesByType('resource')
+          .find((e) => e.name.includes('/_app/src/components/CartBadge.tsx'))?.name,
+    )
+    const url = await module.jsonValue()
+    if (!url) throw new Error('Missing cart island URL')
+    expect(new URL(url).search).toMatch(/^\?build=\d+$/)
+    await page.click('a[data-example="counter"]')
+    await shows(page, 'Static HTML, one island')
+    const counter = await preview(page)
+    const response = await counter.evaluate(async (url) => {
+      const res = await fetch(url)
+      return { status: res.status, body: await res.text() }
+    }, url)
+    expect(response.status).toBe(200)
+    expect(response.body).toContain(`/_app/src/stores/cart.ts${new URL(url).search}`)
+    expect(errors).toEqual([])
+  } finally {
+    await ctx.close()
+  }
+})
+
 test('playground: Back and Forward between examples keep the playground running, and ask before losing edits', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const { page, errors } = await open(ctx, '/playground#example=counter')
@@ -733,7 +763,7 @@ function same(html: string, base = ''): string {
     .replace(/<script src="\/playground\/rt\/client\/console-bridge\.js"[^>]*><\/script>/, '')
     .replace(/data-c="[^"]*"/g, 'data-c=""')
     .replace(/<style>@view-transition[^<]*<\/style>/, '')
-    .replace(/<link rel="stylesheet" href="\/_app\/app\.css">/, '')
+    .replace(/<link rel="stylesheet" href="\/_app\/app\.css\?build=\d+">/, '')
     .replace(/<script type="speculationrules">[^<]*<\/script>/, '')
     .replace(/<script type="module" src="[^"]*router[^"]*"><\/script>/, '<router>')
     .replace(/&quot;build&quot;:&quot;[^&]*&quot;/, '&quot;build&quot;')
