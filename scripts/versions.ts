@@ -69,3 +69,8 @@ export function olderReleases(
     .map(([minor, version]) => ({ minor, version }))
     .sort((a, b) => compareVersions(b.minor, a.minor))
 }
+
+/** Establish a stable tie-breaker for equal guide orders and the first appearance of archived sections. */
+export function guideFiles(entries: readonly string[]): string[] {
+  return entries.filter((name) => name.endsWith('.md')).sort()
+}

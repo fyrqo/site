@@ -337,22 +337,41 @@ test('code blocks switch between TSX and JSX, site-wide and before first paint',
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   expect(copied).toContain('export default function ErrorPage({ status, message, stack')
   expect(copied).not.toContain('ErrorProps')
-  // Another page: the head script shows the JSX before any element is defined.
-  await page.route(/\.js$/, (route) =>
-    route.request().resourceType() === 'script' ? route.abort() : route.continue(),
+  expect(errors).toEqual([])
+  // Only the saved preference should follow us. A PWA worker can serve a cached module past a request route.
+  const cold = await browser.newContext({
+    storageState: await ctx.storageState(),
+    serviceWorkers: 'block',
+  })
+  await ctx.close()
+  const denied = new Set<string>()
+  await cold.route('**/*', (route) => {
+    if (route.request().resourceType() !== 'script') return route.continue()
+    denied.add(route.request().url())
+    return route.abort()
+  })
+  const { page: firstPaint, errors: blocked } = await open(cold, '/docs/islands')
+  await firstPaint.waitForSelector('pm-code-block[sync="code-lang"]', { state: 'attached' })
+  expect(await firstPaint.evaluate(() => customElements.get('pm-code-block') === undefined)).toBe(
+    true,
   )
-  await page.goto(`${origin}/docs/islands`)
-  await page.waitForSelector('pm-code-block[sync="code-lang"]', { state: 'attached' })
-  expect(await page.evaluate(() => customElements.get('pm-code-block') === undefined)).toBe(true)
-  const shown = await page.evaluate(() => {
+  const shown = await firstPaint.evaluate(() => {
     const b = document.querySelector('pm-code-block[sync="code-lang"]')
     return [...(b?.querySelectorAll(':scope > pre') ?? [])]
       .filter((p) => getComputedStyle(p).display !== 'none')
       .map((p) => p.getAttribute('data-variant'))
   })
   expect(shown).toEqual(['js'])
-  expect(errors.filter((e) => !e.includes('ERR_FAILED'))).toEqual([])
-  await ctx.close()
+  const expected = (message: string) => {
+    const prefix = 'TypeError: Failed to fetch dynamically imported module: '
+    return (
+      message.includes('ERR_FAILED') ||
+      (message.startsWith(prefix) && denied.has(message.slice(prefix.length)))
+    )
+  }
+  expect(denied.size).toBeGreaterThan(0)
+  expect(blocked.filter((message) => !expected(message))).toEqual([])
+  await cold.close()
 })
 
 test('docs versions: the picker opens the same page in an older version, which says so and links back', async () => {

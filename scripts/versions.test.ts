@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { docUrl, minorOf, versionHref, versionLinks } from '../src/lib/docs-versions.ts'
-import { compareVersions, olderReleases, parseTags } from './versions.ts'
+import { compareVersions, guideFiles, olderReleases, parseTags } from './versions.ts'
 
 const LS_REMOTE = [
   'a1\trefs/tags/fyrqo@0.1.7',
@@ -161,4 +161,10 @@ describe('links in older docs', () => {
       ].join('\n'),
     )
   })
+})
+
+test('guides with the same navigation order start in filename order across filesystems', () => {
+  const files = ['realtime.md', 'ignored.txt', 'jobs.md']
+  expect(guideFiles(files)).toEqual(['jobs.md', 'realtime.md'])
+  expect(guideFiles(files.reverse())).toEqual(['jobs.md', 'realtime.md'])
 })
