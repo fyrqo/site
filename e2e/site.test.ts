@@ -103,16 +103,20 @@ test('home: the demo islands share the store, and the wire beats on each change'
   const ctx = await browser.newContext()
   const { page, errors } = await open(ctx, '/#demo')
   const count = page.locator('.spark-demo output')
-  await page.getByRole('button', { name: 'Reset' }).click()
-  await page.waitForFunction(
-    () => document.querySelector('.spark-demo output')?.textContent === '0',
-  )
-  const beat = await count.getAttribute('data-beat')
-  await page.getByRole('button', { name: 'Ignite' }).click()
-  await page.waitForFunction(
-    () => document.querySelector('.spark-demo output')?.textContent === '1',
-  )
-  expect(await count.getAttribute('data-beat')).not.toBe(beat)
+  // Zero is already in the server HTML. Only a changed count proves the meter has hydrated.
+  const press = async (name: 'Ignite' | 'Reset', expected: string) => {
+    await page.getByRole('button', { name }).click()
+    await page.waitForFunction(
+      (value) => document.querySelector('.spark-demo output')?.textContent === value,
+      expected,
+    )
+    return count.getAttribute('data-beat')
+  }
+  const first = await press('Ignite', '1')
+  expect(first).toMatch(/^[01]$/)
+  const reset = await press('Reset', '0')
+  expect(reset).toBe(first === '1' ? '0' : '1')
+  expect(await press('Ignite', '1')).toBe(first)
   // Another tab sees the same store.
   const other = await open(ctx, '/#demo')
   await other.page.waitForFunction(
