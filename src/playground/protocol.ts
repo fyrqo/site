@@ -132,8 +132,6 @@ export type ToHost =
       type: 'load'
       id: number
       modules: Record<string, CompiledModule>
-      /** Island module id → URL of its browser module. */
-      islands: Record<string, string>
       /** The example's stylesheets (file → text): the ones its modules import are the page's CSS. */
       styles: Record<string, string>
     }
@@ -287,7 +285,10 @@ export function isToHost(v: unknown): v is ToHost {
   switch (v.type) {
     case 'load':
       return (
-        typeof v.id === 'number' && isRecord(v.modules) && isRecord(v.islands) && isRecord(v.styles)
+        typeof v.id === 'number' &&
+        Number.isSafeInteger(v.id) &&
+        isRecord(v.modules) &&
+        isRecord(v.styles)
       )
     case 'navigate':
       return typeof v.path === 'string'
