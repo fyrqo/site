@@ -7,6 +7,7 @@
  *     canonical link to itself;
  *   - an older docs page (`/docs/v0.6/…`) that is indexable, has no canonical link to an existing latest page,
  *     or is listed in sitemap.xml, llms.txt, llms-full.txt or search.json;
+ *   - a missing or stale Markdown copy of the latest guides in the AI indexes;
  *   - a search.json that is not a list of every latest docs page, once each, at addresses that resolve;
  *   - a redirect in `_redirects` with a status that is not a redirect, to no page, or from an address that is a page
  *     (the redirect would hide it). A link to a redirect's source is a link to its target.
@@ -179,7 +180,9 @@ export function checkOutput(dir: string): string[] {
     existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8') : ''
   const sitemap = read('sitemap.xml')
   const listed = new Set([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]))
-  const llms = llmsUrls(`${read('llms.txt')}\n${read('llms-full.txt')}`)
+  const index = read('llms.txt')
+  const full = read('llms-full.txt')
+  const llms = llmsUrls(`${index}\n${full}`)
   const redirects = readRedirects(read('_redirects'))
   problems.push(...redirects.problems)
   const parsed = new Map(pages.map((p) => [p.path, parse(p.html)]))
@@ -242,6 +245,36 @@ export function checkOutput(dir: string): string[] {
       problems.push(`${path}: in llms.txt or llms-full.txt`)
   }
 
+  const latest = pages
+    .filter((p) => p.path.startsWith('/docs') && minorOf(p.path) === undefined && !p.error)
+    .map((p) => p.path)
+
+  const links = [...index.matchAll(/^- \[.*?\]\(([^)]+\.md)\)/gm)].map((m) => m[1])
+  const sources = [...full.matchAll(/^<!-- Source: (\S+) -->$/gm)]
+  const expected = new Set(latest.map((p) => SITE + p))
+  for (const path of latest) {
+    const url = SITE + path
+    const content = read(`${path.slice(1)}.md`).trim()
+    if (!content) problems.push(`${path}.md: missing or empty`)
+    if (links.filter((link) => link === `${url}.md`).length !== 1)
+      problems.push(`llms.txt: ${path}.md is not listed once`)
+    const position = sources.findIndex((m) => m[1] === url)
+    const start = sources[position]
+    if (!start || sources.some((m, i) => i > position && m[1] === url)) {
+      problems.push(`llms-full.txt: ${path} is not listed once`)
+    } else {
+      const end = sources[position + 1]?.index
+      const section = full.slice(start.index + start[0].length, end).trim()
+      const copy = end === undefined ? section : section.replace(/\n---$/, '').trimEnd()
+      if (copy !== content) problems.push(`llms-full.txt: stale copy of ${path}.md`)
+    }
+  }
+  for (const link of links)
+    if (link && !expected.has(link.slice(0, -3)))
+      problems.push(`llms.txt: unexpected guide ${link}`)
+  for (const [, url] of sources)
+    if (url && !expected.has(url)) problems.push(`llms-full.txt: unexpected guide ${url}`)
+
   // The search index: every latest docs page once, each at an address that is a page, and nothing else.
   let search: unknown
   try {
@@ -254,9 +287,6 @@ export function checkOutput(dir: string): string[] {
       problems.push('search.json: not a list of pages with a url')
     else {
       const urls = search.map((e) => e.url)
-      const latest = pages
-        .filter((p) => p.path.startsWith('/docs') && minorOf(p.path) === undefined && !p.error)
-        .map((p) => p.path)
       for (const u of urls) {
         if (minorOf(u) !== undefined) problems.push(`${u}: in search.json`)
         else if (!resolves(dir, u)) problems.push(`search.json: ${u} is no page`)

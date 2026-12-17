@@ -299,3 +299,28 @@ function stripProgram(code: string, filename: string): string {
 /** `src/routes/+page.tsx` → `src/routes/+page.jsx`; other labels are unchanged. */
 export const jsLabel = (label: string): string =>
   label.replace(/\.tsx\b/g, '.jsx').replace(/\.ts\b/g, '.js')
+
+export interface GuideSource {
+  file: string
+  minor: string | undefined
+}
+
+/** A TypeScript snippet as JavaScript, or null when stripping its types changes nothing (or the block is TypeScript-only). */
+export function javascriptOf(code: string, lang: string, guide?: GuideSource): string | null {
+  try {
+    // File paths in comments (`// src/routes/+page.tsx`) follow the language too.
+    const js = stripTypes(code, `example.${lang}`).replace(
+      /^(\s*\/\/.*?)(\S+)$/gm,
+      (line, head: string, word: string) => (/\.tsx?$/.test(word) ? head + jsLabel(word) : line),
+    )
+    return js.trim() === code.trim() ? null : js
+  } catch (e) {
+    if (e instanceof NoJsForm) return null
+    const detail = e instanceof Error ? e.message : String(e)
+    const message = `No JS version for ${guide?.file ?? 'snippet'} (${code.split('\n', 1)[0]}…): ${detail}`
+    // Older guides are immutable release snapshots. Keep their original TypeScript available.
+    if (guide?.minor === undefined) throw new Error(message, { cause: e })
+    console.warn(`  Archived v${guide.minor}: ${message}`)
+    return null
+  }
+}

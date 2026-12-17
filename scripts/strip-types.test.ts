@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { jsLabel, NoJsForm, stripTypes } from './strip-types.ts'
+import { javascriptOf, jsLabel, NoJsForm, stripTypes } from './strip-types.ts'
 
 describe('stripTypes', () => {
   test('removes annotations, generics, assertions and type-only declarations, keeping layout', () => {
@@ -95,4 +95,12 @@ const n = value
     expect(jsLabel('src/stores/cart.ts')).toBe('src/stores/cart.js')
     expect(jsLabel('Terminal')).toBe('Terminal')
   })
+})
+
+test('current guides reject malformed examples while previous versions retain the TypeScript', () => {
+  const guide = { file: 'actions.md', minor: undefined }
+  expect(() => javascriptOf('const = ;', 'ts', guide)).toThrow('actions.md')
+  expect(javascriptOf('const = ;', 'ts', { ...guide, minor: '0.10' })).toBeNull()
+  expect(javascriptOf('function f(a: string): void\n', 'ts', guide)).toBeNull()
+  expect(javascriptOf('const n: number = 2', 'ts', guide)).toBe('const n = 2')
 })

@@ -2,6 +2,7 @@ import { noFlashScript } from '@prismora/elements/theme'
 import { CODE_VARIANTS_KEY, codeVariantScript } from '@prismora/elements/utils/code-variants'
 import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'
+import { securityHeaders } from 'fyrqo/plugins'
 import { BRAND } from './src/lib/brand.ts'
 import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
 import { HOST } from './src/playground/protocol.ts'
@@ -93,12 +94,14 @@ export default defineConfig({
     themeColor: BRAND.flame,
   },
   // The inline scripts above are allowed by their hashes, which the build adds to script-src.
-  security: {
-    csp: PREVIEW_APART ? { 'frame-src': ["'self'", PLAYGROUND_PREVIEW_ORIGIN] } : true,
-    hsts: true,
-    frameOptions: true,
-    crossOriginOpenerPolicy: true,
-  },
+  plugins: [
+    securityHeaders({
+      csp: PREVIEW_APART ? { 'frame-src': ["'self'", PLAYGROUND_PREVIEW_ORIGIN] } : true,
+      hsts: true,
+      frameOptions: true,
+      crossOriginOpenerPolicy: true,
+    }),
+  ],
   // The playground's workers (scripts/build-playground.ts) run an example's compiled modules from blob: URLs and the
   // parser's WebAssembly, which the site's script-src rightly refuses to pages. A worker's policy is its script's
   // response's, and these scripts render no markup, so theirs is lifted; every page keeps the site's.
