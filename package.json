@@ -18,9 +18,9 @@
     "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
-    "@prismora/elements": "^0.12.4",
-    "@prismora/fonts": "^0.12.4",
-    "@prismora/icons": "^0.12.4",
+    "@prismora/elements": "^0.12.5",
+    "@prismora/fonts": "^0.12.5",
+    "@prismora/icons": "^0.12.5",
     "fyrqo": "^0.16.1"
   },
   "devDependencies": {
