@@ -11,18 +11,18 @@ three; `scripts/prismora-imports.test.ts` fails on an import of a name Prismora 
 
 ## How elements load
 
-An element's script loads only on a page that has its tag, once one is near the screen: the Elements island
-(`src/components/islands/Elements.tsx`) maps each tag to a dynamic import (`src/lib/elements.ts`), so every element
-is its own chunk, and it looks again after each client navigation. Until its definition arrives, an element is the
-markup the server sent, which Prismora's CSS draws. `pm-command` (search) loads when search is first opened. Fyrqo
-has no lazy definition of custom elements yet; the draft RFC 0027 in the core repo proposes it, and this island is
-the interim.
+The Elements island (`src/components/islands/Elements.tsx`) registers a tag when an instance approaches the
+viewport. Each entry in `src/lib/elements.ts` has its own dynamic import. On client navigation the island stops
+observing the previous page and looks up only outstanding tags. Until registration, Prismora's CSS styles the
+server-rendered markup. Search loads `pm-command` when it first opens. RFC 0027 proposes handling lazy
+registration in Fyrqo and is still a draft.
 
-Sizes are not typed here, as they go stale: `bun run build` checks the client JS of every page added up against
-`budgets.clientJs` in `fyrqo.config.ts`, and each change that moves it says by how much in its commit message. The
-first element on a page brings Lit, Prismora's base class and its foundation sheet; that floor is most of what
-Prismora costs a page, and is reported to Prismora (its ROADMAP, "weight floor"). A budget per page, what a reader
-pays, is a Fyrqo option still to propose.
+`src/app.css` loads the foundation, the generated theme and selected component stylesheets in that order.
+The generator sets `includeSurfaces: false` because the foundation already supplies the surface rules.
+
+`bun run build` checks the total Brotli size of all client scripts against `budgets.clientJs` in `fyrqo.config.ts`.
+Changes to the total are recorded in commit messages. For a route's initial and deferred dependencies, run
+`bunx fyrqo build --report files` after the site build and inspect `.fyrqo/loading.json`.
 
 ## Inventory
 

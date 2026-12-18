@@ -18,10 +18,10 @@
     "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
-    "@prismora/elements": "^0.12.8",
-    "@prismora/fonts": "^0.12.8",
-    "@prismora/icons": "^0.12.8",
-    "fyrqo": "^0.17.5"
+    "@prismora/elements": "^0.12.9",
+    "@prismora/fonts": "^0.12.9",
+    "@prismora/icons": "^0.12.9",
+    "fyrqo": "^0.18.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

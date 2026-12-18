@@ -50,6 +50,26 @@ const g = (z) => z
     expect(stripTypes('let el!: HTMLElement\n', 'a.ts')).toBe('let el\n')
   })
 
+  test('partial config objects and async module examples convert without a wrapper in the output', () => {
+    const config =
+      '// Inside a configuration object\nfiles: {\n  inputs: ["a"],\n  run(item: string) {},\n}'
+    expect(stripTypes(config, 'example.ts')).toBe(config.replace('item: string', 'item'))
+    const loop = 'for await (const item of stream<Row>()) {\n  receive(item)\n}'
+    expect(stripTypes(loop, 'example.ts')).toBe(loop.replace('stream<Row>', 'stream'))
+    expect(javascriptOf('for (const key in object) read(key)', 'ts')).toBeNull()
+    expect(() => stripTypes('declare const enabled: boolean', 'example.ts')).toThrow(NoJsForm)
+    expect(javascriptOf('items: [1],\noptions: {},', 'ts')).toBeNull()
+    expect(() => stripTypes('items: [1],\nother: ,', 'example.ts')).toThrow('example.ts')
+  })
+
+  test('an overload needs a body on its own class', () => {
+    const overload = 'class A {\n  f(v: number): void\n  f(v: unknown) {}\n}'
+    expect(stripTypes(overload, 'example.ts')).toBe('class A {\n  f(v) {}\n}')
+    expect(() => stripTypes('function f() {}\nclass A { f(): void }', 'example.ts')).toThrow(
+      NoJsForm,
+    )
+  })
+
   test('classes: member modifiers, optional and definite fields, implements, abstract, this parameters', () => {
     const ts = `export abstract class Store<T> extends Base implements Readable, Disposable {
   private readonly items: T[] = []
