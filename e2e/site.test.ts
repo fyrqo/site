@@ -99,6 +99,39 @@ test("home: the hosts show the chosen one's config line and command, with no scr
   await ctx.close()
 })
 
+test('home illustrations pause off screen and respect reduced motion on return', async () => {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'no-preference',
+  })
+  try {
+    const { page, errors } = await open(ctx, '/')
+    const heroState = (state: AnimationPlayState) =>
+      page.waitForFunction((expected) => {
+        const motion = document.querySelector('.hero-art')?.getAnimations({ subtree: true })
+        return motion?.length && motion.every((a) => a.playState === expected)
+      }, state)
+    await heroState('running')
+    const diagram = page.locator('.islands-diagram')
+    const height = () => diagram.evaluate((e) => e.getBoundingClientRect().height)
+    const before = await height()
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+    await heroState('paused')
+    expect(await diagram.evaluate((e) => getComputedStyle(e).contentVisibility)).toBe('auto')
+    await diagram.scrollIntoViewIfNeeded()
+    expect(await height()).toBeCloseTo(before, 1)
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await heroState('running')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForFunction(
+      () => !document.querySelector('.hero-art')?.getAnimations({ subtree: true }).length,
+    )
+    expect(errors).toEqual([])
+  } finally {
+    await ctx.close()
+  }
+})
+
 test('home: the demo islands share the store, and the wire beats on each change', async () => {
   const ctx = await browser.newContext()
   const { page, errors } = await open(ctx, '/#demo')

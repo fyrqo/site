@@ -235,8 +235,15 @@
   }
 }
 
+[data-offscreen] .hero-art * {
+  animation-play-state: paused;
+}
+
 /* ---------- Islands diagram ---------- */
 .islands-diagram {
+  /* Reserve the SVG viewBox while the browser skips the offscreen drawing. */
+  content-visibility: auto;
+  aspect-ratio: 680 / 360;
   display: block;
   inline-size: 100%;
   block-size: auto;
