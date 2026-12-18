@@ -13,6 +13,7 @@ import {
   isFromHost,
   type LogLine,
   PREVIEW,
+  previewUrl,
   type ToHost,
 } from './protocol.ts'
 
@@ -132,16 +133,17 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
   })
 
   function show(next: string) {
-    path = next
-    if (document.activeElement !== el.url) el.url.value = next
-    el.open.href = origin + base + next
+    const url = previewUrl(origin, base, next)
+    path = url.pathname.slice(base.length) + url.search + url.hash
+    if (document.activeElement !== el.url) el.url.value = path
+    el.open.href = url.href
     el.open.hidden = false
   }
   function navigate(to: string) {
     const next = to.startsWith('/') ? to : `/${to}`
     placed = false
     show(next)
-    send({ type: 'navigate', path: next })
+    send({ type: 'navigate', path })
   }
   // Enter in the field submits; a pick from the list fills it, and Enter goes.
   listen(stop.signal, el.address, 'submit', (e) => {
@@ -179,7 +181,7 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
       return answer
     },
     get href() {
-      return origin + base + path
+      return previewUrl(origin, base, path).href
     },
     get ready() {
       return ready

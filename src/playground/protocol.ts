@@ -306,6 +306,15 @@ export function isToHost(v: unknown): v is ToHost {
   }
 }
 
+/** Resolve the address in the current preview session, including after URL path normalization. */
+export function previewUrl(origin: string, base: string, path: string): URL {
+  const root = new URL(`${base}/`, origin)
+  if (root.protocol !== 'https:' && root.protocol !== 'http:')
+    throw new Error('Invalid preview origin')
+  const url = new URL(base + (path.startsWith('/') ? path : `/${path}`), root)
+  return url.origin === root.origin && url.pathname.startsWith(root.pathname) ? url : root
+}
+
 /** The app's path of a preview address (`/playground/preview/<session>/x?y#z` → `/x?y#z`), or undefined outside it. */
 export function appPath(url: URL, base: string): string | undefined {
   if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) return undefined
