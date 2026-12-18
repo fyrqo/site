@@ -307,7 +307,12 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
   await field.press('Enter')
   expect(await field.getAttribute('aria-invalid')).toBe('true')
   await field.fill('notes.ts')
-  await field.press('Enter')
+  // Creation and deletion each trigger a debounced reload. Wait for the first one so it
+  // cannot satisfy the deletion wait while the next document is still being compiled.
+  const frame = await preview(page)
+  const afterReload = (action: () => Promise<void>) =>
+    Promise.all([page.waitForEvent('framenavigated', (next) => next === frame), action()])
+  await afterReload(() => field.press('Enter'))
   await fileItem(page, 'src/routes/notes.ts').waitFor()
   expect(await page.locator('#pg-crumbs').textContent()).toBe('routes › notes.ts')
   // New and changed files carry a dot, in the tree and beside the path.
@@ -323,12 +328,7 @@ test('playground: the file tree adds, renames, duplicates and deletes, and share
   expect(await treePaths(page)).toContain('src/routes/notes.ts')
   await fileItem(page, 'src/routes/notes.ts').focus()
   await page.keyboard.press('Delete')
-  // Deletion rebuilds and reloads the preview. Clicking the old document can lose the navigation.
-  const frame = await preview(page)
-  await Promise.all([
-    page.waitForEvent('framenavigated', (next) => next === frame),
-    page.click('dialog.pm-dialog[open] button[value="confirm"]'),
-  ])
+  await afterReload(() => page.click('dialog.pm-dialog[open] button[value="confirm"]'))
   await page.waitForFunction(
     () => !document.querySelector('#pg-tree pm-tree-item[value="src/routes/notes.ts"]'),
   )

@@ -24,6 +24,7 @@ import {
   type LogLine,
   type Place,
   PREVIEW,
+  previewUrl,
   RUNTIME,
   SESSION_ID,
   type WireRequest,
@@ -161,7 +162,7 @@ function start() {
 
   /** Shows a page of the app. */
   function show(path: string) {
-    go(base + (path.startsWith('/') ? path : `/${path}`))
+    go(previewUrl(location.origin, base, path).href)
   }
   /**
    * A new navigation of the frame, which cancels one under way. Setting `src` to the URL it already has may not: a
