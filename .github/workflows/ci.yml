@@ -15,7 +15,7 @@ on:
         options: [npm, core]
         default: npm
       core_ref:
-        description: Core repo ref to build against (with from = core)
+        description: Core main, release tag or commit on its first-parent history (with from = core)
         default: main
 
 # A newer push to a pull request replaces its run; every commit on main gets its own result and artifact.
@@ -62,8 +62,26 @@ jobs:
         with:
           persist-credentials: false
           repository: fyrqo/fyrqo
-          ref: ${{ inputs.core_ref || 'main' }}
+          ref: main
+          fetch-depth: ${{ inputs.core_ref && inputs.core_ref != 'main' && '0' || '1' }}
           path: .core
+      # A dispatch can name a pull request or a fork commit. Resolve it as data and only
+      # run revisions that were themselves on main, including for historical release tags.
+      - name: Verify the requested core revision
+        if: env.FYRQO_FROM == 'core'
+        working-directory: .core
+        shell: bash
+        env:
+          CORE_REF: ${{ inputs.core_ref || 'main' }}
+        run: |
+          if [[ "$CORE_REF" == main ]]; then exit 0; fi
+          git check-ref-format "refs/tags/$CORE_REF"
+          commit=$(git rev-parse --verify --end-of-options "$CORE_REF^{commit}")
+          if ! git rev-list --first-parent HEAD | grep -Fx "$commit"; then
+            echo "::error::Choose a release tag or commit from the first-parent history of core main."
+            exit 1
+          fi
+          git checkout --detach "$commit"
       - name: Install (Fyrqo from the core repo)
         if: env.FYRQO_FROM == 'core'
         run: |

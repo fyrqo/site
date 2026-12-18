@@ -35,6 +35,9 @@ bun run e2e          # real-browser tests (CHROME_PATH)
 **Working on unreleased Fyrqo:** clone the core repo next to this one, `bun install` there, then
 `bun run link-core ../fyrqo` here. Docs then come from that checkout as well. Undo with
 `git checkout package.json && bun install`. CI builds against the Fyrqo release on npm.
+For a manual CI run, select `from=core` to build against core's `main`. The optional `core_ref`
+accepts a release tag or commit on the first-parent history of `main`. Use the local link above
+to try an unmerged branch.
 
 **Working on unreleased Prismora:** run `bun link` in the Prismora checkout's `packages/elements`,
 then `bun link @prismora/elements` here. Don't commit the change it makes to `package.json`: the
