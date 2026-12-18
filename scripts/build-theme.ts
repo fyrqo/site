@@ -22,8 +22,8 @@ export const THEME = defineTheme({
   components: { tabs: { variant: 'pills' } },
 })
 
-/** The stylesheet the theme generates. */
-export const themeCss = (): string => buildThemeCss(THEME)
+/** The foundation in app.css supplies the surface and preset rules. */
+export const themeCss = (): string => buildThemeCss(THEME, { includeSurfaces: false })
 
 export const THEME_FILE = new URL('../src/styles/theme.css', import.meta.url)
 

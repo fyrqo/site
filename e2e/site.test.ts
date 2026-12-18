@@ -188,6 +188,35 @@ test('docs render with a table of contents, and ⌘K search finds pages', async 
 
 test('Prismora elements load only where a page has them, and keep working across client navigation', async () => {
   const ctx = await browser.newContext()
+  // Track live registrations. The observer outlives an offscreen element when the reader leaves a long page.
+  await ctx.addInitScript(() => {
+    const watching = new Set<Set<Element>>()
+    window.IntersectionObserver = class extends IntersectionObserver {
+      readonly tags = new Set<Element>()
+      override observe(el: Element) {
+        if (el.localName.startsWith('pm-')) {
+          this.tags.add(el)
+          watching.add(this.tags)
+        }
+        super.observe(el)
+      }
+      override unobserve(el: Element) {
+        this.tags.delete(el)
+        super.unobserve(el)
+      }
+      override disconnect() {
+        this.tags.clear()
+        watching.delete(this.tags)
+        super.disconnect()
+      }
+    }
+    Object.defineProperty(window, 'detachedTags', {
+      get: () =>
+        [...watching].flatMap((tags) =>
+          [...tags].filter((el) => !el.isConnected).map((el) => el.localName),
+        ),
+    })
+  })
   const { page, errors } = await open(ctx, '/docs/signals')
   await page.waitForLoadState('networkidle')
   // A docs page has no tabs: their chunk is not loaded.
@@ -219,6 +248,7 @@ test('Prismora elements load only where a page has them, and keep working across
   }
   await go('/')
   await switchTabs(1)
+  expect(await page.evaluate(() => 'detachedTags' in window && window.detachedTags)).toEqual([])
   // The same page again, then away and back: the element the router keeps or brings back still works.
   await go('/')
   await switchTabs(2)

@@ -52,13 +52,14 @@ const DROP = new Set([
 const MEMBER_MODIFIERS = /\b(?:private|public|protected|readonly|override|declare|abstract)\s+/g
 
 /**
- * Docs often show part of a file: bare JSX, or the body of a component. Those are parsed
- * inside a wrapper that is removed again afterwards.
+ * Examples can be bare JSX, a component body or an object property list. A temporary wrapper
+ * validates the fragment before and after removing its types.
  */
 const WRAPPERS: [string, string][] = [
   ['', ''],
   ['<>\n', '\n</>'],
-  ['function __snippet() {\n', '\n}'],
+  ['async function __snippet() {\n', '\n}'],
+  ['({\n', '\n})'],
 ]
 
 /** Removes TypeScript syntax from `code`. Throws if the input or the result does not parse. */
@@ -77,7 +78,8 @@ export function stripTypes(code: string, filename = 'example.tsx'): string {
 }
 
 function stripProgram(code: string, filename: string): string {
-  const parsed = parseSync(filename, code)
+  // A module may use top-level await even when this excerpt has no imports or exports.
+  const parsed = parseSync(filename, code, { sourceType: 'module' })
   const error = parsed.errors[0]?.message
   // `const x: T` with no value: a signature, which TypeScript itself only accepts in a declaration.
   if (error?.startsWith('Missing initializer in const declaration'))
@@ -101,31 +103,18 @@ function stripProgram(code: string, filename: string): string {
     else cut(node.start, node.end)
   }
 
-  /** Functions and methods with a body, by name: a signature of one of them is an overload, cut like a type. */
-  const bodies = new Set<string>()
   const named = (node: Node, key: string): string | undefined => {
     const id = child(node, key)
     return typeof id?.name === 'string' ? id.name : undefined
   }
-  const collect = (node: Node): void => {
-    const value = child(node, 'value')
-    const name =
-      node.type === 'FunctionDeclaration'
-        ? named(node, 'id')
-        : node.type === 'MethodDefinition' && value?.type === 'FunctionExpression'
-          ? named(node, 'key')
-          : undefined
-    if (name) bodies.add(name)
-    for (const [key, v] of Object.entries(node)) {
-      if (key === 'parent') continue
-      if (Array.isArray(v))
-        for (const c of v)
-          if (isNode(c)) collect(c)
-          else if (isNode(v)) collect(v)
-    }
+  const implementation = (node: Node): string | undefined => {
+    if (node.type === 'FunctionDeclaration' && child(node, 'body')) return named(node, 'id')
+    if (node.type === 'MethodDefinition' && child(node, 'value')?.type === 'FunctionExpression')
+      return named(node, 'key')
+    return undefined
   }
 
-  const visit = (node: Node): void => {
+  const visit = (node: Node, siblings: unknown[] = []): void => {
     // A signature without its implementation is the API's shape, not code.
     const signature =
       (node.type === 'TSDeclareFunction' && !node.declare && named(node, 'id')) ||
@@ -133,7 +122,8 @@ function stripProgram(code: string, filename: string): string {
         child(node, 'value')?.type === 'TSEmptyBodyFunctionExpression' &&
         named(node, 'key'))
     if (signature !== false && signature !== undefined) {
-      if (!bodies.has(signature)) throw new NoJsForm(`${filename}: a signature has no JS form`)
+      if (!siblings.some((other) => isNode(other) && implementation(other) === signature))
+        throw new NoJsForm(`${filename}: a signature has no JS form`)
       cut(node.start, node.end)
       return
     }
@@ -241,9 +231,8 @@ function stripProgram(code: string, filename: string): string {
         break
       }
       case 'VariableDeclaration':
-        // `const x: T` without a value is a signature (the API reference shows them): it has no JS version.
-        if (node.kind === 'const' && children(node, 'declarations').some((d) => d.init === null))
-          throw new NoJsForm(`${filename}: a signature has no JS form`)
+        // A loop binding also has no initializer. Only ambient variables are declarations without code.
+        if (node.declare) throw new NoJsForm(`${filename}: a signature has no JS form`)
         break
       case 'VariableDeclarator': {
         // `let el!: T` → `let el`.
@@ -267,15 +256,12 @@ function stripProgram(code: string, filename: string): string {
     for (const [key, value] of Object.entries(node)) {
       if (key === 'parent') continue
       if (Array.isArray(value)) {
-        for (const child of value) if (isNode(child)) visit(child)
+        for (const child of value) if (isNode(child)) visit(child, value)
       } else if (isNode(value)) visit(value)
     }
   }
   const program: unknown = parsed.program
-  if (isNode(program)) {
-    collect(program)
-    visit(program)
-  }
+  if (isNode(program)) visit(program)
 
   // Drop lines that only held type syntax, and squeeze the blank lines left behind.
   const original = code.split('\n')
@@ -290,7 +276,9 @@ function stripProgram(code: string, filename: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .replace(/^\n+/, '')
   const jsName = filename.replace(/\.ts(x?)$/, '.js$1')
-  const check = parseSync(jsName.endsWith('.js') ? jsName : `${jsName}.jsx`, out)
+  const check = parseSync(jsName.endsWith('.js') ? jsName : `${jsName}.jsx`, out, {
+    sourceType: 'module',
+  })
   if (check.errors.length > 0)
     throw new Error(`${filename}: JS output does not parse: ${check.errors[0]?.message}`)
   return out

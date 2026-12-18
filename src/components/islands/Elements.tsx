@@ -1,6 +1,6 @@
 import { onMount } from 'fyrqo'
 import { afterNavigate } from 'fyrqo/navigation'
-import { DEFINITIONS, undefinedTags } from '../../lib/elements.ts'
+import { DEFINITIONS } from '../../lib/elements.ts'
 import { themeControls } from '../../lib/theme-controls.ts'
 
 /**
@@ -17,17 +17,14 @@ import { themeControls } from '../../lib/theme-controls.ts'
 export function Elements() {
   onMount(() => {
     const theme = themeControls()
-    const started = new Set<string>()
+    const pending = new Set(Object.keys(DEFINITIONS))
     const near = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (!e.isIntersecting) continue
+          if (!e.isIntersecting || !e.target.isConnected) continue
           const tag = e.target.localName
           near.unobserve(e.target)
-          if (!started.has(tag)) {
-            started.add(tag)
-            void DEFINITIONS[tag]?.()
-          }
+          if (pending.delete(tag)) void DEFINITIONS[tag]?.()
         }
       },
       // A screen ahead: the element is defined before it is scrolled to.
@@ -35,9 +32,11 @@ export function Elements() {
     )
     const scan = () => {
       theme.attach()
-      for (const tag of undefinedTags(document)) {
-        if (started.has(tag)) continue
-        for (const el of document.querySelectorAll(tag)) near.observe(el)
+      // Drop offscreen targets from the previous page, including ones that never intersected.
+      near.disconnect()
+      for (const tag of pending) {
+        if (customElements.get(tag)) continue
+        for (const el of document.getElementsByTagName(tag)) near.observe(el)
       }
     }
     scan()

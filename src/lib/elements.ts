@@ -17,10 +17,3 @@ export const DEFINITIONS: Record<string, () => Promise<unknown>> = {
   'pm-toc': () => import('@prismora/elements/toc'),
   'pm-tree': () => import('@prismora/elements/tree'),
 }
-
-/** The tags of `DEFINITIONS` that are in `root` and not defined yet. */
-export function undefinedTags(root: ParentNode): string[] {
-  return Object.keys(DEFINITIONS).filter(
-    (tag) => !customElements.get(tag) && root.querySelector(tag) !== null,
-  )
-}
