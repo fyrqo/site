@@ -181,13 +181,15 @@ export function HeroField() {
       if (still.matches) draw()
     })
     ro.observe(el)
+    const host: HTMLElement = el.closest<HTMLElement>('.pm-hero') ?? el
     const io = new IntersectionObserver(([e]) => {
       visible = !!e?.isIntersecting
+      // The same section contains the animated SVG. Its transforms otherwise force layout on every frame.
+      host.toggleAttribute('data-offscreen', !visible)
       start()
     })
     io.observe(el)
     // The pointer anywhere over the hero bends the ribbons (the canvas itself lets pointer events through).
-    const host: HTMLElement = el.closest<HTMLElement>('.pm-hero') ?? el
     const move = (e: PointerEvent): void => {
       const b = el.getBoundingClientRect()
       pointer = { ...pointer, x: e.clientX - b.left, y: e.clientY - b.top }
@@ -196,7 +198,6 @@ export function HeroField() {
     const leave = (): void => {
       target = 0
     }
-    const onVisibility = (): void => start()
     const onMotion = (): void => {
       if (still.matches) {
         cancelAnimationFrame(frame)
@@ -217,17 +218,18 @@ export function HeroField() {
     scheme.addEventListener('change', readMode)
     host.addEventListener('pointermove', move)
     host.addEventListener('pointerleave', leave)
-    document.addEventListener('visibilitychange', onVisibility)
+    document.addEventListener('visibilitychange', start)
     still.addEventListener('change', onMotion)
     return () => {
       cancelAnimationFrame(frame)
       ro.disconnect()
       io.disconnect()
+      host.removeAttribute('data-offscreen')
       mo.disconnect()
       scheme.removeEventListener('change', readMode)
       host.removeEventListener('pointermove', move)
       host.removeEventListener('pointerleave', leave)
-      document.removeEventListener('visibilitychange', onVisibility)
+      document.removeEventListener('visibilitychange', start)
       still.removeEventListener('change', onMotion)
     }
   })
