@@ -5,7 +5,7 @@ import { defineConfig } from 'fyrqo/config'
 import { securityHeaders } from 'fyrqo/plugins'
 import { BRAND } from './src/lib/brand.ts'
 import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
-import { HOST } from './src/playground/protocol.ts'
+import { HOST, RUNTIME } from './src/playground/protocol.ts'
 
 /**
  * The playground's preview on an origin of its own (src/lib/site.ts), serving this same build: the site's pages may
@@ -105,7 +105,11 @@ export default defineConfig({
   // The playground's workers (scripts/build-playground.ts) run an example's compiled modules from blob: URLs and the
   // parser's WebAssembly, which the site's script-src rightly refuses to pages. A worker's policy is its script's
   // response's, and these scripts render no markup, so theirs is lifted; every page keeps the site's.
-  headers: { '/playground/rt/*': { 'Content-Security-Policy': null }, ...PREVIEW_HEADERS },
+  // A cached worker can point to chunks from an earlier deploy. Only the fixed names need to revalidate.
+  headers: {
+    [`${RUNTIME}/*`]: { 'Content-Security-Policy': null, 'Cache-Control': 'public, no-cache' },
+    ...PREVIEW_HEADERS,
+  },
   // clientJs counts all pages and lazy chunks once. The playground tree and its menus share an import.
   // The editor and preview runtimes have their own budget in scripts/build-playground.ts.
   // 82 KB until Fyrqo 0.11: its store gained RFC 0016's lifecycle, history, scopes and route rules, all carried by

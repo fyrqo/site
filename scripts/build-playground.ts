@@ -1,28 +1,28 @@
 /**
- * Builds what the playground runs in the reader's browser, into public/playground/ (served as static files):
+ * Build the playground under public/playground/. Stable URLs in rt/entry/ revalidate on each visit.
+ * Their imports have content hashes and stay cacheable in rt/.
  *
- * - `rt/compiler.js`: Fyrqo's compiler (the installed package's src/compiler) on oxc-parser's WebAssembly build, as a
- *   worker;
- * - `rt/server/*.js` for the preview worker, request handler and SSR runtime;
- * - `rt/client/*.js` for the DOM runtime, router and console bridge;
- * - `rt/shared/*.js` for the entries both sides can import, with shared chunks in `rt/`;
- * - `rt/playground.js`: the page side, with the code editor (CodeMirror 6), loaded only on /playground;
- * - `rt/host.js` and `host.html`: the preview's host (src/playground/host.ts), framed by the playground page;
- * - `sw.js`: the service worker that serves the preview at /playground/preview/.
+ * - `rt/entry/compiler.js` runs the installed compiler on oxc-parser's WebAssembly in a worker.
+ * - `rt/entry/server/` contains the preview worker, request handler and SSR runtime.
+ * - `rt/entry/client/` contains the DOM runtime, router and console bridge.
+ * - `rt/entry/shared/` contains modules both sides can import.
+ * - `rt/entry/playground.js` loads the editor (CodeMirror 6) on /playground.
+ * - `rt/entry/host.js` runs in the preview's host frame, `host.html`.
+ * - `sw.js` serves the preview at /playground/preview/.
  *
  * None of it is part of the site's own client build: the site's budget (fyrqo.config.ts) is unchanged, and this one
  * is checked here, PLAYGROUND_BUDGET_KB.
  */
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { brotliCompressSync } from 'node:zlib'
 import type { BunPlugin } from 'bun'
-import { RUNTIME_ENTRIES } from '../src/playground/protocol.ts'
+import { RUNTIME, RUNTIME_ENTRIES, RUNTIME_ROOT } from '../src/playground/protocol.ts'
 
 const root = join(import.meta.dir, '..')
 const fyrqoSrc = join(root, 'node_modules/fyrqo/src')
 const out = join(root, 'public/playground')
-const rt = join(out, 'rt')
+const rt = join(root, 'public', RUNTIME)
 
 /**
  * What /playground loads at most (brotli KB, every script in rt/ and sw.js; the parser's WebAssembly is counted on
@@ -128,7 +128,7 @@ const HOST_HTML = `<!doctype html>
 <meta name="robots" content="noindex">
 <title>Preview</title>
 <style>html,body,iframe{display:block;margin:0;border:0;inline-size:100%;block-size:100%;background:Canvas}</style>
-<script type="module" src="/playground/rt/host.js"></script>
+<script type="module" src="${RUNTIME}/host.js"></script>
 </head>
 <body><iframe id="app" title="Preview of the example"></iframe></body>
 </html>
@@ -166,9 +166,9 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
         router: '@fyrqo/dom/router',
       }),
     ],
-    outdir: rt,
+    outdir: join(root, 'public', RUNTIME_ROOT),
     splitting: true,
-    naming: { entry: '[dir]/[name].js', chunk: 'c-[hash].js' },
+    naming: { entry: `${basename(rt)}/[dir]/[name].js`, chunk: 'c-[hash].js' },
     define: {
       ...defines,
       __PLAYGROUND_LOADER__: JSON.stringify(await islandLoader(false)),

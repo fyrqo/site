@@ -4,7 +4,7 @@
  * (host.ts), whose server worker answers it with the example's app. Nothing leaves the browser, and no other window
  * sees the request. The site's own pages are not in its scope.
  */
-import { isHostPath, isMessage, PREVIEW, RUNTIME, type WireRequest } from './protocol.ts'
+import { isHostPath, isMessage, PREVIEW, RUNTIME_ROOT, type WireRequest } from './protocol.ts'
 
 // The service worker's own API, typed here: the site's TypeScript program is a page's (DOM), not a worker's.
 interface FetchEventLike extends Event {
@@ -50,7 +50,7 @@ globalThis.addEventListener('fetch', (e) => {
   if (!isFetchEvent(e) || !isClients(clients)) return
   const url = new URL(e.request.url)
   // The playground's own runtime, and other origins, come from the network.
-  if (url.origin !== location.origin || url.pathname.startsWith(`${RUNTIME}/`)) return
+  if (url.origin !== location.origin || url.pathname.startsWith(`${RUNTIME_ROOT}/`)) return
   e.respondWith(answer(e, url, clients))
 })
 

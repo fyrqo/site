@@ -6,7 +6,7 @@
  * - links, forms and navigations to the app's root-relative paths stay in the preview's prefix.
  */
 import { CookieJar, isCookie } from './cookies.ts'
-import { appPath, cookieChannel, type FromPreview, LOG_LEVELS, RUNTIME } from './protocol.ts'
+import { appPath, cookieChannel, type FromPreview, LOG_LEVELS, RUNTIME_ROOT } from './protocol.ts'
 
 type Level = (typeof LOG_LEVELS)[number]
 /** Where in a module an error happened: its URL, line and column. */
@@ -147,7 +147,7 @@ function inside(url: string | URL): string | URL {
     return url
   }
   if (u.origin !== location.origin) return url
-  if (appPath(u, base) !== undefined || u.pathname.startsWith(`${RUNTIME}/`)) return url
+  if (appPath(u, base) !== undefined || u.pathname.startsWith(`${RUNTIME_ROOT}/`)) return url
   return base + u.pathname + u.search + u.hash
 }
 if (base) {
