@@ -1,3 +1,6 @@
+import { PLAYGROUND_ID } from '../generated/version.ts'
+import { isRecord } from '../lib/record.ts'
+
 /**
  * The messages the playground's page, its compiler worker, its server worker and its service worker send each
  * other. Everything the preview runs is compiled and served inside the reader's browser; nothing reaches a server.
@@ -97,8 +100,8 @@ export interface LogLine {
 export const PREVIEW = '/playground/preview'
 /** Where the playground's prebuilt workers and runtimes are served (scripts/build-playground.ts). */
 export const RUNTIME_ROOT = '/playground/rt'
-/** Stable names revalidate on each visit. The chunks they import are named by content. */
-export const RUNTIME = `${RUNTIME_ROOT}/entry`
+/** Keep each worker and its imports on one build, even behind a cache with a minimum TTL. */
+export const RUNTIME = `${RUNTIME_ROOT}/${PLAYGROUND_ID}`
 /** Browser modules of the example, under the preview's prefix. */
 export const APP_MODULES = '/_app/'
 /**
@@ -190,8 +193,7 @@ export function runtimeModule(spec: string, side: 'server' | 'client'): string |
 
 // ---- Narrowing what crosses a worker boundary (structured clones arrive as `unknown`) ----
 
-export const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null
+export { isRecord }
 export const isPlace = (v: unknown): v is Place =>
   isRecord(v) &&
   typeof v.file === 'string' &&

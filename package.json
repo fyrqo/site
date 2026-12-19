@@ -7,7 +7,7 @@
     "docs": "bun scripts/sync-docs.ts",
     "theme": "bun scripts/build-theme.ts",
     "content": "bun scripts/sync-docs.ts && bun scripts/build-content.ts && bun scripts/build-playground.ts",
-    "dev": "bun scripts/sync-docs.ts && bun scripts/build-playground.ts && bun scripts/dev.ts",
+    "dev": "bun scripts/sync-docs.ts && bun scripts/dev.ts",
     "build": "bun run content && fyrqo build && bun scripts/sitemap.ts && bun scripts/check-output.ts",
     "preview": "fyrqo preview",
     "link-core": "bun scripts/link-core.ts",
@@ -18,10 +18,10 @@
     "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
-    "@prismora/elements": "^0.13.0",
-    "@prismora/fonts": "^0.13.0",
-    "@prismora/icons": "^0.13.0",
-    "fyrqo": "^0.19.1"
+    "@prismora/elements": "^0.14.0",
+    "@prismora/fonts": "^0.14.0",
+    "@prismora/icons": "^0.14.0",
+    "fyrqo": "^0.20.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

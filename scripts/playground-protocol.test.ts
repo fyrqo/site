@@ -1,10 +1,16 @@
 import { describe, expect, test } from 'bun:test'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { STRICT_OPTIONS } from 'fyrqo-src/config/defaults.ts'
-import { FYRQO_VERSION } from '../src/generated/version.ts'
+import { PLAYGROUND_ENTRY } from '../src/generated/playground-entry.ts'
+import { FYRQO_VERSION, PLAYGROUND_ID } from '../src/generated/version.ts'
 import { CookieJar, defaultPath, parseCookie, pathMatches } from '../src/playground/cookies.ts'
 import { projectFiles } from '../src/playground/project.ts'
-import { isLogLine } from '../src/playground/protocol.ts'
+import { isLogLine, RUNTIME, RUNTIME_ROOT } from '../src/playground/protocol.ts'
 import { scanRouteFiles } from '../src/playground/routes.ts'
+import { publishPlayground } from './build-playground.ts'
+import { playgroundId } from './playground-id.ts'
 
 describe('a downloaded example builds with fyrqo build', () => {
   const out = projectFiles('fyrqo-x', { 'src/routes/+page.tsx': 'page' }, FYRQO_VERSION)
@@ -83,4 +89,42 @@ test('a terminal line is checked as it crosses from a worker', () => {
   expect(isLogLine({ source: 'console', level: 'info', text: 'x' })).toBe(false)
   expect(isLogLine({ source: 'server', level: 'loud', text: 'x' })).toBe(false)
   expect(isLogLine({ source: 'server', level: 'error', text: 'x', place: 'here' })).toBe(false)
+})
+
+test('the page and workers use the same build-specific directory, and new inputs change it', () => {
+  const root = join(import.meta.dir, '..')
+  const examples = readFileSync(join(root, 'src/generated/playground.ts'), 'utf8')
+  expect(playgroundId(root, FYRQO_VERSION, examples)).toBe(PLAYGROUND_ID)
+  expect(playgroundId(root, `${FYRQO_VERSION}-next`, examples)).not.toBe(PLAYGROUND_ID)
+  expect(playgroundId(root, FYRQO_VERSION, `${examples} `)).not.toBe(PLAYGROUND_ID)
+  expect(RUNTIME).toBe(`${RUNTIME_ROOT}/${PLAYGROUND_ID}`)
+  expect(PLAYGROUND_ENTRY).toBe(`${RUNTIME}/playground.js`)
+  const host = readFileSync(join(root, 'public/playground/host.html'), 'utf8')
+  expect(host).toContain(`src="${RUNTIME}/host.js"`)
+})
+
+test('an interrupted playground publish preserves the old files and the import the page uses', () => {
+  const site = mkdtempSync(join(tmpdir(), 'playground-'))
+  const work = join(site, 'scratch')
+  const write = (base: string, text: string) => {
+    const dir = join(base, 'public/playground')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'host.html'), text)
+  }
+  const current = () => readFileSync(join(site, 'public/playground/host.html'), 'utf8')
+  try {
+    write(site, 'before')
+    write(work, 'after')
+    // The generated module's parent is missing, so switching the import fails after moving the files.
+    expect(() => publishPlayground(site, work, RUNTIME)).toThrow()
+    expect(current()).toBe('before')
+    mkdirSync(join(site, 'src/generated'), { recursive: true })
+    publishPlayground(site, work, RUNTIME)
+    expect(current()).toBe('after')
+    expect(readFileSync(join(site, 'src/generated/playground-entry.ts'), 'utf8')).toContain(
+      PLAYGROUND_ENTRY,
+    )
+  } finally {
+    rmSync(site, { recursive: true, force: true })
+  }
 })

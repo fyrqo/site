@@ -56,6 +56,13 @@ the matching compiled island loader. Run `fyrqo build` in a downloaded project f
 options such as `css.split: 'layout'`. Shared runtime modules have one URL across the worker
 and the preview frame. Each has its own module instances and its own list of allowed imports.
 
+The compiler, preview workers and editor use `/playground/rt/<build>/`. The directory is
+derived from the installed tools, lockfile, example code and playground sources. It changes
+with the build inputs so a cached worker keeps the imports from its own build. Deploy the
+page, host and runtime together. `bun run dev` regenerates the runtime when an example or
+playground source changes. Changes to the docs alone reuse it. A failed playground build
+leaves the previous working editor and workers available until a rebuild passes the size checks.
+
 `bun run typecheck` syncs the site’s routes and asset declarations. It checks the preview
 server separately with `tsconfig.playground.json` because a visitor can add routes that
 do not exist on the documentation site. Both checks inherit the same strict settings.

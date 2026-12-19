@@ -105,9 +105,12 @@ export default defineConfig({
   // The playground's workers (scripts/build-playground.ts) run an example's compiled modules from blob: URLs and the
   // parser's WebAssembly, which the site's script-src rightly refuses to pages. A worker's policy is its script's
   // response's, and these scripts render no markup, so theirs is lifted; every page keeps the site's.
-  // A cached worker can point to chunks from an earlier deploy. Only the fixed names need to revalidate.
+  // Runtime paths change with the inputs. A proxy can cache them without mixing builds.
   headers: {
-    [`${RUNTIME}/*`]: { 'Content-Security-Policy': null, 'Cache-Control': 'public, no-cache' },
+    [`${RUNTIME}/*`]: {
+      'Content-Security-Policy': null,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
     ...PREVIEW_HEADERS,
   },
   // clientJs counts all pages and lazy chunks once. The playground tree and its menus share an import.
