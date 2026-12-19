@@ -1,0 +1,11 @@
+{
+  "$schema": "https://www.prismora.design/schema/prismora.json",
+  "framework": "fyrqo",
+  "theme": "scripts/build-theme.ts",
+  "css": "src/styles/theme.css",
+  "pages": "src/routes",
+  "version": 1,
+  "font": "grotesk",
+  "mode": "system",
+  "mobile": "web"
+}

@@ -21,6 +21,6 @@
       "fyrqo-src/*": ["./node_modules/fyrqo/src/*"]
     }
   },
-  "include": ["src", "scripts", "e2e", "fyrqo.config.ts"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src", "scripts", "e2e", "fyrqo.config.ts", ".fyrqo/types"],
+  "exclude": ["node_modules", "dist", "src/playground/server-worker.ts"]
 }

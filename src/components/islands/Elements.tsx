@@ -6,7 +6,7 @@ import { themeControls } from '../../lib/theme-controls.ts'
 /**
  * Defines the Prismora elements of the page when they are needed: a behaviour island that renders nothing.
  *
- * Each element is its own chunk (`DEFINITIONS`), loaded only on a page that has one of its tags, once one of them is
+ * Each feature has a loader (`DEFINITIONS`), used only on a page that has one of its tags, once one of them is
  * near the screen; a page without Prismora elements loads none. It looks again after every client navigation, as
  * the next page may bring other tags. Until its definition arrives, an element is its server-rendered markup, which
  * Prismora's CSS draws (and which works without JavaScript where the element allows it).

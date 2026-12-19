@@ -39,7 +39,7 @@ export interface Measures {
   literalLengths: number
   /** `!important` anywhere in the site's CSS. */
   important: number
-  /** Prismora classes in the markup that no stylesheet the site imports styles (a sheet missing from src/app.css). */
+  /** Prismora classes in the markup that no stylesheet the site imports styles (a sheet missing from src/site.css). */
   unstyledClasses: number
 }
 
@@ -91,7 +91,7 @@ export function findings(root: string): Record<keyof Measures, string[]> {
       }
     }
   }
-  const sheets = [...files(join(root, 'src/styles'), '.css'), join(root, 'src/app.css')].filter(
+  const sheets = [...files(join(root, 'src/styles'), '.css'), join(root, 'src/site.css')].filter(
     (f) => !f.endsWith('theme.css'),
   )
   for (const file of sheets) {
@@ -114,10 +114,11 @@ export function findings(root: string): Record<keyof Measures, string[]> {
   // A class counts as styled when a rule starts with it (`.x`, `:where(.x)`, `.x[data-…]`, `.y, .x`, or nested in
   // its block's own rule, `& > :where(.x)`, as Prismora writes a part of an element), not only when it appears under
   // an ancestor: `.header .x` styles it in one place, so a missing sheet would go unseen.
-  const css = importedCss(root, join(root, 'src/app.css'), new Set()).replace(
-    /\/\*[\s\S]*?\*\//g,
-    '',
-  )
+  const seen = new Set<string>()
+  const css = layoutSheets(root)
+    .map((spec) => importedCss(Bun.resolveSync(spec, join(root, 'src/routes')), seen))
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
   for (const [name, rel] of used) {
     const leads = new RegExp(
       `(?:^|[,{};]\\s*)(?:&\\s*[>+~]?\\s*)?(?::where\\(|:is\\()?[\\w-]*\\.${name}(?![\\w-])`,
@@ -128,24 +129,23 @@ export function findings(root: string): Record<keyof Measures, string[]> {
   return out
 }
 
-/** The text of a stylesheet and, recursively, of every sheet it imports (Prismora's through its package exports). */
-function importedCss(root: string, file: string, seen: Set<string>): string {
+/** Static CSS imports of the root layout, in cascade order. */
+export function layoutSheets(root: string): string[] {
+  const layout = readFileSync(join(root, 'src/routes/+layout.tsx'), 'utf8')
+  return new Bun.Transpiler({ loader: 'tsx' })
+    .scanImports(layout)
+    .filter((entry) => entry.kind === 'import-statement' && entry.path.endsWith('.css'))
+    .map((entry) => entry.path)
+}
+
+/** Follow the package's exports for component sheets, just as the site build does. */
+function importedCss(file: string, seen: Set<string>): string {
   if (seen.has(file)) return ''
   seen.add(file)
   const text = readFileSync(file, 'utf8')
   let all = text
-  for (const m of text.matchAll(/@import\s+"([^"]+)"/g)) {
-    const spec = m[1] ?? ''
-    const path = spec.startsWith('@prismora/elements/css')
-      ? join(
-          root,
-          'node_modules/@prismora/elements/css/dist',
-          spec.slice('@prismora/elements/css'.length) || 'prismora.css',
-        )
-      : spec.startsWith('.')
-        ? join(dirname(file), spec)
-        : ''
-    if (path.endsWith('.css')) all += `\n${importedCss(root, path, seen)}`
+  for (const match of text.matchAll(/@import\s+['"]([^'"]+\.css)['"]/g)) {
+    if (match[1]) all += `\n${importedCss(Bun.resolveSync(match[1], dirname(file)), seen)}`
   }
   return all
 }

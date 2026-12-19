@@ -6,7 +6,7 @@
 import { buildThemeCss, defineTheme } from '@prismora/elements/theme'
 import { BRAND } from '../src/lib/brand.ts'
 
-export const THEME = defineTheme({
+export const theme = defineTheme({
   name: 'fyrqo',
   seed: BRAND.flame,
   secondary: BRAND.magenta,
@@ -22,8 +22,8 @@ export const THEME = defineTheme({
   components: { tabs: { variant: 'pills' } },
 })
 
-/** The foundation in app.css supplies the surface and preset rules. */
-export const themeCss = (): string => buildThemeCss(THEME, { includeSurfaces: false })
+/** The theme-free foundation leaves surface and preset rules to this theme. */
+export const themeCss = (): string => buildThemeCss(theme)
 
 export const THEME_FILE = new URL('../src/styles/theme.css', import.meta.url)
 

@@ -195,14 +195,16 @@ function SideHead() {
             </p>
             <p class="pm-muted">
               Pages, loaders, actions, endpoints, middleware, streaming and islands run here as they
-              do on a server. Not in the playground: <a href="/docs/i18n">translation</a> (its
-              catalogs are written to disk by the CLI), the{' '}
+              do on a server. The preview reads <code>navigation</code> and{' '}
+              <code>app.islands.lifecycle</code> from <code>fyrqo.config.ts</code>. Use a local
+              build for other options, including stylesheet splitting.
+            </p>
+            <p class="pm-muted">
+              The core repository’s <code>examples/</code> folder covers more features. Run locally
+              for <a href="/docs/i18n">translation</a>, the{' '}
               <a href="/docs/rust-backend">Rust runtime</a>,{' '}
-              <a href="/docs/realtime">realtime channels</a> (WebSocket servers),{' '}
-              <code>fyrqo/client</code>, <code>fyrqo/image</code> and the options of{' '}
-              <code>fyrqo.config.ts</code> other than <code>navigation</code>; nor JSON imports, or
-              imports whose path is built at run time. The examples in the core repository's{' '}
-              <code>examples/</code> folder have them.
+              <a href="/docs/realtime">realtime channels</a>, <code>fyrqo/client</code>,{' '}
+              <code>fyrqo/image</code>, JSON imports and paths built at run time.
             </p>
             <p class="pm-muted">
               What a browser does differently from a server: the app's requests to other sites

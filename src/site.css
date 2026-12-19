@@ -1,9 +1,4 @@
-/* Fyrqo site styles: Prismora (fonts, foundation, generated theme, components) + the site's own layer. */
-@import "@prismora/fonts/dm-sans.css";
-@import "@prismora/fonts/space-grotesk.css";
-@import "@prismora/fonts/fira-code.css";
-@import "@prismora/elements/css/foundation.css";
-@import "./styles/theme.css";
+/* Component sheets and site styles follow the theme in the root layout. */
 @import "@prismora/elements/css/components/button.css";
 @import "@prismora/elements/css/components/badge.css";
 @import "@prismora/elements/css/components/kbd.css";
