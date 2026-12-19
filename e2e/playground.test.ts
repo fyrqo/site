@@ -14,7 +14,7 @@ import { readExamples } from '../scripts/playground-examples.ts'
 import { docs } from '../src/generated/docs.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
 import { encodeShared, projectFiles } from '../src/playground/project.ts'
-import { isHostPath, RUNTIME } from '../src/playground/protocol.ts'
+import { HOST, isHostPath, RUNTIME } from '../src/playground/protocol.ts'
 import {
   appFrame,
   browser as chrome,
@@ -209,11 +209,26 @@ test('playground: the form example posts to its action, which validates and redi
   await ctx.close()
 })
 
-test('playground: fixed entry names revalidate before they can import a previous build’s chunks', async () => {
-  for (const entry of ['server/server-worker.js', 'shared/fyrqo.js', 'client/router.js']) {
+test('playground: versioned entries are immutable and fixed URLs retain the page policy', async () => {
+  expect(RUNTIME).toMatch(/^\/playground\/rt\/[a-f0-9]{16}$/)
+  for (const entry of [
+    'playground.js',
+    'host.js',
+    'compiler.js',
+    'server/server-worker.js',
+    'shared/fyrqo.js',
+    'client/router.js',
+  ]) {
     const response = await fetch(`${origin}${RUNTIME}/${entry}`, { method: 'HEAD' })
     expect(response.status).toBe(200)
-    expect(response.headers.get('cache-control')).toContain('no-cache')
+    expect(response.headers.get('cache-control')).toContain('immutable')
+    expect(response.headers.has('content-security-policy')).toBe(false)
+  }
+  for (const path of ['/playground', HOST, '/playground/sw.js']) {
+    const response = await fetch(`${origin}${path}`, { method: 'HEAD' })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control') ?? '').not.toContain('immutable')
+    expect(response.headers.get('content-security-policy')).toContain('script-src')
   }
 })
 

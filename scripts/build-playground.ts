@@ -1,19 +1,27 @@
 /**
- * Build the playground under public/playground/. Stable URLs in rt/entry/ revalidate on each visit.
+ * Build the playground under public/playground/. A different build gets its own entry directory.
  * Their imports have content hashes and stay cacheable in rt/.
  *
- * - `rt/entry/compiler.js` runs the installed compiler on oxc-parser's WebAssembly in a worker.
- * - `rt/entry/server/` contains the preview worker, request handler and SSR runtime.
- * - `rt/entry/client/` contains the DOM runtime, router and console bridge.
- * - `rt/entry/shared/` contains modules both sides can import.
- * - `rt/entry/playground.js` loads the editor (CodeMirror 6) on /playground.
- * - `rt/entry/host.js` runs in the preview's host frame, `host.html`.
+ * - `rt/<build>/compiler.js` runs the installed compiler on oxc-parser's WebAssembly in a worker.
+ * - `rt/<build>/server/` contains the preview worker, request handler and SSR runtime.
+ * - `rt/<build>/client/` contains the DOM runtime, router and console bridge.
+ * - `rt/<build>/shared/` contains modules both sides can import.
+ * - `rt/<build>/playground.js` loads the editor (CodeMirror 6) on /playground.
+ * - `rt/<build>/host.js` runs in the preview's host frame, `host.html`.
  * - `sw.js` serves the preview at /playground/preview/.
  *
  * None of it is part of the site's own client build: the site's budget (fyrqo.config.ts) is unchanged, and this one
  * is checked here, PLAYGROUND_BUDGET_KB.
  */
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, join } from 'node:path'
 import { brotliCompressSync } from 'node:zlib'
 import type { BunPlugin } from 'bun'
@@ -21,8 +29,10 @@ import { RUNTIME, RUNTIME_ENTRIES, RUNTIME_ROOT } from '../src/playground/protoc
 
 const root = join(import.meta.dir, '..')
 const fyrqoSrc = join(root, 'node_modules/fyrqo/src')
-const out = join(root, 'public/playground')
-const rt = join(root, 'public', RUNTIME)
+const scratch = join(root, '.fyrqo/playground')
+const staged = join(scratch, 'public')
+const out = join(staged, 'playground')
+const rt = join(staged, RUNTIME)
 
 /**
  * What /playground loads at most (brotli KB, every script in rt/ and sw.js; the parser's WebAssembly is counted on
@@ -140,8 +150,6 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
   const { frameworkResolver } = await import(join(fyrqoSrc, 'cli/build.ts'))
   const resolver: BunPlugin = frameworkResolver(root)
   const defines = await define()
-  const scratch = join(root, '.fyrqo/playground')
-  rmSync(out, { recursive: true, force: true })
   rmSync(scratch, { recursive: true, force: true })
   mkdirSync(rt, { recursive: true })
   const common = {
@@ -166,7 +174,7 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
         router: '@fyrqo/dom/router',
       }),
     ],
-    outdir: join(root, 'public', RUNTIME_ROOT),
+    outdir: join(staged, RUNTIME_ROOT),
     splitting: true,
     naming: { entry: `${basename(rt)}/[dir]/[name].js`, chunk: 'c-[hash].js' },
     define: {
@@ -219,7 +227,6 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
     outdir: out,
     naming: { entry: 'sw.js' },
   })
-  rmSync(scratch, { recursive: true, force: true })
 
   // Budgets: the scripts, and the parser on its own.
   const files = [...new Bun.Glob('**/*.js').scanSync({ cwd: out })].map((f) => join(out, f))
@@ -234,7 +241,30 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
     throw new Error(
       `playground: parser ${wasmKb.toFixed(1)} KB > budget ${PARSER_WASM_BUDGET_KB} KB`,
     )
+  publishPlayground(root, scratch, RUNTIME)
+  rmSync(scratch, { recursive: true, force: true })
   return { kb, wasmKb }
+}
+
+/** The page may import the editor as soon as its entry changes. Keep serving the last working build until then. */
+export function publishPlayground(site: string, work: string, runtime: string): void {
+  const current = join(site, 'public/playground')
+  const previous = join(work, 'previous')
+  const next = join(work, 'public/playground')
+  const entry = 'playground-entry.ts'
+  writeFileSync(
+    join(work, entry),
+    `export const PLAYGROUND_ENTRY = ${JSON.stringify(`${runtime}/playground.js`)}\n`,
+  )
+  if (existsSync(current)) renameSync(current, previous)
+  try {
+    renameSync(next, current)
+    renameSync(join(work, entry), join(site, 'src/generated', entry))
+  } catch (error) {
+    if (existsSync(current)) renameSync(current, next)
+    if (existsSync(previous)) renameSync(previous, current)
+    throw error
+  }
 }
 
 if (import.meta.main) {

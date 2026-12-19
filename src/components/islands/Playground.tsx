@@ -1,8 +1,8 @@
 'use island'
 import { onMount } from 'fyrqo'
 import { beforeNavigate } from 'fyrqo/navigation'
+import { PLAYGROUND_ENTRY } from '../../generated/playground-entry.ts'
 import type { Running } from '../../playground/app.ts'
-import { RUNTIME } from '../../playground/protocol.ts'
 
 /** What the playground's runtime module exports (src/playground/app.ts, built by scripts/build-playground.ts). */
 interface Runtime {
@@ -29,8 +29,7 @@ export function Playground() {
     const root = document.getElementById('pg')
     const editor = document.getElementById('pg-editor')
     let gone = false
-    const url = `${RUNTIME}/playground.js`
-    import(url).then(
+    import(PLAYGROUND_ENTRY).then(
       (m: unknown) => {
         if (!gone && root && isRuntime(m)) running = m.start(root)
       },

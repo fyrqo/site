@@ -6,7 +6,8 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { isRecord, type PlaygroundExample } from '../src/playground/protocol.ts'
+import { isRecord } from '../src/lib/record.ts'
+import type { PlaygroundExample } from '../src/playground/protocol.ts'
 
 export type { PlaygroundExample }
 
