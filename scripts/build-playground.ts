@@ -3,9 +3,9 @@
  *
  * - `rt/compiler.js`: Fyrqo's compiler (the installed package's src/compiler) on oxc-parser's WebAssembly build, as a
  *   worker;
- * - `rt/server/*.js`: the server side, as a worker: the installed package's request handler and SSR runtime, and one
- *   module per `fyrqo` entry an example's server code imports, sharing one copy of the runtime;
- * - `rt/client/*.js`: the browser side: the DOM runtime, the client router and the `fyrqo` entries islands import;
+ * - `rt/server/*.js` for the preview worker, request handler and SSR runtime;
+ * - `rt/client/*.js` for the DOM runtime, router and console bridge;
+ * - `rt/shared/*.js` for the entries both sides can import, with shared chunks in `rt/`;
  * - `rt/playground.js`: the page side, with the code editor (CodeMirror 6), loaded only on /playground;
  * - `rt/host.js` and `host.html`: the preview's host (src/playground/host.ts), framed by the playground page;
  * - `sw.js`: the service worker that serves the preview at /playground/preview/.
@@ -17,7 +17,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path'
 import { brotliCompressSync } from 'node:zlib'
 import type { BunPlugin } from 'bun'
-import { CLIENT_ENTRIES, SERVER_ENTRIES } from '../src/playground/protocol.ts'
+import { RUNTIME_ENTRIES } from '../src/playground/protocol.ts'
 
 const root = join(import.meta.dir, '..')
 const fyrqoSrc = join(root, 'node_modules/fyrqo/src')
@@ -107,12 +107,13 @@ function entryFiles(dir: string, entries: Record<string, string>): string[] {
 }
 
 /** The island loader every page with islands inlines, built as `fyrqo build` builds it. */
-async function islandLoader(): Promise<string> {
+async function islandLoader(lifecycle: boolean): Promise<string> {
   const result = await Bun.build({
     entrypoints: [join(fyrqoSrc, 'dom/loader.ts')],
     target: 'browser',
     format: 'esm',
     minify: true,
+    define: { __FYRQO_ISLAND_LIFECYCLE__: String(lifecycle) },
     throw: false,
   })
   if (!result.success) throw new Error(result.logs.map(String).join('\n'))
@@ -150,33 +151,38 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
     define: defines,
   }
 
-  // The server side: one shared runtime for the runner and every entry an example imports.
-  const loader = await islandLoader()
+  // Shared modules have one URL. The worker and the preview still run in separate realms.
   await bundle({
     ...common,
+    root: scratch,
     entrypoints: [
-      join(root, 'src/playground/server-worker.ts'),
-      ...entryFiles(join(scratch, 'server'), SERVER_ENTRIES),
+      ...entryFiles(join(scratch, 'shared'), RUNTIME_ENTRIES.shared),
+      ...entryFiles(join(scratch, 'server'), {
+        ...RUNTIME_ENTRIES.server,
+        'server-worker': join(root, 'src/playground/server-worker.ts'),
+      }),
+      ...entryFiles(join(scratch, 'client'), {
+        ...RUNTIME_ENTRIES.client,
+        router: '@fyrqo/dom/router',
+      }),
     ],
-    outdir: join(rt, 'server'),
+    outdir: rt,
     splitting: true,
-    naming: { entry: '[name].js', chunk: 'c-[hash].js' },
-    define: { ...defines, __PLAYGROUND_LOADER__: JSON.stringify(loader) },
+    naming: { entry: '[dir]/[name].js', chunk: 'c-[hash].js' },
+    define: {
+      ...defines,
+      __PLAYGROUND_LOADER__: JSON.stringify(await islandLoader(false)),
+      __PLAYGROUND_STATE_LOADER__: JSON.stringify(await islandLoader(true)),
+    },
     plugins: [configShim, fyrqoSource, resolver],
   })
-  // The browser side of the preview.
-  writeFileSync(join(scratch, 'router.ts'), "import '@fyrqo/dom/router'\n")
+  // The bridge reads document.currentScript before any app module runs. Keep it self-contained.
   await bundle({
     ...common,
-    entrypoints: [
-      ...entryFiles(join(scratch, 'client'), CLIENT_ENTRIES),
-      join(scratch, 'router.ts'),
-      join(root, 'src/playground/console-bridge.ts'),
-    ],
+    entrypoints: [join(root, 'src/playground/console-bridge.ts')],
     outdir: join(rt, 'client'),
-    splitting: true,
-    naming: { entry: '[name].js', chunk: 'c-[hash].js' },
-    plugins: [fyrqoSource, resolver],
+    format: 'iife',
+    naming: { entry: '[name].js' },
   })
   // The compiler, its parser's WebAssembly beside it.
   await bundle({

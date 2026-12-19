@@ -13,15 +13,15 @@
     "link-core": "bun scripts/link-core.ts",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "bun run content && tsc -p tsconfig.json",
+    "typecheck": "bun run content && fyrqo sync && tsc -p tsconfig.json && tsc -p tsconfig.playground.json",
     "test": "bun test scripts src",
     "e2e": "bun test e2e --timeout 120000"
   },
   "dependencies": {
-    "@prismora/elements": "^0.12.9",
-    "@prismora/fonts": "^0.12.9",
-    "@prismora/icons": "^0.12.9",
-    "fyrqo": "^0.18.0"
+    "@prismora/elements": "^0.13.0",
+    "@prismora/fonts": "^0.13.0",
+    "@prismora/icons": "^0.13.0",
+    "fyrqo": "^0.19.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

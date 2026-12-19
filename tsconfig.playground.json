@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/playground/server-worker.ts"],
+  "exclude": []
+}

@@ -5,7 +5,11 @@
  * server. It also serves the example's browser modules, compiled for the DOM, with their imports pointed at the
  * playground's runtime.
  */
-import { PREFERENCES_COOKIE, PREFERENCES_MAX_AGE } from 'fyrqo-src/config/defaults.ts'
+import {
+  ISLAND_LIFECYCLE,
+  PREFERENCES_COOKIE,
+  PREFERENCES_MAX_AGE,
+} from 'fyrqo-src/config/defaults.ts'
 import {
   type AppOptions,
   createHandler,
@@ -15,14 +19,13 @@ import {
 import { CookieJar } from './cookies.ts'
 import {
   APP_MODULES,
-  CLIENT_ENTRIES,
   type CompiledModule,
   isMessage,
   isRecord,
   type LogLine,
   type Place,
   RUNTIME,
-  SERVER_ENTRIES,
+  runtimeModule,
   type Specifier,
   toModules,
   toStrings,
@@ -43,6 +46,7 @@ import {
 
 /** The island loader, as `fyrqo build` builds it (scripts/build-playground.ts). */
 declare const __PLAYGROUND_LOADER__: string
+declare const __PLAYGROUND_STATE_LOADER__: string
 
 type Namespace = Record<string, unknown>
 
@@ -78,13 +82,6 @@ export function rewrite(code: string, imports: Specifier[], to: (spec: string) =
     at = s.end
   }
   return out + code.slice(at)
-}
-
-/** The runtime module for a `fyrqo` specifier, on the server or in the browser. */
-export function runtimeModule(spec: string, side: 'server' | 'client'): string | undefined {
-  const entries = side === 'server' ? SERVER_ENTRIES : CLIENT_ENTRIES
-  const name = Object.entries(entries).find(([, s]) => s === spec)?.[0]
-  return name ? `${RUNTIME}/${side}/${name}.js` : undefined
 }
 
 class LoadError extends Error {
@@ -211,9 +208,7 @@ async function importAll(
 }
 
 /** `navigation` of `fyrqo.config.ts`, read by running it (`defineConfig` returns what it is given). */
-function navigationOf(ns: Namespace | undefined): NonNullable<AppOptions['navigation']> {
-  const config: unknown = ns?.default
-  const n: unknown = isRecord(config) ? config.navigation : undefined
+function navigationOf(n: unknown): NonNullable<AppOptions['navigation']> {
   if (n === 'client' || n === 'document') return n
   if (!isRecord(n) || n.mode !== 'client') return 'document'
   const prefetch =
@@ -290,7 +285,14 @@ async function load(
     ...(f.error ? { error: boundary(f.error) } : {}),
     ...(f.notFound ? { notFound: boundary(f.notFound) } : {}),
   }))
-  const navigation = navigationOf(ns.get('fyrqo.config.ts'))
+  const settings = ns.get('fyrqo.config.ts')?.default
+  const config: Namespace = isRecord(settings) ? settings : {}
+  const app: Namespace = isRecord(config.app) ? config.app : {}
+  const lifecycle =
+    isRecord(app.islands) && typeof app.islands.lifecycle === 'boolean'
+      ? app.islands.lifecycle
+      : ISLAND_LIFECYCLE
+  const navigation = navigationOf(config.navigation ?? app.navigation)
   const client = navigation !== 'document'
   // `+loading` pages, rendered once: the client router shows them while the next page loads. The router matches the
   // address, which has the preview's prefix.
@@ -336,7 +338,7 @@ async function load(
     fallbacks,
     manifest: {
       islands,
-      loader: __PLAYGROUND_LOADER__,
+      loader: lifecycle ? __PLAYGROUND_STATE_LOADER__ : __PLAYGROUND_LOADER__,
       ...(css ? { css: { href: asset(base, build, 'app.css') } } : {}),
       ...(client ? { router: `${RUNTIME}/client/router.js`, build } : {}),
       ...(loading !== '[]' ? { loading: asset(base, build, 'loading.json') } : {}),

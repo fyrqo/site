@@ -106,8 +106,8 @@ export default defineConfig({
   // parser's WebAssembly, which the site's script-src rightly refuses to pages. A worker's policy is its script's
   // response's, and these scripts render no markup, so theirs is lifted; every page keeps the site's.
   headers: { '/playground/rt/*': { 'Content-Security-Policy': null }, ...PREVIEW_HEADERS },
-  // clientJs adds up every script of every page (each Prismora element is its own chunk, loaded only on pages with its
-  // tag). Why it moved, and by how much, is in each change's commit message.
+  // clientJs counts all pages and lazy chunks once. The playground tree and its menus share an import.
+  // The editor and preview runtimes have their own budget in scripts/build-playground.ts.
   // 82 KB until Fyrqo 0.11: its store gained RFC 0016's lifecycle, history, scopes and route rules, all carried by
   // every defineStore (fyrqo's own store budget went 1.76 → 5.33 KB). Measured on this site: 82.05 KB on 0.10.0,
   // 86.08 KB on 0.11, the growth all in the home demo's store island (Spark, 2.38 → 5.90 KB) and the router (+0.37).

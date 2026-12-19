@@ -11,18 +11,28 @@ three; `scripts/prismora-imports.test.ts` fails on an import of a name Prismora 
 
 ## How elements load
 
-The Elements island (`src/components/islands/Elements.tsx`) registers a tag when an instance approaches the
-viewport. Each entry in `src/lib/elements.ts` has its own dynamic import. On client navigation the island stops
-observing the previous page and looks up only outstanding tags. Until registration, Prismora's CSS styles the
-server-rendered markup. Search loads `pm-command` when it first opens. RFC 0027 proposes handling lazy
-registration in Fyrqo and is still a draft.
+The Elements island (`src/components/islands/Elements.tsx`) registers a tag when an instance
+approaches the viewport. `src/lib/elements.ts` maps tags to dynamic imports. The playground
+tree and its hidden file menu load together so the first pointer or keyboard action works.
+Search loads `pm-command` on first open. On client navigation the island stops observing
+the previous page. Prismora’s CSS styles server-rendered markup until registration.
 
-`src/app.css` loads the foundation, the generated theme and selected component stylesheets in that order.
-The generator sets `includeSurfaces: false` because the foundation already supplies the surface rules.
+`src/routes/+layout.tsx` imports the font sheets, `@prismora/elements/css/foundation-core.css`,
+`src/styles/theme.css` and `src/site.css` in that order. The foundation supplies the reset,
+layout and utilities. The last sheet imports selected components and the site’s own styles.
+The build checks local CSS imports after bundling.
 
-`bun run build` checks the total Brotli size of all client scripts against `budgets.clientJs` in `fyrqo.config.ts`.
-Changes to the total are recorded in commit messages. For a route's initial and deferred dependencies, run
-`bunx fyrqo build --report files` after the site build and inspect `.fyrqo/loading.json`.
+`prismora.json` tells the CLI where to read the configuration and write the generated CSS.
+`bun run theme` and `prismora theme build` generate the same complete theme, including
+surfaces and presets. Use `bunx @prismora/cli doctor --imports` to check setup, contrast
+and registration. The audit flags dynamic imports and paths outside the project as uncertain.
+Check those controls in the browser before changing which modules load on a page.
+
+`bun run build` checks all emitted client scripts against `budgets.clientJs`. The editor,
+compiler and preview bundles have their own check in `scripts/build-playground.ts`. Run
+`bunx fyrqo build --report files` to inspect each route’s initial and deferred dependencies
+in `.fyrqo/loading.json`. The [CLI guide](https://www.fyrqo.com/docs/cli#checking-individual-pages-in-ci)
+shows how to check individual pages in CI. Verify first loads in a cold browser session.
 
 ## Inventory
 
@@ -66,10 +76,12 @@ Changes to the total are recorded in commit messages. For a route's initial and 
 | Link preview images (og) | none | hand-built | Drawn at build time by satori, which runs no custom elements and no CSS variables (remaining: colours from the theme) |
 | Fonts, icons, theme | `@prismora/fonts`, `@prismora/icons`, `@prismora/elements/theme` | yes | `scripts/build-theme.ts` writes `src/styles/theme.css` from the brand seed |
 
-## Remaining
+## Current limits and proposals
 
-- Fyrqo: a client JS budget per page (an RFC), so the build checks what a reader pays rather than every page added up.
-- Fyrqo: lazy definition of custom elements (draft RFC 0027); the Elements island is the interim.
-- Bun's CSS bundler (1.4) cannot parse `@container scroll-state()`; Prismora keeps `.pm-sticky` in its own sheet
-  so the site can bundle `helpers.css`.
-- The og image's colours from the theme.
+- `budgets.clientJs` covers the complete script graph. A built-in per-page option remains a proposal.
+  Individual limits can use the detailed report as described above.
+- The Elements island handles lazy registration. RFC 0027 is a draft.
+- Prismora keeps sticky controls with scroll-state queries in a separate sheet. This site uses
+  Fyrqo’s native CSS bundler.
+- Link previews use `src/lib/brand.ts`, which also supplies the seed colours for `scripts/build-theme.ts`.
+  Using the generated palette in previews would change the artwork and remains a separate proposal.

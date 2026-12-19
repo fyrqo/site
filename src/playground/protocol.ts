@@ -159,24 +159,31 @@ export type FromHost =
 export const isMessage = (v: unknown): v is { type: string } & Record<string, unknown> =>
   typeof v === 'object' && v !== null && typeof Reflect.get(v, 'type') === 'string'
 
-/** The `fyrqo` entries an example's server code may import (and the SSR runtime the compiler emits): file → specifier. */
-export const SERVER_ENTRIES: Record<string, string> = {
-  fyrqo: 'fyrqo',
-  'fyrqo-server': 'fyrqo/server',
-  'fyrqo-store': 'fyrqo/store',
-  'fyrqo-openapi': 'fyrqo/openapi',
-  'fyrqo-navigation': 'fyrqo/navigation',
-  'fyrqo-fmt': 'fyrqo/fmt',
-  'fyrqo-config': 'fyrqo/config',
-  'ssr-runtime': '@fyrqo/server/runtime',
+/** Only the shared entry points are available in both the worker and a browser island. */
+export const RUNTIME_ENTRIES = {
+  shared: {
+    fyrqo: 'fyrqo',
+    'fyrqo-store': 'fyrqo/store',
+    'fyrqo-navigation': 'fyrqo/navigation',
+    'fyrqo-fmt': 'fyrqo/fmt',
+  },
+  server: {
+    'fyrqo-server': 'fyrqo/server',
+    'fyrqo-openapi': 'fyrqo/openapi',
+    'fyrqo-config': 'fyrqo/config',
+    'ssr-runtime': '@fyrqo/server/runtime',
+  },
+  client: { dom: '@fyrqo/dom' },
 }
-/** The same for islands (and the DOM runtime the compiler emits). */
-export const CLIENT_ENTRIES: Record<string, string> = {
-  fyrqo: 'fyrqo',
-  'fyrqo-store': 'fyrqo/store',
-  'fyrqo-navigation': 'fyrqo/navigation',
-  'fyrqo-fmt': 'fyrqo/fmt',
-  dom: '@fyrqo/dom',
+
+/** Resolve a specifier only within the preview runtime that can use it. */
+export function runtimeModule(spec: string, side: 'server' | 'client'): string | undefined {
+  const groups: (keyof typeof RUNTIME_ENTRIES)[] = ['shared', side]
+  for (const group of groups) {
+    const entry = Object.entries(RUNTIME_ENTRIES[group]).find(([, value]) => value === spec)
+    if (entry) return `${RUNTIME}/${group}/${entry[0]}.js`
+  }
+  return undefined
 }
 
 // ---- Narrowing what crosses a worker boundary (structured clones arrive as `unknown`) ----

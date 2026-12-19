@@ -252,8 +252,12 @@ test('Prismora elements load only where a page has them, and keep working across
   })
   const { page, errors } = await open(ctx, '/docs/signals')
   await page.waitForLoadState('networkidle')
-  // A docs page has no tabs: their chunk is not loaded.
-  expect(await page.evaluate(() => customElements.get('pm-tabs') === undefined)).toBe(true)
+  // Neither the home tabs nor the playground file controls belong on a docs page.
+  expect(
+    await page.evaluate(() =>
+      ['pm-tabs', 'pm-tree', 'pm-context-menu', 'pm-menu'].filter((tag) => customElements.get(tag)),
+    ),
+  ).toEqual([])
   /** Clicks a link to `path` and resolves once the router has finished rendering it. */
   const go = (path: string) =>
     page.evaluate(

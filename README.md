@@ -50,5 +50,15 @@ shared link waits for the reader to run it; an origin of its own (serving this s
 preview's code away from the site's cookies, storage and pages, and `fyrqo.config.ts` sets the
 headers that let the two frame each other.
 
+The preview reads `navigation` (also available as `app.navigation`) and `app.islands.lifecycle`
+from `fyrqo.config.ts`. A top-level `navigation` value takes precedence. The preview picks
+the matching compiled island loader. Run `fyrqo build` in a downloaded project for build
+options such as `css.split: 'layout'`. Shared runtime modules have one URL across the worker
+and the preview frame. Each has its own module instances and its own list of allowed imports.
+
+`bun run typecheck` syncs the site’s routes and asset declarations. It checks the preview
+server separately with `tsconfig.playground.json` because a visitor can add routes that
+do not exist on the documentation site. Both checks inherit the same strict settings.
+
 The build output is `dist/static`; CI uploads it as an artifact. Deployment is set up separately
 for the chosen host.

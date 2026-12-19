@@ -1,7 +1,7 @@
 /**
  * Checks the built site (dist/static) and fails the build on what a reader or a crawler would trip over:
  *   - an internal link, asset, form, frame, srcset candidate, canonical or `#anchor` that points to nothing, on every
- *     page (the 404 and error pages too), relative links resolved against their page, and `url()` in the stylesheets;
+ *     page (the 404 and error pages too), relative links resolved against their page, and stylesheet imports and assets;
  *   - a page (not an error page) without a link preview image, or one whose image isn't a PNG in the output;
  *   - a page that is not an older docs page or an error page and is not indexable, not in sitemap.xml, or without a
  *     canonical link to itself;
@@ -297,15 +297,16 @@ export function checkOutput(dir: string): string[] {
     }
   }
 
-  // The stylesheets' url()s: fonts and images the CSS loads.
+  // A missed @import can point at a source file that was never published.
+  const references = /url\(\s*['"]?([^'")]+)['"]?\s*\)|@import\s+['"]([^'"]+)['"]/gi
   for (const f of readdirSync(dir, { recursive: true }).map(String)) {
     if (!f.endsWith('.css')) continue
     const from = `/${f}`
-    for (const m of read(f).matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
-      const u = m[1] ?? ''
+    for (const m of read(f).matchAll(references)) {
+      const u = m[1] ?? m[2] ?? ''
       if (u.startsWith('data:') || u.startsWith('#')) continue
       const ref = internal(u, from)
-      if (ref && !resolves(dir, ref.path)) problems.push(`${from}: broken url(${u})`)
+      if (ref && !resolves(dir, ref.path)) problems.push(`${from}: broken ${m[0]}`)
     }
   }
 

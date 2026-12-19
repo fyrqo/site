@@ -13,7 +13,7 @@ import { devices } from 'playwright-core'
 import { readExamples } from '../scripts/playground-examples.ts'
 import { docs } from '../src/generated/docs.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
-import { projectFiles } from '../src/playground/project.ts'
+import { encodeShared, projectFiles } from '../src/playground/project.ts'
 import { isHostPath } from '../src/playground/protocol.ts'
 import {
   appFrame,
@@ -147,6 +147,7 @@ test('playground: an example compiles and runs in the browser, its island hydrat
   // The counter is an island: its click handler came from the compiled module, served from the page's own workers.
   await frame.getByText('+', { exact: true }).click()
   await shows(page, 'doubled: 4')
+  expect(await frame.locator('fyrqo-island').first().getAttribute('data-fyrqo-state')).toBeNull()
   // Edit the page: the preview follows without a reload of the playground.
   await fileItem(page, 'src/routes/+page.tsx').click()
   await page
@@ -206,6 +207,33 @@ test('playground: the form example posts to its action, which validates and redi
   expect(await page.inputValue('#pg-url')).toBe('/thanks?email=ada%40example.com')
   expect(errors).toEqual([])
   await ctx.close()
+})
+
+test('playground: a shared example can opt into island lifecycle reporting', async () => {
+  const counter = examples.find((example) => example.id === 'counter')
+  if (!counter) throw new Error('Missing counter example')
+  const config = `import { defineConfig } from 'fyrqo/config'
+export default defineConfig({ app: { navigation: 'client', islands: { lifecycle: true } } })`
+  const code = await encodeShared({
+    example: counter.id,
+    files: { ...counter.files, 'fyrqo.config.ts': config },
+    open: 'fyrqo.config.ts',
+  })
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  try {
+    const { page, errors } = await open(ctx, `/playground#example=${counter.id}&${code}`)
+    await page.locator('#pg-shared-run').click()
+    const frame = await preview(page)
+    await frame.getByText('+', { exact: true }).click()
+    await shows(page, 'doubled: 4')
+    expect(await frame.locator('script[src$="/client/router.js"]').count()).toBe(1)
+    expect(await frame.locator('fyrqo-island').first().getAttribute('data-fyrqo-state')).toBe(
+      'ready',
+    )
+    expect(unexpected(errors)).toEqual([])
+  } finally {
+    await ctx.close()
+  }
 })
 
 test('playground: a shared link opens the same files, in another tab', async () => {

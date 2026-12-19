@@ -115,7 +115,7 @@ describe('checkOutput', () => {
       canonical('/docs'),
       '<a href="/docs/signals#nope">x</a><a href="/docs/100%">y</a><form action="/send"></form>',
     )
-    s.put('_fyrqo/site.css', 'a{background:url(/font.woff2)}')
+    s.put('_fyrqo/site.css', '@layer base;@import "./missing.css";a{background:url(/font.woff2)}')
     expect(checkOutput(s.dir).sort()).toEqual(
       [
         '/404: broken link /gone',
@@ -124,6 +124,7 @@ describe('checkOutput', () => {
         '/docs: broken link /docs/100%',
         '/docs: broken link /send',
         '/_fyrqo/site.css: broken url(/font.woff2)',
+        '/_fyrqo/site.css: broken @import "./missing.css"',
         '/docs/signals: broken anchor /docs#a',
       ].sort(),
     )
