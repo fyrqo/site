@@ -24,7 +24,7 @@
     "fyrqo": "^0.19.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-javascript": "^6.2.5",
@@ -32,19 +32,19 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
-    "@fontsource/inter": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
     "@fontsource/space-grotesk": "^5.3.1",
     "@lezer/highlight": "^1.2.5",
-    "@oxc-parser/binding-wasm32-wasip1": "0.162.0",
+    "@oxc-parser/binding-wasm32-wasip1": "0.163.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@types/bun": "^1.4.5",
-    "magic-string": "^1.4.5",
-    "marked": "^18.4.1",
-    "oxc-parser": "^0.162.0",
-    "playwright-core": "^1.65.2",
-    "satori": "^0.64.3",
+    "magic-string": "^1.5.1",
+    "marked": "^18.4.2",
+    "oxc-parser": "^0.163.0",
+    "playwright-core": "^1.66.1",
+    "satori": "^0.67.1",
     "shiki": "^4.6.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "bun": ">=1.4.0"
