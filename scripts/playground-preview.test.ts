@@ -6,7 +6,7 @@ import {
   SHARED_MAX_FILES,
   safePath,
 } from '../src/playground/project.ts'
-import { appPath, isFromHost, isToHost } from '../src/playground/protocol.ts'
+import { appPath, isFromHost, isToHost, RUNTIME } from '../src/playground/protocol.ts'
 import { bridgeTag, prefixLinks, safeCut } from '../src/playground/rewrite.ts'
 
 const base = '/playground/preview/abc'
@@ -15,13 +15,13 @@ describe("the preview keeps the app's links in its prefix", () => {
   test('URL attributes, srcset candidates and a refresh meta, not //hosts, the runtime or the preview itself', () => {
     const html = `<a href="/about">a</a><img src="/a.png" srcset="/a.png 1x, /b.png 2x" alt="">
 <form action="/send"></form><video poster="/p.jpg"></video><meta http-equiv="refresh" content="0;url=/next">
-<a href="//cdn.example/x">c</a><script src="/playground/rt/client/router.js"></script><a href="${base}/x">d</a>`
+<a href="//cdn.example/x">c</a><script src="${RUNTIME}/client/router.js"></script><a href="${base}/x">d</a>`
     const out = prefixLinks(html, base)
     for (const path of ['/about', '/a.png', '/send', '/p.jpg', '/next'])
       expect(out).toContain(`${base}${path}`)
     expect(out).toContain(`srcset="${base}/a.png 1x, ${base}/b.png 2x"`)
     expect(out).toContain('href="//cdn.example/x"')
-    expect(out).toContain('src="/playground/rt/client/router.js"')
+    expect(out).toContain(`src="${RUNTIME}/client/router.js"`)
     expect(out).toContain(`href="${base}/x"`)
     expect(out).not.toContain(`${base}${base}`)
   })
@@ -38,7 +38,7 @@ describe("the preview keeps the app's links in its prefix", () => {
   })
   test('the bridge tag carries the base and the cookies, escaped', () => {
     expect(bridgeTag(base, '[{"name":"a&b"}]')).toBe(
-      `<script src="/playground/rt/client/console-bridge.js" data-base="${base}" data-cookies="[{&quot;name&quot;:&quot;a&amp;b&quot;}]"></script>`,
+      `<script src="${RUNTIME}/client/console-bridge.js" data-base="${base}" data-cookies="[{&quot;name&quot;:&quot;a&amp;b&quot;}]"></script>`,
     )
   })
   test("the app's path of a preview address, hash and query kept", () => {

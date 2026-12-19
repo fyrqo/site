@@ -2,10 +2,10 @@
  * The preview's HTML, rewritten as the server worker sends it: root-relative links pointed at the preview's prefix,
  * cut between chunks only where no tag is split, and the console bridge's tag. Pure functions, tested on their own.
  */
-import { PREVIEW, RUNTIME } from './protocol.ts'
+import { PREVIEW, RUNTIME, RUNTIME_ROOT } from './protocol.ts'
 
 /** A root-relative path of the app: not `//host`, not the playground's runtime, not already in the preview. */
-const APP_PATH = `\\/(?!\\/|${RUNTIME.slice(1)}/|${PREVIEW.slice(1)}/)`
+const APP_PATH = `\\/(?!\\/|${RUNTIME_ROOT.slice(1)}/|${PREVIEW.slice(1)}/)`
 /** URL attributes whose root-relative value is a page or file of the app (srcset's candidates each). */
 const URL_ATTRIBUTE = new RegExp(
   `(\\s(?:href|src|action|formaction|poster|data)=["'])${APP_PATH}`,

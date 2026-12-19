@@ -4,7 +4,7 @@
  * the built handler (the download the playground offers, so the zip builds too), and in the browser, its key content
  * and one interaction.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,7 +14,7 @@ import { readExamples } from '../scripts/playground-examples.ts'
 import { docs } from '../src/generated/docs.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
 import { encodeShared, projectFiles } from '../src/playground/project.ts'
-import { isHostPath } from '../src/playground/protocol.ts'
+import { isHostPath, RUNTIME } from '../src/playground/protocol.ts'
 import {
   appFrame,
   browser as chrome,
@@ -209,7 +209,15 @@ test('playground: the form example posts to its action, which validates and redi
   await ctx.close()
 })
 
-test('playground: a shared example can opt into island lifecycle reporting', async () => {
+test('playground: fixed entry names revalidate before they can import a previous build’s chunks', async () => {
+  for (const entry of ['server/server-worker.js', 'shared/fyrqo.js', 'client/router.js']) {
+    const response = await fetch(`${origin}${RUNTIME}/${entry}`, { method: 'HEAD' })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toContain('no-cache')
+  }
+})
+
+test('playground: a shared example handles the first click while the router loads', async () => {
   const counter = examples.find((example) => example.id === 'counter')
   if (!counter) throw new Error('Missing counter example')
   const config = `import { defineConfig } from 'fyrqo/config'
@@ -220,18 +228,29 @@ export default defineConfig({ app: { navigation: 'client', islands: { lifecycle:
     open: 'fyrqo.config.ts',
   })
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const resume = Promise.withResolvers<void>()
   try {
     const { page, errors } = await open(ctx, `/playground#example=${counter.id}&${code}`)
+    let pending = false
+    await ctx.route(`**${RUNTIME}/client/router.js`, async (route) => {
+      pending = true
+      await resume.promise
+      await route.continue()
+    })
     await page.locator('#pg-shared-run').click()
     const frame = await preview(page)
+    await until(page, async () => pending, 'the router request')
     await frame.getByText('+', { exact: true }).click()
     await shows(page, 'doubled: 4')
     expect(await frame.locator('script[src$="/client/router.js"]').count()).toBe(1)
-    expect(await frame.locator('fyrqo-island').first().getAttribute('data-fyrqo-state')).toBe(
-      'ready',
-    )
+    const island = frame.locator('fyrqo-island').first()
+    expect(await island.getAttribute('data-fyrqo-state')).toBe('ready')
+    resume.resolve()
+    await frame.waitForLoadState('load')
+    expect(await island.textContent()).toContain('doubled: 4')
     expect(unexpected(errors)).toEqual([])
   } finally {
+    resume.resolve()
     await ctx.close()
   }
 })
@@ -772,6 +791,9 @@ const ASK: Record<string, Ask[]> = {
 const ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
 /** Headers that differ by design: caching validators, dates, lengths, timings. */
 const UNCOMPARED = new Set(['etag', 'date', 'content-length', 'server-timing'])
+const BRIDGE = new RegExp(
+  `<script src="${RUNTIME}/client/console-bridge\\.js" data-base="" data-cookies="[^"]*"></script>`,
+)
 
 interface Answer {
   status: number
@@ -788,7 +810,7 @@ interface Answer {
 function same(html: string, base = ''): string {
   return html
     .replaceAll(base, '')
-    .replace(/<script src="\/playground\/rt\/client\/console-bridge\.js"[^>]*><\/script>/, '')
+    .replace(BRIDGE, '')
     .replace(/data-c="[^"]*"/g, 'data-c=""')
     .replace(/<style>@view-transition[^<]*<\/style>/, '')
     .replace(/<link rel="stylesheet" href="\/_app\/app\.css\?build=\d+">/, '')
@@ -802,17 +824,14 @@ function same(html: string, base = ''): string {
 /** The examples as their folders hold them now (the build the preview runs has just read the same). */
 const examples = readExamples(docs)
 
-/** The examples' build folders, removed once the file is done. */
 const builds: string[] = []
-afterAll(() => {
-  for (const dir of builds) rmSync(dir, { recursive: true, force: true })
-})
 
 /** The example's download, built with `fyrqo build` in a folder of its own; its handler answers each request. */
 async function built(id: string): Promise<(ask: Ask) => Promise<Answer>> {
   const ex = examples.find((e) => e.id === id)
   if (!ex) throw new Error(`no example ${id}`)
   const dir = mkdtempSync(join(tmpdir(), `fyrqo-${id}-`))
+  builds.push(dir)
   for (const [file, text] of Object.entries(projectFiles(`fyrqo-${id}`, ex.files, FYRQO_VERSION))) {
     const path = join(dir, file)
     await Bun.write(path, text)
@@ -828,7 +847,6 @@ async function built(id: string): Promise<(ask: Ask) => Promise<Answer>> {
   const app: unknown = await import(join(dir, 'dist/server/entry.js'))
   const handler = typeof app === 'object' && app !== null ? Reflect.get(app, 'handler') : undefined
   if (typeof handler !== 'function') throw new Error(`${id}: no handler`)
-  builds.push(dir)
   return async (ask) => {
     const res: unknown = await handler(
       new Request(`http://localhost${ask.path}`, {
@@ -889,6 +907,12 @@ async function previewed(frame: Frame, base: string, ask: Ask): Promise<Answer> 
 }
 
 describe('playground examples render what fyrqo build renders', () => {
+  // A failed comparison must also release its browser workers and temporary build.
+  afterEach(async () => {
+    for (const dir of builds.splice(0)) rmSync(dir, { recursive: true, force: true })
+    for (const context of browser.contexts()) await context.close()
+  })
+
   for (const ex of examples)
     test(ex.id, async () => {
       const real = await built(ex.id)
@@ -919,7 +943,6 @@ describe('playground examples render what fyrqo build renders', () => {
         if (!ask.varies) expect(same(got.body, base)).toBe(same(want.body))
       }
       expect(unexpected(errors, /40\d|50\d/)).toEqual([])
-      await ctx.close()
     }, 60_000)
 
   test('every example is asked, and only examples are', () => {

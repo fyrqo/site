@@ -96,7 +96,9 @@ export interface LogLine {
 /** The preview's address prefix: `/playground/preview/<session>`, which the service worker serves. */
 export const PREVIEW = '/playground/preview'
 /** Where the playground's prebuilt workers and runtimes are served (scripts/build-playground.ts). */
-export const RUNTIME = '/playground/rt'
+export const RUNTIME_ROOT = '/playground/rt'
+/** Stable names revalidate on each visit. The chunks they import are named by content. */
+export const RUNTIME = `${RUNTIME_ROOT}/entry`
 /** Browser modules of the example, under the preview's prefix. */
 export const APP_MODULES = '/_app/'
 /**
