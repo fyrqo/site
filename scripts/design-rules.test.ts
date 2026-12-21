@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { compare, files, MEASURES, type Measures, RECORD_FILE, record } from './design-rules.ts'
+import {
+  compare,
+  files,
+  hasGlobalRule,
+  MEASURES,
+  type Measures,
+  RECORD_FILE,
+  record,
+} from './design-rules.ts'
 
 const root = join(import.meta.dir, '..')
 const recorded: unknown = JSON.parse(readFileSync(join(root, RECORD_FILE), 'utf8'))
@@ -41,4 +49,13 @@ test('the scan reads files in path order, so the record is the same on every mac
   const list = files(join(root, 'src'), '.tsx')
   expect(list.length).toBeGreaterThan(10)
   expect(list).toEqual([...list].sort())
+})
+
+test('document state selects global utilities without counting local descendants', () => {
+  const css = ':where(:root:not([data-mode]) .pm-a, :root[data-mode] .pm-b) { display: none }'
+  expect(hasGlobalRule(css, 'pm-a')).toBe(true)
+  expect(hasGlobalRule(css, 'pm-b')).toBe(true)
+  expect(hasGlobalRule(':root[data-mode] .header .pm-a {}', 'pm-a')).toBe(false)
+  expect(hasGlobalRule(':where(.header .pm-a) {}', 'pm-a')).toBe(false)
+  expect(hasGlobalRule(':root[data-mode] .pm-a-more {}', 'pm-a')).toBe(false)
 })

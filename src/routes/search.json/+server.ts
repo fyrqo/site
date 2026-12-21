@@ -7,11 +7,17 @@ import { CACHE_SHORT } from '../../lib/llms.ts'
 // Index these alongside the guide's headings, outside the initial page and client bundle.
 const subjects: Record<string, string[]> = {
   ai: ['MCP', 'llms.txt'],
-  services: ['named apps', '--app', '--all'],
+  services: ['named apps', '--all', '--service', '--parallel'],
+  'api-mode': ['--include', '--exclude', 'backend.routes', 'API-only'],
+  'blue-green': ['blue green', 'deploy', 'rollback', 'traffic switch', 'drain', 'SEV-SNP'],
+  budgets: ['budgets.routes', 'pageJs', 'loading phases'],
+  elements: ['custom elements', 'web components', 'on:event', 'customElements'],
+  grpc: ['Connect', 'Protobuf', 'gRPC', 'unaryRpc'],
+  realtime: ['WebTransport', 'WebRTC', 'WebSocket', 'SSE'],
   islands: ['island lifecycle'],
   styling: ['css.split', 'css.shared', 'css.warnConflicts'],
   containers: ['server.reserve', 'server.reserveInterval'],
-  deployment: ['compression', 'Brotli'],
+  deployment: ['compression', 'Brotli', 'HTTP/3', 'QUIC', 'tls.http3'],
 }
 
 function identifiers(id: string) {

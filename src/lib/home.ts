@@ -106,7 +106,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'everywhere',
     doc: 'deployment',
     title: 'Runs everywhere',
-    body: `One web-standard Request → Response handler. Adapters for ${hostsFor('ts')}.`,
+    body: `Deploy to ${hostsFor('ts')}. Enable HTTP/3 on Bun or Rust, or switch traffic between two releases with the built-in blue-green TCP proxy.`,
   },
   {
     art: 'lighthouse',
@@ -130,7 +130,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'budgets',
     doc: 'budgets',
     title: 'Budgets that fail CI',
-    body: 'Every bundle has a brotli budget. Go over it and the build fails, so the numbers on this page stay true.',
+    body: 'Limit compressed JavaScript and CSS by route. Set separate budgets for initial, deferred, interaction and dynamically imported scripts.',
   },
   {
     art: 'styling',
@@ -154,13 +154,13 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'api',
     doc: 'openapi',
     title: 'APIs with OpenAPI 3.2',
-    body: 'Describe an endpoint once with s.* schemas: validated input, RFC 9457 errors, an OpenAPI document, a reference page and a typed client. Or run API-only.',
+    body: 'Get validation, docs and a typed client from one contract. Expose a POST contract over unary gRPC and Connect with Protobuf.',
   },
   {
     art: 'realtime',
     doc: 'realtime',
     title: 'Typed realtime',
-    body: 'Channels with typed events, RPC, rooms and presence over WebSocket or SSE, plus WebRTC signalling. One contract for the server and the browser.',
+    body: 'Use typed channels with WebSocket or SSE. Bring your own WebRTC peer engine or connect streams from a WebTransport host.',
   },
   {
     art: 'i18n',
@@ -227,10 +227,8 @@ export const FAQ = [
     a: 'In islands and browser code, any package. On the server, with the TypeScript runtime, too. For the Rust runtime, server code sticks to what can be compiled (Fyrqo’s built-ins cover data, fetch, formatting and validation), or pairs an npm package with a Rust crate per function.',
   },
   {
-    // As 0.10.0 has it. The next release replaces mode with route lists (backend.routes: { include: ['/api'] }, or
-    // --include /api at deploy time): rewrite this answer when the site moves to it.
     q: 'Can Fyrqo serve only an API?',
-    a: 'Yes. mode: api (or --mode api when the server starts) serves only endpoints, hooks, channels and the OpenAPI document, with CORS, from the same build. Use it for a separate frontend or a mobile app.',
+    a: 'Yes. Set backend.routes.include to ["/api"] for a project with endpoints under /api. A build with no pages leaves out the page renderer and island scripts. Use services to give each named app its own routes, plugins and CORS rules.',
   },
   {
     q: 'How do islands share state?',
@@ -238,7 +236,7 @@ export const FAQ = [
   },
   {
     q: 'Can I use React components?',
-    a: 'No. Fyrqo compiles TSX to its own tiny runtime, so React libraries won’t run. Plain DOM libraries and web components work inside islands, and CSS-only design systems like Prismora work everywhere.',
+    a: 'No. Fyrqo compiles TSX to its own tiny runtime, so React libraries won’t run. Use standard web components directly in TSX. The elements option loads registrations on pages that use them. This site uses Prismora.',
   },
   {
     q: 'Does it work without JavaScript?',

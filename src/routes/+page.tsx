@@ -165,7 +165,7 @@ export default function Home() {
           title="Write components. Get islands."
           lead="File routes, loaders, global stores and a one-line deploy target. All TypeScript."
         />
-        {/* Prismora tabs, one per snippet. Defined when they come into view (the Elements island); until then, and
+        {/* Prismora tabs, one per snippet. Defined when they come into view (Fyrqo); until then, and
             without JavaScript, every snippet shows, each under its file name. */}
         <pm-tabs class="pm-measure" label="Example code" align="center" data-reveal>
           <For each={TABS}>{(t) => <pm-tab>{t.label}</pm-tab>}</For>

@@ -32,7 +32,7 @@ test('an unknown URL answers 404', async () => {
 test('colour mode is the Prismora theme switch, saved and applied before first paint', async () => {
   const ctx = await browser.newContext({ colorScheme: 'light' })
   const { page, errors } = await open(ctx, '/')
-  // <pm-theme-switch>: its radios are in its shadow root, once the Elements island has defined it.
+  // <pm-theme-switch>: its radios are in its shadow root, once Fyrqo has defined it.
   await page.click('[data-test="site-header"] pm-theme-switch input[value="dark"]')
   await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark')
   // A second tab reads it before first paint (Prismora's no-flash script), and follows changes (ThemeController).
@@ -387,6 +387,54 @@ test('the header keeps the menu until the brand, navigation and actions fit', as
   }
 })
 
+test('the search shortcut and theme controls paint in place before islands load', async () => {
+  for (const platform of ['MacIntel', 'Linux x86_64']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 850 } })
+    const scripts = Promise.withResolvers<void>()
+    try {
+      await ctx.addInitScript((name) => {
+        Object.defineProperty(navigator, 'platform', { value: name })
+        localStorage.setItem('pm-theme', JSON.stringify({ mode: 'dark' }))
+      }, platform)
+      const page = await ctx.newPage()
+      await page.route('**/*', async (route) => {
+        if (route.request().resourceType() === 'script') await scripts.promise
+        await route.continue()
+      })
+      await page.goto(origin, { waitUntil: 'commit' })
+      const header = page.locator('[data-test="site-header"]')
+      const controls = header.locator('.pm-site-nav, .pm-search-trigger, pm-theme-switch')
+      const snapshot = () =>
+        controls.evaluateAll((elements) =>
+          elements.flatMap((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect()
+            return [left, top, width, height]
+          }),
+        )
+      await header.waitFor()
+      await page.evaluate(() => document.fonts.ready.then(() => {}))
+      const shortcut = header.locator('kbd')
+      const key = platform === 'MacIntel' ? '⌘K' : 'Ctrl K'
+      expect(await shortcut.locator('span:visible').textContent()).toBe(key)
+      const theme = header.locator('pm-theme-switch')
+      expect(await theme.locator('svg:visible').count()).toBe(3)
+      const original = await shortcut.elementHandle()
+      const before = await snapshot()
+      scripts.resolve()
+      await theme.locator('input[value="dark"]:checked').waitFor({ state: 'attached' })
+      expect(await original.evaluate((node) => node.isConnected)).toBe(true)
+      expect(await shortcut.locator('span:visible').textContent()).toBe(key)
+      const after = await snapshot()
+      expect(after.length).toBe(before.length)
+      for (const [index, value] of before.entries())
+        expect(Math.abs(value - (after[index] ?? NaN))).toBeLessThan(0.6)
+    } finally {
+      scripts.resolve()
+      await ctx.close()
+    }
+  }
+})
+
 test('the header controls share one height, and the home code tabs are centred', async () => {
   for (const viewport of [
     { width: 1440, height: 900 },
@@ -394,7 +442,7 @@ test('the header controls share one height, and the home code tabs are centred',
   ]) {
     const ctx = await browser.newContext({ viewport })
     const { page, errors } = await open(ctx, '/')
-    // On a wide screen the theme switch is in the header, defined by the Elements island (its radios are in its shadow
+    // On a wide screen the theme switch is in the header, defined by Fyrqo (its radios are in its shadow
     // root); on a phone it waits in the closed menu, and the header holds only search and the menu button.
     if (viewport.width > 1000) {
       await page
@@ -684,3 +732,34 @@ for (const device of ['Pixel 7', 'iPhone 15'] as const) {
     await ctx.close()
   })
 }
+
+test('a failed search index has a usable fallback while the command module is still loading', async () => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block' })
+  const pending = Promise.withResolvers<void>()
+  try {
+    const { page, errors } = await open(ctx, '/')
+    await page.waitForLoadState('networkidle')
+    await page.route('**/*.js', async (route) => {
+      await pending.promise
+      await route.continue()
+    })
+    // A deploy can return HTML for a missing index before the lazy module has even arrived.
+    await page.route('**/search.json', (route) => route.fulfill({ body: '<!doctype html>' }), {
+      times: 1,
+    })
+    const trigger = page.getByRole('button', { name: 'Search docs' })
+    await trigger.click()
+    const fallback = page.getByRole('alert').filter({ hasText: 'Search unavailable' })
+    await fallback.waitFor({ timeout: 4000 })
+    expect(await fallback.locator('a').getAttribute('href')).toBe('/docs')
+    expect(errors).toEqual([])
+    pending.resolve()
+    await page.keyboard.press('Escape')
+    await trigger.click()
+    await page.locator('pm-command dialog[open] input').waitFor()
+    expect(errors).toEqual([])
+  } finally {
+    pending.resolve()
+    await ctx.close()
+  }
+})

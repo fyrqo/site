@@ -120,13 +120,18 @@ export function findings(root: string): Record<keyof Measures, string[]> {
     .join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '')
   for (const [name, rel] of used) {
-    const leads = new RegExp(
-      `(?:^|[,{};]\\s*)(?:&\\s*[>+~]?\\s*)?(?::where\\(|:is\\()?[\\w-]*\\.${name}(?![\\w-])`,
-      'm',
-    )
-    if (!leads.test(css)) out.unstyledClasses.push(`${rel}: ${name}`)
+    if (!hasGlobalRule(css, name)) out.unstyledClasses.push(`${rel}: ${name}`)
   }
   return out
+}
+
+/** A root attribute can switch a global rule on or off for the entire document. */
+export function hasGlobalRule(css: string, name: string): boolean {
+  const rootState = String.raw`(?::root(?:\[[^\]{}]+\]|:not\(\[[^\]{}]+\]\))?\s+)?`
+  return new RegExp(
+    String.raw`(?:^|[,{};]\s*)(?:&\s*[>+~]?\s*)?(?::where\(|:is\()?${rootState}[\w-]*\.${name}(?![\w-])`,
+    'm',
+  ).test(css)
 }
 
 /** Static CSS imports of the root layout, in cascade order. */

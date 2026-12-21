@@ -1,3 +1,4 @@
+import { themeSwitchFallback } from '@prismora/elements/theme'
 import { menu } from '@prismora/icons'
 import { github } from '@prismora/icons/brands'
 import { For } from 'fyrqo'
@@ -34,7 +35,7 @@ export function SiteHeader(props: { url: URL }) {
         </nav>
         <div class="pm-site-actions">
           <Search client:idle />
-          <pm-theme-switch class="pm-site-wide" />
+          <pm-theme-switch class="pm-site-wide" innerHTML={themeSwitchFallback()} />
           <a
             class="pm-button pm-site-wide"
             data-variant="ghost"

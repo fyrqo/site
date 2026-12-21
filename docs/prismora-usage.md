@@ -11,10 +11,11 @@ three; `scripts/prismora-imports.test.ts` fails on an import of a name Prismora 
 
 ## How elements load
 
-The Elements island (`src/components/islands/Elements.tsx`) registers a tag when an instance
-approaches the viewport. `src/lib/elements.ts` maps tags to dynamic imports. The playground
-tree and its hidden file menu load together so the first pointer or keyboard action works.
-Search loads `pm-command` on first open. On client navigation the island stops observing
+Fyrqo registers each element when it approaches the viewport. The `elements` setting reads
+the module paths from `src/lib/elements.ts`. The theme module shares one controller across switches and navigations. The playground
+loads its file menu with the tree so the first pointer or keyboard action works. The splitter
+and segmented control share a module because both control the same panes.
+Search loads `pm-command` and its icons on first open. On client navigation Fyrqo stops observing
 the previous page. Prismora’s CSS styles server-rendered markup until registration.
 
 `src/routes/+layout.tsx` imports the font sheets, `@prismora/elements/css/foundation-core.css`,
@@ -80,7 +81,7 @@ shows how to check individual pages in CI. Verify first loads in a cold browser 
 
 - `budgets.clientJs` covers the complete script graph. A built-in per-page option remains a proposal.
   Individual limits can use the detailed report as described above.
-- The Elements island handles lazy registration. RFC 0027 is a draft.
+- Fyrqo handles lazy registration with the `elements` configuration (RFC 0027).
 - Prismora keeps sticky controls with scroll-state queries in a separate sheet. This site uses
   Fyrqo’s native CSS bundler.
 - Link previews use `src/lib/brand.ts`, which also supplies the seed colours for `scripts/build-theme.ts`.

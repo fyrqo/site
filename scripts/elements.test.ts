@@ -1,5 +1,5 @@
 /**
- * Every Prismora element the site writes is defined somewhere: by the Elements island's map (src/lib/elements.ts) or
+ * Every Prismora element the site writes is defined somewhere: by Fyrqo's elements map (src/lib/elements.ts) or
  * by a static import. A tag missing from both stays the server's markup, without its behaviour, and nothing else
  * notices.
  */
