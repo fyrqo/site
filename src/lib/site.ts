@@ -57,6 +57,8 @@ export const FOOTER: { title: string; links: FooterLink[] }[] = [
     links: [
       { doc: 'introduction' },
       { doc: 'quick-start' },
+      { doc: 'ai' },
+      { doc: 'cli' },
       { doc: 'islands' },
       { doc: 'state-management' },
       { doc: 'navigation' },
@@ -71,6 +73,7 @@ export const FOOTER: { title: string; links: FooterLink[] }[] = [
       { doc: 'runtimes' },
       { doc: 'rust-backend' },
       { doc: 'apps' },
+      { doc: 'services' },
       { doc: 'caching' },
       { doc: 'budgets' },
     ],
