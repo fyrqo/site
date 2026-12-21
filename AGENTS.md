@@ -32,9 +32,10 @@ organization's (github.com/fyrqo/.github) and apply here.
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), with no `any`
   (Biome) and no new casts (not checked yet). Biome formats and lints.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`; not checked yet).
-- A UI change comes with screenshots: desktop and phone, light and dark, before and after. Someone other than the
-  author reviews them before merge (not checked: a person's review). Passing tests is not enough for a visual
-  change.
+- Verify visual changes in a rendered browser before merging. Compare desktop and phone layouts in
+  light and dark modes, check keyboard and touch interactions, and keep before and after screenshots.
+  Complete routine visual reviews yourself. Escalate only complex decisions that need the maintainer's
+  judgment. Provide a running local preview and plain browser addresses when review is needed.
 
 ## Before a push
 

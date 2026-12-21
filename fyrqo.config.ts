@@ -1,9 +1,11 @@
 import { noFlashScript } from '@prismora/elements/theme'
+import { APPLE_KEYS_SCRIPT } from '@prismora/elements/utils'
 import { CODE_VARIANTS_KEY, codeVariantScript } from '@prismora/elements/utils/code-variants'
 import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'
 import { securityHeaders } from 'fyrqo/plugins'
 import { BRAND } from './src/lib/brand.ts'
+import { DEFINITIONS } from './src/lib/elements.ts'
 import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
 import { HOST, RUNTIME } from './src/playground/protocol.ts'
 
@@ -51,6 +53,7 @@ const CARRY_THEME = `<script>try{if(!localStorage.getItem('pm-theme')){var p=JSO
 const PAGE_TURN = `<script>(function(r,t){var d=document,wait=function(){var p=d.createElement('i');p.style.transitionDuration='calc(var(--pm-duration-fast) + var(--pm-duration-moderate))';d.body.append(p);var s=parseFloat(getComputedStyle(p).transitionDuration)||0;p.remove();return s*1000+50};d.addEventListener('fyrqo:navigate-start',function(){clearTimeout(t);r.setAttribute('data-page-transition','')});d.addEventListener('fyrqo:navigate-end',function(){clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-transition')},wait())});new MutationObserver(function(){var n=r.getAttribute('data-nav');n?r.setAttribute('data-busy',n==='submitting'?'':'Loading…'):r.removeAttribute('data-busy')}).observe(r,{attributes:true,attributeFilter:['data-nav']})})(document.documentElement)</script>`
 
 export default defineConfig({
+  elements: DEFINITIONS,
   // No noTransform: Cloudflare would stop compressing every response. The analytics beacon is off in the dashboard.
   adapter: staticAdapter(),
   // TS runtime only: pages read icon data from npm packages on the server.
@@ -77,7 +80,7 @@ export default defineConfig({
     head: [
       // Colour mode and surface are Prismora's: its script applies the saved ones (ThemeController) before first paint.
       CARRY_THEME,
-      `<script>${noFlashScript}</script>`,
+      `<script>${noFlashScript};${APPLE_KEYS_SCRIPT}</script>`,
       // The version of a code example the reader chose (TSX or JSX), on every code block before first paint.
       CARRY_CODE_LANG,
       `<script>${codeVariantScript}</script>`,

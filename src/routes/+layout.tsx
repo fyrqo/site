@@ -5,7 +5,6 @@ import '@prismora/elements/css/foundation-core.css'
 import '../styles/theme.css'
 import '../site.css'
 import type { LayoutProps } from 'fyrqo'
-import { Elements } from '../components/islands/Elements.tsx'
 import { SiteFooter } from '../components/SiteFooter.tsx'
 import { SiteHeader } from '../components/SiteHeader.tsx'
 import { isApp, TAGLINE } from '../lib/site.ts'
@@ -31,7 +30,6 @@ export default function Layout(props: LayoutProps) {
       )}
       <main id="main">{props.children}</main>
       {app ? null : <SiteFooter />}
-      <Elements client:idle />
     </div>
   )
 }

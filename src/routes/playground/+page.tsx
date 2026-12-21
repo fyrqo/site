@@ -371,9 +371,9 @@ export default function PlaygroundPage() {
       <pm-splitter
         class="pm-pane-body"
         id="pg-side-split"
-        position="20"
-        min="14"
-        max="40"
+        position={20}
+        min={14}
+        max={40}
         label="Examples"
         flush
       >
@@ -447,9 +447,9 @@ export default function PlaygroundPage() {
             class="pm-pane-body"
             id="pg-term-split"
             orientation="vertical"
-            position="72"
-            min="20"
-            max="90"
+            position={72}
+            min={20}
+            max={90}
             label="Editor and preview"
             flush
           >
@@ -457,9 +457,9 @@ export default function PlaygroundPage() {
               <pm-splitter
                 class="pm-pane-body"
                 id="pg-split"
-                position="50"
-                min="20"
-                max="80"
+                position={50}
+                min={20}
+                max={80}
                 label="Code"
                 flush
               >

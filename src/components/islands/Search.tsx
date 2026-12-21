@@ -1,58 +1,33 @@
 import type { CommandItem, PmCommand } from '@prismora/elements/command'
-import { arrowRight, fileText, search } from '@prismora/icons'
+import { search } from '@prismora/icons'
 import { onMount } from 'fyrqo'
 import { navigate } from 'fyrqo/navigation'
+import type { Entry } from '../../lib/search-items.ts'
 import { Icon } from '../Icon.tsx'
 
-/** A page of `/search.json` (src/routes/search.json). */
-interface Entry {
-  url: string
-  title: string
-  section: string
-  description: string
-  headings: string[]
-}
-
-/**
- * A docs page as a palette item: its section over its title, its description under it, a page icon before and an
- * arrow after (the palette's `group-display="inline"` keeps the best match first instead of grouping by section).
- * Found by its headings too, the words a reader looks for.
- */
-const item = (e: Entry): CommandItem => ({
-  value: e.url,
-  label: e.title,
-  group: e.section,
-  description: e.description,
-  icon: fileText.name,
-  iconEnd: arrowRight.name,
-  keywords: e.headings,
-  href: e.url,
-})
-
+// The custom element upgrades in place when search first opens.
 const isCommand = (el: unknown): el is PmCommand =>
   el instanceof HTMLElement && el.localName === 'pm-command'
 
 /**
  * Docs search: Prismora's command palette (`<pm-command>`) over `/search.json`. The element and the index are both
- * loaded when search is first opened (⌘K / Ctrl+K, `/`, or the button), not before: most visits never search.
- * A chosen page opens through Fyrqo's client router. `fill`: the button takes the room its row leaves (a side bar), its text giving way when there is little.
+ * loaded when search first opens through a keyboard shortcut or the search button.
+ * Selected pages use client navigation. With `fill`, the label shrinks to fit a narrow row.
  */
 export function Search(props: { fill?: boolean }) {
   let palette: PmCommand | undefined
+  let fallback: HTMLElement | undefined
   let ready: Promise<void> | undefined
-  let key: HTMLElement | undefined
   // A failed load (offline, a deploy under way) is not kept: the next open tries again.
   const load = (): Promise<void> =>
     (ready ??= Promise.all([
-      import('@prismora/elements/command'),
-      import('@prismora/elements/icon'),
+      import('../../lib/search-items.ts'),
       fetch('/search.json').then((r): Promise<Entry[]> => {
         if (!r.ok) throw new Error(`search.json: ${r.status}`)
         return r.json()
       }),
     ])
-      .then(([, { registerIcons }, entries]) => {
-        registerIcons([fileText, arrowRight])
+      .then(([{ item }, entries]) => {
         if (palette) palette.items = entries.map(item)
       })
       .catch((e: unknown) => {
@@ -63,10 +38,11 @@ export function Search(props: { fill?: boolean }) {
     try {
       await load()
     } catch {
-      // The palette opens anyway and says so, instead of a button that does nothing.
-      if (palette) palette.emptyText = 'Search is unavailable right now. Try again in a moment.'
+      // The index can fail before the command module defines show(). The fallback is native.
+      if (fallback?.isConnected) fallback.showPopover()
+      return
     }
-    palette?.show()
+    if (palette?.isConnected && !palette.open) palette.show()
   }
 
   onMount(() => {
@@ -85,22 +61,8 @@ export function Search(props: { fill?: boolean }) {
         void open()
       }
     }
-    // The palette would follow the link with a full page load (location.assign): the router takes it instead.
-    const onSelect = (e: CustomEvent<{ item: CommandItem }>) => {
-      const { href } = e.detail.item
-      if (!href) return
-      e.preventDefault()
-      void navigate(href)
-    }
-    // The shortcut as this platform writes it.
-    const apple = /mac|iphone|ipad/i.test(navigator.platform)
-    if (key && !apple) key.textContent = 'Ctrl K'
     document.addEventListener('keydown', onKey)
-    palette?.addEventListener('pm-select', onSelect)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      palette?.removeEventListener('pm-select', onSelect)
-    }
+    return () => document.removeEventListener('keydown', onKey)
   })
 
   return (
@@ -115,12 +77,30 @@ export function Search(props: { fill?: boolean }) {
       >
         <Icon data={search} />
         <span class="pm-search-trigger-text">Search docs</span>
-        <kbd class="pm-kbd" ref={(el) => (key = el)}>
-          ⌘K
+        <kbd class="pm-kbd">
+          <span class="pm-key-apple">⌘K</span>
+          <span class="pm-key-other">Ctrl K</span>
         </kbd>
       </button>
+      <div
+        class="pm-popover"
+        popover="auto"
+        role="alert"
+        ref={(el) => {
+          fallback = el
+        }}
+      >
+        Search unavailable. Try again or <a href="/docs">browse the docs</a>.
+      </div>
       {/* Its own shortcut is off (shortcut=""): the island's above also opens it before it is defined. */}
       <pm-command
+        on:pm-select={(event: CustomEvent<{ item: CommandItem }>) => {
+          const href = event.detail.item.href
+          if (href) {
+            event.preventDefault()
+            void navigate(href)
+          }
+        }}
         ref={(el) => {
           if (isCommand(el)) palette = el
         }}
