@@ -5,10 +5,10 @@
     "": {
       "name": "fyrqo-site",
       "dependencies": {
-        "@prismora/elements": "^0.14.1",
-        "@prismora/fonts": "^0.14.1",
-        "@prismora/icons": "^0.14.1",
-        "fyrqo": "^0.20.2",
+        "@prismora/elements": "^0.14.2",
+        "@prismora/fonts": "^0.14.2",
+        "@prismora/icons": "^0.14.2",
+        "fyrqo": "^0.20.3",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.6.10",
@@ -176,11 +176,11 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.162.0", "", {}, "sha512-SVukuGasuFVkkizEZzNKauDslMfxkN7zxH/62XF81EBwOutSbuiR+ZfhUNB5ub3qPou2Wdr0Pho2Q5fGal2hLQ=="],
 
-    "@prismora/elements": ["@prismora/elements@0.14.1", "", { "dependencies": { "@lit/reactive-element": "^2.1.0", "lit": "^3" }, "peerDependencies": { "@angular/core": ">=20", "@angular/forms": ">=20", "react": ">=18.2", "solid-js": ">=1.8", "svelte": ">=5.25.6", "vue": ">=3.3" }, "optionalPeers": ["@angular/core", "@angular/forms", "react", "solid-js", "svelte", "vue"] }, "sha512-lDhfxI2c9XdRv+ONHUwr36ed/z528ivB6+4bvgflcfP2icRRnFM0aJzKoWP5rEXJkWskGbbzGZT3BUi4TEL3pA=="],
+    "@prismora/elements": ["@prismora/elements@0.14.2", "", { "dependencies": { "@lit/reactive-element": "^2.1.0", "lit": "^3" }, "peerDependencies": { "@angular/core": ">=20", "@angular/forms": ">=20", "react": ">=18.2", "solid-js": ">=1.8", "svelte": ">=5.25.6", "vue": ">=3.3" }, "optionalPeers": ["@angular/core", "@angular/forms", "react", "solid-js", "svelte", "vue"] }, "sha512-7uIcgjs3Jh28F/BQziW8zH9F6ZyS8gKlqLw2TSNiGuQZ1EWRgO1x/BDzG0seL14xWOhjHS5Fu66WVJmLShM2pA=="],
 
-    "@prismora/fonts": ["@prismora/fonts@0.14.1", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.1", "@fontsource-variable/inter": "^5.3.1", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/elements": "^0.14.1" } }, "sha512-1+Av7Ru7g0UHs2uFPFZ79vG20Zzij+ND22RoNMwUe+jU/D/4OkFpdvKbS33o6bx8KDn6YcFwkI5VYhHTYd4EMw=="],
+    "@prismora/fonts": ["@prismora/fonts@0.14.2", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.1", "@fontsource-variable/inter": "^5.3.1", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/elements": "^0.14.2" } }, "sha512-giH4R4C264ziLUIo4hUBqLoOW6mblokyuHvFLFlTYLkTCjlxorsSG6DEjr6smSe4L5OfPJumohyLZ+zvXJpgGA=="],
 
-    "@prismora/icons": ["@prismora/icons@0.14.1", "", {}, "sha512-Ssc1XcSAI4EG2pwwQUotlTPBXiIyCEumBDaskozTMP9Sv7EAFwezQymJGPBGlR8DJcki2bYLj25W45+bF+mfuw=="],
+    "@prismora/icons": ["@prismora/icons@0.14.2", "", {}, "sha512-WFDNgt+reG4E878s0kXtVFLaAoUn3pdD8ZAFfdVCr8kJ87y1qXq32ofreImNSLDcvmjSGH9DgAF4o7gQd0+PEQ=="],
 
     "@resvg/resvg-wasm": ["@resvg/resvg-wasm@2.6.2", "", {}, "sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw=="],
 
@@ -294,7 +294,7 @@
 
     "fflate": ["fflate@0.7.5", "", {}, "sha512-QieYf//cis6ywHNi5qW1+PXPQ4bC+XVJAtS4AXIML8P76GroEiOxm/oQtn1f02UkJY1+KsXMJcC+R2v/Eg4G3g=="],
 
-    "fyrqo": ["fyrqo@0.20.2", "", { "dependencies": { "oxc-parser": "^0.162.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-l24XNPXzcdlXl9CKc/9XbfeF/g3zWF1ulBGQpWHnEE3pH6lUIq1IPGYED0Bx6PjcGLSciphPzLTz2YNXyEsRLA=="],
+    "fyrqo": ["fyrqo@0.20.3", "", { "dependencies": { "oxc-parser": "^0.162.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-uOkQlo+hzAmfIJs2St+PlaOLyc16ER80sszsCkViJXBKXJoTIl638VF+ixGXKnKijJPWu8sKY94iA/I4LoEVSQ=="],
 
     "harfbuzzjs": ["harfbuzzjs@0.10.0", "", {}, "sha512-SN8LVwCOzvTq3OPNd0+EAghgXugItz56wst567D1vs7LnnKGWprhi3EG58aVOBwhN8HEbQxL4I9NDWkcXUutRw=="],
 

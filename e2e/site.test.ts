@@ -199,7 +199,20 @@ test('docs render with a table of contents, and ⌘K search finds pages', async 
   await page.keyboard.press('Control+k')
   // Prismora's command palette, loaded with the index on first open.
   await page.waitForSelector('pm-command dialog[open]')
-  await page.keyboard.type('persist')
+  const search = page.locator('pm-command dialog[open] input')
+  for (const [query, title] of [
+    ['css.split', 'Styling'],
+    ['server.reserve', 'Containers & Kubernetes'],
+    ['MCP', 'Coding assistants'],
+    ['named apps', 'APIs and services'],
+    ['i18n', 'Translation (i18n)'],
+    ['island lifecycle', 'Islands'],
+    ['compression', 'Caching & compression'],
+  ] as const) {
+    await search.fill(query)
+    await page.locator('pm-command .pm-option[data-active]', { hasText: title }).waitFor()
+  }
+  await search.fill('persist')
   const hit = page.locator('pm-command .pm-option[data-active]', { hasText: 'Persistence & sync' })
   await hit.waitFor()
   // A result reads like the old site's: section, title, description, with an icon at each end.
@@ -330,6 +343,48 @@ test('home: its facts come from their sources, the rendering visual stays beside
   expect(links.every((n) => n === 1)).toBe(true)
   expect(errors).toEqual([])
   await ctx.close()
+})
+
+test('the header keeps the menu until the brand, navigation and actions fit', async () => {
+  for (const hasTouch of [false, true]) {
+    const ctx = await browser.newContext({ hasTouch, viewport: { width: 768, height: 950 } })
+    const { page, errors } = await open(ctx, '/')
+    try {
+      await page.evaluate(() => document.fonts.ready)
+      const header = page.locator('[data-test="site-header"]')
+      for (const width of [768, 780, 840, 895, 896, 920, 959, 960, 1024, 1200]) {
+        await page.setViewportSize({ width, height: 950 })
+        const fits = await header.evaluate((el) => {
+          // A flex item can shrink while the version badge still paints over Docs.
+          const items = [
+            ...el.querySelectorAll('.pm-brand .pm-badge, .pm-site-nav a, .pm-site-actions'),
+          ]
+            .map((child) => child.getBoundingClientRect())
+            .filter((box) => box.width)
+          return (
+            el.scrollWidth <= el.clientWidth &&
+            items.every((box, i) => (items[i - 1]?.right ?? 0) <= box.left + 0.5)
+          )
+        })
+        expect(fits, String(width)).toBe(true)
+        expect(await header.locator('nav').isVisible()).toBe(
+          !(await header.locator('.pm-site-menu').isVisible()),
+        )
+      }
+      await page.setViewportSize({ width: 840, height: 950 })
+      const menu = header.locator('.pm-site-menu')
+      if (hasTouch) await menu.tap()
+      else {
+        await menu.focus()
+        await page.keyboard.press('Enter')
+      }
+      await page.locator('#site-menu nav').waitFor()
+      await page.keyboard.press('Escape')
+      expect(errors).toEqual([])
+    } finally {
+      await ctx.close()
+    }
+  }
 })
 
 test('the header controls share one height, and the home code tabs are centred', async () => {
