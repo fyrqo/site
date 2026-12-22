@@ -152,7 +152,7 @@ export default function Home() {
               <strong>{kb(sizes.runtime.kb)}</strong> runtime
             </li>
             <li>
-              <strong>{LIGHTHOUSE_MIN}+</strong> Lighthouse in CI
+              <strong>{LIGHTHOUSE_MIN}</strong> Lighthouse in CI
             </li>
           </ul>
         </div>
