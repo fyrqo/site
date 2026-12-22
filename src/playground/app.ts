@@ -679,7 +679,6 @@ export function start(root: HTMLElement): Running {
       term: $('pg-term-split', HTMLElement),
       split: $('pg-split', HTMLElement),
       tabs,
-      status: $('pg-status', HTMLElement),
       toggle: $('pg-term-toggle', HTMLButtonElement),
       close: $('pg-term-close', HTMLButtonElement),
     },

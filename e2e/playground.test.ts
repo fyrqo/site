@@ -691,6 +691,39 @@ test("playground: the app follows the site's colour mode, also when the system i
   }
 })
 
+test('playground: before its scripts arrive, every region is where it stays, on a phone and on a computer', async () => {
+  const places = (page: Page) =>
+    page.evaluate(() =>
+      ['pg-tabs', 'pg-side', 'pg-description', 'pg-code', 'pg-out', 'pg-terminal'].map((id) => {
+        const r = document.getElementById(id)?.getBoundingClientRect()
+        return {
+          id,
+          box: r?.height ? [r.left, r.top, r.width, r.height].map(Math.round) : 'hidden',
+        }
+      }),
+    )
+  for (const device of [devices['Pixel 7'], { viewport: { width: 1440, height: 900 } }]) {
+    const ctx = await browser.newContext(device)
+    const waiting = await ctx.newPage()
+    await waiting.route(/\.js(\?|$)/, (route) => route.abort())
+    await waiting.goto(`${origin}/playground`)
+    const first = await places(waiting)
+    const { page, errors } = await open(ctx, '/playground')
+    await shows(page, 'Static HTML, one island')
+    const last = await places(page)
+    for (const [i, { id, box }] of last.entries()) {
+      const was = first[i]?.box
+      const same =
+        typeof box === 'string' || !Array.isArray(was)
+          ? box === was
+          : box.every((n, side) => Math.abs(n - (was[side] ?? Number.NaN)) <= 1)
+      expect(same ? '' : `${id}: ${was} before, ${box} after`).toBe('')
+    }
+    expect(errors).toEqual([])
+    await ctx.close()
+  }
+})
+
 test('playground: on a phone the regions are tabs of one column, at full height', async () => {
   const ctx = await browser.newContext({ ...devices['Pixel 7'] })
   const { page, errors } = await open(ctx, '/playground')

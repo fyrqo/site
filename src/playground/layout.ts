@@ -5,9 +5,8 @@
  * splitter's `collapse`), so the preview keeps its page and the editor its state.
  */
 import { detailValue, listen } from './dom.ts'
+import { NARROW, SIZES } from './regions.ts'
 
-/** Below this width the regions are views of one column. */
-export const NARROW = '(width < 48rem)'
 const KEY = 'fyrqo-playground-layout'
 
 export type Tab = 'files' | 'code' | 'preview' | 'terminal'
@@ -26,7 +25,6 @@ export interface LayoutElements {
   term: HTMLElement
   split: HTMLElement
   tabs: HTMLElement
-  status: HTMLElement
   toggle: HTMLButtonElement
   close: HTMLButtonElement
 }
@@ -42,7 +40,7 @@ export interface Layout {
 }
 
 function read(): Saved {
-  const fallback: Saved = { side: 20, split: 50, terminal: 72, open: true }
+  const fallback: Saved = { ...SIZES, open: true }
   try {
     const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (typeof v !== 'object' || v === null) return fallback
@@ -90,9 +88,6 @@ export function createLayout(el: LayoutElements, onTab: (tab: Tab) => void): Lay
 
   function arrange() {
     const narrow = media.matches
-    el.tabs.hidden = !narrow
-    el.status.hidden = narrow
-    el.close.hidden = narrow
     if (narrow) {
       fold(el.side, tab === 'files' ? 'end' : 'start')
       fold(el.term, tab === 'terminal' ? 'start' : 'end')

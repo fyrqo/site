@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import { allowedParent } from '../src/playground/host.ts'
 import {
   decodeShared,
@@ -13,6 +14,7 @@ import {
   previewOrigin,
   RUNTIME,
 } from '../src/playground/protocol.ts'
+import { NARROW } from '../src/playground/regions.ts'
 import { bridgeTag, prefixLinks, safeCut } from '../src/playground/rewrite.ts'
 
 const base = '/playground/preview/abc'
@@ -145,4 +147,11 @@ describe('a shared link is checked before it is opened', () => {
     expect(big.length).toBeLessThan(20_000)
     expect(await decodeShared(`#${big}`)).toBe('too large')
   })
+})
+
+test('the style sheet and the script lay a phone out below the same width', () => {
+  const css = readFileSync(new URL('../src/styles/playground.css', import.meta.url), 'utf8')
+  const widths = [...css.matchAll(/@media (\([^)]*\))/g)].map((m) => m[1])
+  expect(widths.length).toBeGreaterThan(0)
+  expect(new Set(widths)).toEqual(new Set([NARROW]))
 })

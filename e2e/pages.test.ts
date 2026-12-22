@@ -31,29 +31,64 @@ function pages(): string[] {
   return [...new Set([...paths, '/playground'])]
 }
 
-/** Wait for actual viewport upgrades, fonts and layout instead of a quiet half second per page. */
+/** Longest wait for one page to settle. A page takes well under a second, also on a slow CI machine. */
+const SETTLE_LIMIT = 30_000
+
+/**
+ * Wait for actual viewport upgrades, fonts and layout instead of a quiet half second per page. A page that does not
+ * get there fails with its address and what it waited for, not as a test that ran out of time.
+ */
 async function settle(page: Page, scroll = true) {
   await page.evaluate(
-    async ({ scroll, selector }) => {
+    async ({ scroll, selector, limit }) => {
+      let waiting = 'a frame'
       const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()))
-      const tags = new Set<string>()
-      for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
-        if (scroll) scrollTo({ top: y, behavior: 'instant' })
-        await frame()
-        for (const el of document.querySelectorAll(selector)) {
-          if (customElements.get(el.localName)) continue
-          const box = el.getBoundingClientRect()
-          if (box.height && box.bottom > 0 && box.top < innerHeight) tags.add(el.localName)
+      const work = async () => {
+        const tags = new Set<string>()
+        for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
+          if (scroll) scrollTo({ top: y, behavior: 'instant' })
+          await frame()
+          for (const el of document.querySelectorAll(selector)) {
+            if (customElements.get(el.localName)) continue
+            const box = el.getBoundingClientRect()
+            if (box.height && box.bottom > 0 && box.top < innerHeight) tags.add(el.localName)
+          }
+          if (!scroll) break
         }
-        if (!scroll) break
+        if (scroll) scrollTo({ top: 0, behavior: 'instant' })
+        // One that is gone or hidden by now is not waited for: an element loads when it is about to be seen.
+        const missing = () =>
+          [...tags].filter(
+            (tag) =>
+              !customElements.get(tag) &&
+              [...document.querySelectorAll(tag)].some((el) => el.getBoundingClientRect().height),
+          )
+        while (missing().length) {
+          waiting = `the elements ${missing().join(', ')}`
+          await frame()
+        }
+        waiting = 'the fonts'
+        await document.fonts.ready
+        waiting = 'a frame after the fonts'
+        await frame()
+        await frame()
       }
-      if (scroll) scrollTo({ top: 0, behavior: 'instant' })
-      await Promise.all([...tags].map((name) => customElements.whenDefined(name)))
-      await document.fonts.ready
-      await frame()
-      await frame()
+      let timer = 0
+      const late = new Promise<never>((_, fail) => {
+        timer = window.setTimeout(() => {
+          const drawn = Math.round(Number(document.timeline.currentTime))
+          const now = Math.round(performance.now())
+          fail(
+            new Error(
+              `${location.pathname} did not settle in ${limit} ms. It waits for ${waiting} at y ${Math.round(scrollY)}; the last frame was at ${drawn} of ${now} ms, the page is ${document.visibilityState}.`,
+            ),
+          )
+        }, limit)
+      })
+      await Promise.race([work(), late])
+      clearTimeout(timer)
     },
-    { scroll, selector: Object.keys(DEFINITIONS).join(',') },
+    { scroll, selector: Object.keys(DEFINITIONS).join(','), limit: SETTLE_LIMIT },
   )
 }
 

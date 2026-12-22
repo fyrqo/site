@@ -29,6 +29,7 @@ import { RouteMenu } from '../../components/RouteMenu.tsx'
 import { examples } from '../../generated/playground.ts'
 import { FYRQO_VERSION } from '../../generated/version.ts'
 import { canonical, PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
+import { SIZES } from '../../playground/regions.ts'
 
 export const head = {
   title: 'Playground · Fyrqo',
@@ -91,6 +92,9 @@ function FileMenu() {
     </pm-menu>
   )
 }
+
+/** A split view's place in the first paint (src/styles/playground.css), before its element is there. */
+const at = (percent: number) => `--pg-at: ${percent}%`
 
 /** The views of the output side. */
 const VIEWS = [
@@ -367,13 +371,14 @@ export default function PlaygroundPage() {
       data-test="playground"
       data-preview-origin={PLAYGROUND_PREVIEW_ORIGIN}
     >
-      <pm-segmented label="Region" value="preview" size="sm" id="pg-tabs" full hidden>
+      <pm-segmented label="Region" value="preview" size="sm" id="pg-tabs" full>
         <For each={TABS}>{(t) => <pm-segment value={t.value}>{t.label}</pm-segment>}</For>
       </pm-segmented>
       <pm-splitter
         class="pm-pane-body"
         id="pg-side-split"
-        position={20}
+        position={SIZES.side}
+        style={at(SIZES.side)}
         min={14}
         max={40}
         label="Examples"
@@ -449,7 +454,8 @@ export default function PlaygroundPage() {
             class="pm-pane-body"
             id="pg-term-split"
             orientation="vertical"
-            position={72}
+            position={SIZES.terminal}
+            style={at(SIZES.terminal)}
             min={20}
             max={90}
             label="Editor and preview"
@@ -459,7 +465,8 @@ export default function PlaygroundPage() {
               <pm-splitter
                 class="pm-pane-body"
                 id="pg-split"
-                position={50}
+                position={SIZES.split}
+                style={at(SIZES.split)}
                 min={20}
                 max={80}
                 label="Code"
