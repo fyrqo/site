@@ -80,7 +80,7 @@ export default function Brand() {
         <ul class="pm-grid brand-grid" data-fit>
           <For each={ASSETS}>
             {(a) => (
-              <li class={a.wide ? 'pm-card brand-wide' : 'pm-card'} data-reveal>
+              <li class={a.wide ? 'pm-card brand-wide' : 'pm-card'}>
                 {/* The file on its own background: a brand colour, the same in both colour modes. */}
                 <div class="pm-card-media brand-art" data-fit="contain" style={`--tile:${a.bg}`}>
                   <img
@@ -116,7 +116,7 @@ export default function Brand() {
         <ul class="pm-grid" data-fit data-min="xs">
           <For each={COLORS}>
             {(c) => (
-              <li class="pm-stack pm-gap-2" data-reveal>
+              <li class="pm-stack pm-gap-2">
                 <span class="brand-swatch" style={`--swatch:${c.hex}`} />
                 <strong>{c.name}</strong>
                 <code>{c.hex}</code>
