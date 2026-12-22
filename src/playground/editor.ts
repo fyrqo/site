@@ -159,6 +159,11 @@ export function createEditor(
     onChange: (file: string, doc: string) => void
   },
 ): Editor {
+  // CodeMirror adopts a constructed stylesheet in a shadow root. A document root inserts
+  // inline style elements, which the site refuses. Keep the loading and error messages slotted.
+  const root = parent.shadowRoot ?? parent.attachShadow({ mode: 'open' })
+  if (!root.querySelector('slot')) root.append(document.createElement('slot'))
+  const hint = options.hint && document.getElementById(options.hint)?.textContent?.trim()
   const lang = new Compartment()
   const readOnly = new Compartment()
   let locked = options.readOnly ?? false
@@ -182,7 +187,7 @@ export function createEditor(
     // The file's name in the label: a screen reader landing here hears which file is open.
     EditorView.contentAttributes.of({
       'aria-label': name ? `${options.label}: ${name}` : options.label,
-      ...(options.hint ? { 'aria-describedby': options.hint } : {}),
+      ...(hint ? { 'aria-description': hint } : {}),
     }),
     // Read-only, still focusable: the reader can reach it by keyboard, select, copy, and land on an error's line.
     readOnly.of(EditorState.readOnly.of(locked)),
@@ -192,11 +197,8 @@ export function createEditor(
     }),
   ]
   const view = new EditorView({
-    parent,
-    // The editor's styles go in the document. CodeMirror otherwise looks for its root through slots, and the panes
-    // are slotted into pm-splitter: once that element has upgraded, the styles would land in its shadow root,
-    // where they do not reach the (light DOM) editor.
-    root: parent.ownerDocument,
+    parent: root,
+    root,
     state: EditorState.create({ doc: '', extensions: extensions('text', '') }),
   })
   return {

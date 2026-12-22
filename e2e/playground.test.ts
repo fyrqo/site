@@ -148,6 +148,11 @@ test('playground: an example compiles and runs in the browser, its island hydrat
   await frame.getByText('+', { exact: true }).click()
   await shows(page, 'doubled: 4')
   expect(await frame.locator('fyrqo-island').first().getAttribute('data-fyrqo-state')).toBeNull()
+  const code = page.locator('#pg-editor .cm-content')
+  expect(await code.getAttribute('aria-description')).toContain('Escape')
+  expect(
+    await page.locator('#pg-editor .cm-editor').evaluate((el) => getComputedStyle(el).display),
+  ).toBe('flex')
   // Edit the page: the preview follows without a reload of the playground.
   await fileItem(page, 'src/routes/+page.tsx').click()
   await page
@@ -173,7 +178,10 @@ test('playground: an example compiles and runs in the browser, its island hydrat
   await page.keyboard.press('Control+Home')
   await error.locator('button').click()
   await page.waitForFunction(() =>
-    document.querySelector('#pg-editor .cm-activeLine')?.textContent?.includes('<b>'),
+    document
+      .querySelector('#pg-editor')
+      ?.shadowRoot?.querySelector('.cm-activeLine')
+      ?.textContent?.includes('<b>'),
   )
   await page.keyboard.press('End')
   for (let i = 0; i < '</h1>'.length; i++) await page.keyboard.press('ArrowLeft')
@@ -182,7 +190,7 @@ test('playground: an example compiles and runs in the browser, its island hydrat
   // The Compiled view shows the compiler's output for the open file; Islands lists what became one.
   await page.locator('#pg-views pm-segment[value="compiled"]').click()
   await page.waitForFunction(() =>
-    document.querySelector('#pg-compiled')?.textContent?.includes('@fyrqo/dom'),
+    document.querySelector('#pg-compiled')?.shadowRoot?.textContent?.includes('@fyrqo/dom'),
   )
   await page.locator('#pg-views pm-segment[value="islands"]').click()
   expect(await page.locator('#pg-islands th').allTextContents()).toEqual(['Counter'])

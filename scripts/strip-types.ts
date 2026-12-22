@@ -2,7 +2,7 @@
  * Turns TypeScript/TSX examples into plain JavaScript/JSX for the docs' TSX ⇄ JSX switch.
  * Type syntax is cut out of the original text, so formatting and comments stay exactly as written.
  */
-import MagicString from 'magic-string'
+import { SourceEdits } from 'fyrqo-src/compiler/edits.ts'
 import { parseSync } from 'oxc-parser'
 
 interface Node {
@@ -85,7 +85,7 @@ function stripProgram(code: string, filename: string): string {
   if (error?.startsWith('Missing initializer in const declaration'))
     throw new NoJsForm(`${filename}: a signature has no JS form`)
   if (error) throw new Error(`${filename}: ${error}`)
-  const s = new MagicString(code)
+  const s = new SourceEdits(code)
   const removed: [number, number][] = []
   const cut = (start: number, end: number): void => {
     if (end <= start || removed.some(([a, b]) => start >= a && end <= b)) return

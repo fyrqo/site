@@ -1,12 +1,16 @@
 import { For } from 'fyrqo'
-import { type DocVersion, versions } from '../generated/docs.ts'
+import { type DocVersion, latest, versions } from '../generated/docs.ts'
 import { docUrl } from '../lib/docs-versions.ts'
 import { versionLabel } from '../lib/version.ts'
 
 /** Page `id` in version `v`, else that version's docs home. */
 export function urlIn(v: DocVersion, id: string | undefined): string {
-  const page = v.docs.find((d) => d.id === id) ?? v.docs.find((d) => d.id === 'introduction')
-  return page?.url ?? docUrl('introduction', v.latest ? undefined : v.minor)
+  const page = v.docs.find((d) => d.id === id)
+  if (page) return page.url
+  const anchor = latest.docs.find((d) => d.id === id)?.apiAnchor
+  const api = anchor && v.docs.find((d) => d.id === 'api')
+  if (api) return api.toc.some((h) => h.id === anchor) ? `${api.url}#${anchor}` : api.url
+  return docUrl('introduction', v.latest ? undefined : v.minor)
 }
 
 /**

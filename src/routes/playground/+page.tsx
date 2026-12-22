@@ -597,7 +597,12 @@ function Output() {
         <div class="pm-alert" data-tone="danger" role="alert" id="pg-overlay" hidden>
           <div class="pm-alert-body">
             <p class="pm-alert-title" id="pg-overlay-title" />
-            <pre class="pm-text-sm pm-font-mono" id="pg-overlay-text" />
+            <pre
+              class="pm-text-sm pm-font-mono"
+              id="pg-overlay-text"
+              tabindex="0"
+              aria-describedby="pg-overlay-title"
+            />
             <button
               type="button"
               class="pm-button"
@@ -640,7 +645,7 @@ function Output() {
       </div>
       <div class="pm-pane-body pm-scroll-area" data-view="islands" tabindex="0" hidden>
         <div class="pm-stack pm-gap-2">
-          <div class="pm-table-wrap">
+          <section class="pm-table-wrap" tabindex="0" aria-label="Island modules">
             <table class="pm-table">
               <thead>
                 <tr>
@@ -652,7 +657,7 @@ function Output() {
               </thead>
               <tbody id="pg-islands" />
             </table>
-          </div>
+          </section>
           <p class="pm-text-sm pm-muted">
             A component that handles an event, or reads a signal a browser changes, becomes an
             island: its module is the code that page loads. Everything else is HTML from the server.

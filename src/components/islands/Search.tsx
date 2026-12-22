@@ -71,12 +71,16 @@ export function Search(props: { fill?: boolean }) {
         type="button"
         class={props.fill ? 'pm-search-trigger pm-grow' : 'pm-search-trigger'}
         data-size={props.fill ? 'sm' : undefined}
-        aria-label="Search docs"
         aria-keyshortcuts="Control+K Meta+K /"
         onClick={() => void open()}
       >
         <Icon data={search} />
-        <span class="pm-search-trigger-text">Search docs</span>
+        {/* Keep the label when the mobile header hides the visible text. On wider screens
+            the native button name also contains the keyboard shortcut the reader sees. */}
+        <span class="pm-visually-hidden">Search docs</span>
+        <span class="pm-search-trigger-text" aria-hidden="true">
+          Search docs
+        </span>
         <kbd class="pm-kbd">
           <span class="pm-key-apple">⌘K</span>
           <span class="pm-key-other">Ctrl K</span>

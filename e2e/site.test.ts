@@ -3,12 +3,15 @@
  * browser against the production build. The playground has its own file (playground.test.ts).
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Browser } from 'playwright-core'
 import { devices } from 'playwright-core'
 import { lighthouse } from '../src/generated/lighthouse.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
 import { DEFAULT_HOST } from '../src/lib/hosts.ts'
-import { browser as chrome, open, origin, setup, shows, teardown } from './harness.ts'
+import { SITE } from '../src/lib/site.ts'
+import { browser as chrome, open, origin, setup, shows, site, teardown } from './harness.ts'
 
 /** The banner on a page of older docs. */
 const OLDER_DOCS = '.pm-docs-main > [data-older-docs] > .pm-alert'
@@ -27,6 +30,89 @@ afterAll(teardown)
 test('an unknown URL answers 404', async () => {
   // Every page answering 200, without errors, is pages.test.ts.
   expect((await fetch(`${origin}/nope`)).status).toBe(404)
+})
+
+test('production limits inline styling to attributes and disables unused hardware access', () => {
+  const headers = readFileSync(join(site, 'dist/static/_headers'), 'utf8')
+  const style = /(?:^|; )style-src ([^;\n]+)/m.exec(headers)?.[1]
+  expect(style).toContain("'self'")
+  expect(style).not.toContain("'unsafe-inline'")
+  expect(headers).toContain("style-src-attr 'unsafe-inline'")
+  for (const name of ['camera', 'microphone', 'geolocation'])
+    expect(headers).toMatch(new RegExp(`Permissions-Policy: .*${name}=\\(\\)`, 'i'))
+})
+
+test('the API index links to small searchable pages and old signature fragments still resolve', async () => {
+  const ctx = await browser.newContext()
+  const { page, errors } = await open(ctx, '/docs/api')
+  expect(await page.locator('pm-code-block').count()).toBe(0)
+  expect(await page.locator('[data-api-index] #batch').getAttribute('href')).toBe(
+    '/docs/api/fyrqo#batch',
+  )
+  await page.locator('[data-api-index] #fyrqostore').click()
+  await page.waitForURL(`${origin}/docs/api/fyrqo/store`)
+  // A view transition publishes its URL before the browser swaps the document.
+  await page.getByRole('heading', { name: 'fyrqo/store', exact: true, level: 1 }).waitFor()
+  expect(await page.locator('h1').textContent()).toBe('fyrqo/store')
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe(
+    `${SITE}/docs/api/fyrqo/store`,
+  )
+  expect(await page.locator('h3#batch').count()).toBe(0)
+  expect(await page.locator('.pm-docs-nav a[aria-current="page"]').getAttribute('href')).toBe(
+    '/docs/api',
+  )
+  const markdown = '/docs/api/fyrqo/store.md'
+  expect(await page.locator('link[type="text/markdown"]').getAttribute('href')).toBe(markdown)
+  expect(await (await fetch(origin + markdown)).text()).toContain('defineStore')
+  expect(await (await fetch(`${origin}/llms.txt`)).text()).toContain(markdown)
+  const index: unknown = await (await fetch(`${origin}/search.json`)).json()
+  expect(index).toContainEqual(
+    expect.objectContaining({
+      url: '/docs/api/fyrqo/store',
+      headings: expect.arrayContaining(['defineStore']),
+    }),
+  )
+  await page.goto(`${origin}/docs/api#batch`, { waitUntil: 'commit' })
+  await page.waitForURL(`${origin}/docs/api/fyrqo#batch`)
+  await page.locator('h3#batch').waitFor()
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('on a phone the docs menu leaves the article clear and wide code and tables scroll by key', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 720 } })
+  const { page, errors } = await open(ctx, '/docs/config')
+  const menu = page.locator('.pm-docs-open')
+  await menu.click()
+  await page.locator('#docs-menu:popover-open').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('#docs-menu:popover-open').waitFor({ state: 'hidden' })
+  for (const selector of ['pm-code-block > pre:visible', '.pm-table']) {
+    const scroll = page.locator(selector).first()
+    await scroll.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    await scroll.focus()
+    expect(await scroll.getAttribute('tabindex')).toBe('0')
+    expect(await scroll.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+    await page.keyboard.press('ArrowRight')
+    await page.waitForFunction(() => (document.activeElement?.scrollLeft ?? 0) > 0)
+    expect(await menu.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0)
+  }
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('the search name includes the visible shortcut and its mobile icon retains the label', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const { page } = await open(ctx, '/docs')
+  const key = await page.locator('.pm-search-trigger kbd span:visible').innerText()
+  expect(
+    await page.getByRole('button', { name: `Search docs ${key}`, exact: true }).isVisible(),
+  ).toBe(true)
+  await page.setViewportSize({ width: 320, height: 720 })
+  expect(await page.getByRole('button', { name: 'Search docs', exact: true }).isVisible()).toBe(
+    true,
+  )
+  await ctx.close()
 })
 
 test('colour mode is the Prismora theme switch, saved and applied before first paint', async () => {
@@ -113,8 +199,10 @@ test('home illustrations pause off screen and respect reduced motion on return',
       }, state)
     await heroState('running')
     const diagram = page.locator('.islands-diagram')
-    const height = () => diagram.evaluate((e) => e.getBoundingClientRect().height)
+    // The figure's scroll animation scales its painted rectangle. Compare the SVG's layout box.
+    const height = () => diagram.evaluate((e) => Number.parseFloat(getComputedStyle(e).height))
     const before = await height()
+    expect(before).toBeGreaterThan(0)
     await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
     await heroState('paused')
     expect(await diagram.evaluate((e) => getComputedStyle(e).contentVisibility)).toBe('auto')

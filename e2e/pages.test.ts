@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { devices } from 'playwright-core'
+import { DEFINITIONS } from '../src/lib/elements.ts'
 import { SITE } from '../src/lib/site.ts'
 import { type Census, fold, measure, values } from './census.ts'
 import { browser as chrome, open, origin, setup, site, teardown } from './harness.ts'
@@ -30,15 +31,30 @@ function pages(): string[] {
   return [...new Set([...paths, '/playground'])]
 }
 
-/** Scrolls through the page, so what reveals or loads on view has done so. */
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 800) {
-      scrollTo(0, y)
-      await new Promise((r) => setTimeout(r, 30))
-    }
-    scrollTo(0, 0)
-  })
+/** Wait for actual viewport upgrades, fonts and layout instead of a quiet half second per page. */
+async function settle(page: Page, scroll = true) {
+  await page.evaluate(
+    async ({ scroll, selector }) => {
+      const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()))
+      const tags = new Set<string>()
+      for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
+        if (scroll) scrollTo({ top: y, behavior: 'instant' })
+        await frame()
+        for (const el of document.querySelectorAll(selector)) {
+          if (customElements.get(el.localName)) continue
+          const box = el.getBoundingClientRect()
+          if (box.height && box.bottom > 0 && box.top < innerHeight) tags.add(el.localName)
+        }
+        if (!scroll) break
+      }
+      if (scroll) scrollTo({ top: 0, behavior: 'instant' })
+      await Promise.all([...tags].map((name) => customElements.whenDefined(name)))
+      await document.fonts.ready
+      await frame()
+      await frame()
+    },
+    { scroll, selector: Object.keys(DEFINITIONS).join(',') },
+  )
 }
 
 /**
@@ -149,7 +165,7 @@ describe('every page', () => {
     const failures: string[] = []
     for (const path of pages()) {
       const { page, errors } = await open(ctx, path)
-      await page.waitForLoadState('networkidle')
+      await settle(page, false)
       if ((await page.locator('h1').count()) === 0) failures.push(`${path}: no h1`)
       for (const e of errors) failures.push(`${path}: ${e}`)
       await page.close()
@@ -169,7 +185,6 @@ describe('every page', () => {
       const ctx = await browser.newContext(device)
       for (const path of pages()) {
         const { page } = await open(ctx, path)
-        await page.waitForLoadState('networkidle')
         await settle(page)
         const w = device.viewport.width
         const wide = await page.evaluate(
@@ -258,7 +273,6 @@ test('the style census: no component is drawn a new way (census.json may only sh
       const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce' })
       for (const path of pages()) {
         const { page } = await open(ctx, path)
-        await page.waitForLoadState('networkidle')
         await settle(page)
         fold(folded, await measure(page))
         await page.close()

@@ -27,6 +27,10 @@ adapter, islands, client navigation) and [Prismora](https://www.npmjs.com/org/pr
 - **For AI assistants**, `/llms.txt` (index) and `/llms-full.txt` (every page) are endpoints in
   `src/routes`, and each docs page also has a Markdown twin (`/docs/signals.md`), all generated
   from the same docs by `scripts/build-content.ts`.
+- **API reference** at `/docs/api` lists the installed release's import paths. Each has a page
+  such as `/docs/api/fyrqo/store`, a Markdown twin, and an entry in search and both AI feeds.
+  Links to individual signatures on the old page still work. Archived versions keep the original
+  single page and headings.
 - **Framework sizes** on the home page come from `fyrqo/framework-sizes`, the same measurement
   the core repo's size budget check uses.
 
@@ -54,6 +58,11 @@ site depends on Prismora's npm release.
 shared link waits for the reader to run it; an origin of its own (serving this same build) keeps the
 preview's code away from the site's cookies, storage and pages, and `fyrqo.config.ts` sets the
 headers that let the two frame each other.
+
+The main site allows same-origin stylesheets and Fyrqo's build-time style hashes. Inline
+style attributes carry Shiki colours and component data. CodeMirror uses a constructed sheet
+inside each editor, and the preview host loads its stylesheet from its versioned runtime.
+The site's permissions policy denies camera, microphone, location, payments and USB.
 
 The preview reads `navigation` (also available as `app.navigation`) and `app.islands.lifecycle`
 from `fyrqo.config.ts`. A top-level `navigation` value takes precedence. The preview picks

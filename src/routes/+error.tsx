@@ -19,7 +19,7 @@ export default function ErrorPage(props: ErrorProps) {
       {props.stack ? (
         <section class="pm-site-section" data-space="sm">
           <pm-code-block label="Stack" wrap class="pm-measure">
-            <pre>{props.stack}</pre>
+            <pre tabindex="0">{props.stack}</pre>
           </pm-code-block>
         </section>
       ) : null}

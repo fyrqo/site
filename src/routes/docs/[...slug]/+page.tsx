@@ -58,6 +58,25 @@ export const head = ({ data }: { data: Data }) => {
   }
 }
 
+/** Give long import paths natural breaks without changing their text when copied. */
+function DocTitle({ doc }: { doc: DocPage }) {
+  if (!doc.apiAnchor) return doc.title
+  return (
+    <For each={doc.title.split('/')}>
+      {(part, i) => (
+        <>
+          {i ? (
+            <>
+              /<wbr />
+            </>
+          ) : null}
+          {part}
+        </>
+      )}
+    </For>
+  )
+}
+
 export default function DocsPage({ data }: PageProps<Data>) {
   const { doc, prev, next, version, current } = data
   return (
@@ -75,8 +94,12 @@ export default function DocsPage({ data }: PageProps<Data>) {
         )}
         <header class="pm-page-header">
           <div>
-            <p class="pm-eyebrow">{doc.section}</p>
-            <h1 class="pm-page-title">{doc.title}</h1>
+            <p class="pm-eyebrow">
+              {doc.apiAnchor ? <a href="/docs/api">API reference</a> : doc.section}
+            </p>
+            <h1 class="pm-page-title" id={doc.apiAnchor}>
+              <DocTitle doc={doc} />
+            </h1>
             <p class="pm-lead">{doc.description}</p>
           </div>
         </header>
@@ -85,13 +108,17 @@ export default function DocsPage({ data }: PageProps<Data>) {
           {prev ? (
             <a class="pm-card" data-interactive rel="prev" href={prev.url}>
               <span class="pm-caption">Previous</span>
-              <span class="pm-card-title">{prev.title}</span>
+              <span class="pm-card-title">
+                <DocTitle doc={prev} />
+              </span>
             </a>
           ) : null}
           {next ? (
             <a class="pm-card" data-interactive rel="next" href={next.url}>
               <span class="pm-caption">Next</span>
-              <span class="pm-card-title">{next.title}</span>
+              <span class="pm-card-title">
+                <DocTitle doc={next} />
+              </span>
             </a>
           ) : null}
         </nav>
