@@ -4,8 +4,8 @@
  */
 
 /**
- * The oldest minor with its own docs. 0.5 is where the current era starts (the core roadmap's "0.5–0.8: App
- * targets"): typed routes and `href` landed in 0.5, and the 0.5 and 0.6 docs still describe the API an app
+ * The oldest minor with its own docs. Typed routes and `href` landed in 0.5,
+ * and the 0.5 and 0.6 docs still describe the API an app
  * written then uses. 0.2–0.4 are the early, fast-moving releases; reading their docs would mislead more than
  * help. Raising it drops a version from the site; nothing else needs to change.
  */
@@ -38,7 +38,7 @@ export function compareVersions(a: string, b: string): number {
 /** `0.6.1` → `0.6`. */
 export const minorOfVersion = (version: string): string => parts(version).slice(0, 2).join('.')
 
-/** The released versions in `git ls-remote --tags <core> 'fyrqo@*'` output: `fyrqo@X.Y.Z` tags, no prereleases. */
+/** The released versions in `git ls-remote` output: `fyrqo@X.Y.Z` tags, no prereleases. */
 export function parseTags(lsRemote: string): string[] {
   const versions = new Set<string>()
   for (const line of lsRemote.split('\n')) {

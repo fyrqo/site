@@ -243,7 +243,7 @@ export const FAQ = [
     a: 'Yes. Pages are complete HTML and forms post to server actions, so content and core flows work before (or without) any script.',
   },
   {
-    q: 'What about mobile, desktop and browser extensions?',
-    a: 'Client navigation already behaves like a native app: a real back button and overlays that close on back. Desktop and mobile apps ship with Tauri 2, with the whole backend running offline inside the app on the Rust runtime, and an installable PWA that opens offline takes two config options. Browser extensions are on the roadmap.',
+    q: 'Can I build mobile and desktop apps?',
+    a: 'Yes. Tauri 2 packages desktop and mobile apps. The Rust runtime can run the backend offline inside the app. For an installable web app with offline support, configure the icon and pwa options.',
   },
 ]

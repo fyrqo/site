@@ -7,6 +7,9 @@
  *   2. the checkout `fyrqo` is linked to (`bun run link-core`), if it is linked
  *   3. GitHub: `FYRQO_CORE_REF` if set, else the `fyrqo@<installed version>` tag, else `main`
  *
+ * On a release build, only the current roadmap follows main. Its separate cache leaves the
+ * installed guide and every older release intact. An explicit checkout or ref supplies every page.
+ *
  * The docs of each older minor (`content/versions/<minor>`, served at /docs/v<minor>) come from the newest
  * `fyrqo@X.Y.Z` tag of that minor; the list is derived from the core repo's tags (scripts/versions.ts) and
  * written to `content/versions.json`. Tags don't change, so each tag's docs are downloaded once into
@@ -27,6 +30,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { GITHUB } from '../src/lib/site.ts'
+import { roadmapRevision, syncRoadmap } from './roadmap.ts'
 import { olderReleases, parseTags, type Release, type VersionsManifest } from './versions.ts'
 
 const root = join(import.meta.dir, '..')
@@ -65,6 +69,7 @@ function installedVersion(): string | undefined {
  * or its docs don't exist.
  */
 async function download(ref: string): Promise<string | 'network' | 'missing'> {
+  if (offline) return 'network'
   let r: Response
   try {
     r = await fetch(`https://codeload.github.com/${REPO}/tar.gz/${encodeURIComponent(ref)}`)
@@ -86,7 +91,6 @@ async function tagDocs(version: string): Promise<string | 'network' | 'missing'>
   const tag = `fyrqo@${version}`
   const cached = join(cacheDir, tag)
   if (existsSync(cached)) return cached
-  if (offline) return 'network'
   const got = await download(tag)
   if (got === 'network' || got === 'missing') return got
   // Into place in one step, so an interrupted download never leaves a half copy in the cache.
@@ -99,23 +103,33 @@ async function tagDocs(version: string): Promise<string | 'network' | 'missing'>
 }
 
 /** The core repo's release versions: from `git ls-remote`, else the list the last successful run cached. */
-function releaseVersions(): string[] | undefined {
+function releaseRefs(): { versions: string[]; main?: string | undefined } | undefined {
   const cached = join(cacheDir, 'tags.json')
   if (!offline) {
     const r = Bun.spawnSync(
-      ['git', 'ls-remote', '--tags', `https://github.com/${REPO}.git`, 'fyrqo@*'],
+      [
+        'git',
+        'ls-remote',
+        '--refs',
+        `https://github.com/${REPO}.git`,
+        'refs/tags/fyrqo@*',
+        'refs/heads/main',
+      ],
       { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } },
     )
     if (r.exitCode === 0) {
-      const versions = parseTags(r.stdout.toString())
+      const refs = r.stdout.toString()
+      const versions = parseTags(refs)
       mkdirSync(cacheDir, { recursive: true })
       writeFileSync(cached, `${JSON.stringify(versions)}\n`)
-      return versions
+      return { versions, main: roadmapRevision(refs) }
     }
   }
   if (!existsSync(cached)) return undefined
   const list: unknown = JSON.parse(readFileSync(cached, 'utf8'))
-  return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : undefined
+  return Array.isArray(list)
+    ? { versions: list.filter((v): v is string => typeof v === 'string') }
+    : undefined
 }
 
 /* ------------------------------------------------------------------ the latest docs */
@@ -133,8 +147,8 @@ if (core) {
   // The docs of the installed release, which the header and the version menu name; another ref only when asked for
   // (FYRQO_CORE_REF), or with no release installed. A missing tag fails rather than serve unreleased docs as it.
   const ref = process.env.FYRQO_CORE_REF ?? (installed ? `fyrqo@${installed}` : 'main')
-  const got =
-    ref === `fyrqo@${installed}` && installed ? await tagDocs(installed) : await download(ref)
+  const tag = /^fyrqo@(\d+\.\d+\.\d+)$/.exec(ref)?.[1]
+  const got = tag ? await tagDocs(tag) : await download(ref)
   if (got === 'network') fail(`can't download the docs of ${REPO}@${ref}, and they aren't cached`)
   if (got === 'missing')
     fail(
@@ -150,16 +164,26 @@ cpSync(source, target, { recursive: true })
 if (downloaded) rmSync(downloaded, { recursive: true, force: true })
 console.log(`docs: from ${from}`)
 
-/* ------------------------------------------------------------------ older minors */
-
-rmSync(versionsDir, { recursive: true, force: true })
-const versions = releaseVersions()
-if (!versions && !offline)
+const refs = releaseRefs()
+if (!refs && !offline)
   fail(
     `can't list the release tags of ${REPO} (no network, nothing cached). Set FYRQO_DOCS_OFFLINE=1 to build without older docs.`,
   )
+if (!core && installed && process.env.FYRQO_CORE_REF === undefined) {
+  const revision = await syncRoadmap(target, cacheDir, refs?.main, async (sha) => {
+    const url = `https://raw.githubusercontent.com/${REPO}/${sha}/docs/guide/roadmap.md`
+    const response = await fetch(url, { signal: AbortSignal.timeout(15_000) })
+    if (!response.ok) fail(`can't download the roadmap at ${sha} (HTTP ${response.status})`)
+    return response.text()
+  })
+  console.log(`docs: roadmap from ${revision ? `${REPO}@${revision}` : from}`)
+}
+
+/* ------------------------------------------------------------------ older minors */
+
+rmSync(versionsDir, { recursive: true, force: true })
 const older: Release[] = []
-for (const release of olderReleases(versions ?? [], installed ?? '0.0.0')) {
+for (const release of olderReleases(refs?.versions ?? [], installed ?? '0.0.0')) {
   const docs = await tagDocs(release.version)
   if (docs === 'missing') {
     console.warn(`docs: fyrqo@${release.version} has no docs/guide; skipped`)
