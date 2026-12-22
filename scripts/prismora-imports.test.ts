@@ -4,12 +4,12 @@
  * `@prismora/elements/theme`, …) and deprecated the old names, which this site no longer installs: an import of one,
  * even one that still resolves from a stale `node_modules`, fails here.
  *
- * Prismora's own list of the moved names is in `@prismora/cli` (`prismora doctor` checks it), not in the package the
- * site installs, so the test checks the names the site depends on instead.
+ * The public manifest carries the same list as prismora doctor.
  */
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { MANIFEST } from '@prismora/elements/manifest'
 
 const root = join(import.meta.dir, '..')
 
@@ -66,9 +66,10 @@ const tabs = () => import('${at}/elements/tabs')
     ).toEqual([`${at}/css`, `${at}/theme`, `${at}/elements`, `${at}/fonts`])
   })
 
-  test('the names Prismora moved in 0.7 are not installed, so importing one fails', () => {
-    for (const moved of ['css', 'theme', 'tokens', 'react'])
-      expect(installed.has(`@prismora/${moved}`)).toBe(false)
+  test('the site does not install any package Prismora moved', () => {
+    const former = Object.keys(MANIFEST.moved ?? {})
+    expect(former.length).toBeGreaterThan(0)
+    expect(former.filter((name) => installed.has(name))).toEqual([])
   })
 
   test('every Prismora import of the site names a package it installs', () => {

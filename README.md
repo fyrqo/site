@@ -5,6 +5,11 @@ adapter, islands, client navigation) and [Prismora](https://www.npmjs.com/org/pr
 
 - **Docs** are written next to the code in the core repo (`docs/guide`) and copied in at build
   time by `scripts/sync-docs.ts`. Edit them there, so a feature and its docs land together.
+- **Roadmap.** Only the current `/docs/roadmap` follows the core repo's `main` branch. The site,
+  search, Markdown and AI endpoints all use that page. Each build resolves the revision alongside
+  the release tags and downloads the page only when that revision changes. Offline builds reuse
+  `.cache/docs/roadmap.json` or keep the installed release's roadmap if it is missing. A local
+  checkout or an explicit `FYRQO_CORE_REF` supplies every page, including the roadmap.
 - **Docs versions.** `/docs` is the Fyrqo release this site is built with (`node_modules/fyrqo`). Each
   older minor has its own docs at `/docs/v<minor>/<page>` (`/docs/v0.6/signals`; its home is
   `/docs/v0.6/introduction`, as a URL ending in `v0.6` would read as a file), from the newest
