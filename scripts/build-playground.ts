@@ -136,6 +136,7 @@ const HOST_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
 <title>Preview</title>
 <link rel="stylesheet" href="${RUNTIME}/host.css">
 <script type="module" src="${RUNTIME}/host.js"></script>

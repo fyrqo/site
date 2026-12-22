@@ -3,19 +3,21 @@
  * the parts together: the compiler worker turns the files into modules, the preview (preview.ts, with its host on
  * the preview's origin) runs them, the editor, the file tree, the terminal and the output views show them.
  *
- * Code from a shared link is shown, not run: the reader runs it with a button, told where it runs.
+ * Code from a shared link is shown, not run: the reader runs it with a button, told where it runs. It never runs on
+ * the site's own origin when the preview has one apart, also when this browser or network blocks that one.
  */
 import { confirm } from '@prismora/elements/confirm'
 import { toast } from '@prismora/elements/toast'
 import { examples } from '../generated/playground.ts'
 import { FYRQO_VERSION } from '../generated/version.ts'
+import { SITE } from '../lib/site.ts'
 import { dataOf, detailValue, el, fail, listen } from './dom.ts'
 import { createEditor } from './editor.ts'
 import { changedDot, createFileTree } from './file-tree.ts'
 import { followRename, moved, removed, renamed, shown } from './files.ts'
 import { createLayout, type Tab } from './layout.ts'
 import { createOutput } from './output.ts'
-import { createPreview } from './preview.ts'
+import { createPreview, type Preview } from './preview.ts'
 import {
   canWriteFolder,
   decodeShared,
@@ -35,6 +37,7 @@ import {
   type LogLine,
   type Place,
   type PlaygroundExample,
+  previewOrigin,
   RUNTIME,
   toFailures,
   toModules,
@@ -60,7 +63,7 @@ export interface Running {
   leave(): Promise<boolean>
 }
 
-/** Starts the playground in `root` (#pg), its preview on `data-preview-origin` (the site's own when empty). */
+/** Starts the playground in `root` (#pg), its preview on `data-preview-origin` where the page may use it. */
 export function start(root: HTMLElement): Running {
   const page = root.ownerDocument
   const $ = <T extends Element>(id: string, kind: { new (): T; prototype: T }) => el(page, id, kind)
@@ -68,7 +71,7 @@ export function start(root: HTMLElement): Running {
   const on = (target: EventTarget, type: string, fn: (e: Event) => void) =>
     listen(stop.signal, target, type, fn)
   const cleanup: (() => void)[] = []
-  const previewOrigin = root.dataset.previewOrigin || location.origin
+  const apart = previewOrigin(root.dataset.previewOrigin ?? '', location.origin, SITE)
 
   // ---- State ----
   let example: PlaygroundExample = examples[0] ?? fail('no examples')
@@ -86,6 +89,10 @@ export function start(root: HTMLElement): Running {
   let timer: ReturnType<typeof setTimeout> | undefined
   /** Code from a shared link the reader has not chosen to run: shown, read-only, never compiled. */
   let held = false
+  /** The code on screen came in a shared link, run or not. */
+  let foreign = false
+  /** This browser or network blocks the preview's own origin. */
+  let blocked = false
 
   // ---- Terminal and status ----
   const errorBadge = $('pg-term-errors', HTMLElement)
@@ -187,59 +194,94 @@ export function start(root: HTMLElement): Running {
     const text = `The compiler could not start: ${e instanceof ErrorEvent ? e.message : 'unknown error'}`
     log({ source: 'compiler', level: 'error', text })
     status(text)
-    output.showError('The compiler could not start', text)
+    problem('The compiler could not start', text)
   })
 
   // ---- Preview ----
-  const preview = createPreview(
-    {
-      frame: $('pg-frame', HTMLIFrameElement),
-      address: $('pg-address', HTMLFormElement),
-      url: $('pg-url', HTMLInputElement),
-      routes: $('pg-routes', HTMLDataListElement),
-      reload: $('pg-reload', HTMLButtonElement),
-      open: $('pg-open', HTMLAnchorElement),
-    },
-    previewOrigin,
-    {
-      ready() {
-        previewReady = true
-        run()
+  const frame = $('pg-frame', HTMLIFrameElement)
+  const waiting = $('pg-wait', HTMLElement)
+  const full = $('pg-full', HTMLButtonElement)
+  full.hidden = !page.fullscreenEnabled
+  on(full, 'click', () => void frame.requestFullscreen())
+  /** What fills the preview: the app, a stand-in until its first page is there, or nothing (what is above says why). */
+  function fill(what: 'app' | 'wait' | 'nothing') {
+    waiting.hidden = what !== 'wait'
+    frame.hidden = what !== 'app'
+    full.disabled = what !== 'app'
+  }
+  /** An error over the preview, which keeps the app's last good page. */
+  function problem(title: string, text: string, at?: Place) {
+    output.showError(title, text, at)
+    if (frame.hidden) fill('nothing')
+  }
+  function startPreview(origin: string): Preview {
+    return createPreview(
+      {
+        frame,
+        address: $('pg-address', HTMLFormElement),
+        url: $('pg-url', HTMLInputElement),
+        routes: $('pg-routes', HTMLDataListElement),
+        reload: $('pg-reload', HTMLButtonElement),
+        open: $('pg-open', HTMLAnchorElement),
       },
-      failed(text) {
-        log({ source: 'browser', level: 'error', text })
-        status(text)
-        output.showError('The preview could not start', text)
-      },
-      log,
-      browserLog(line, uncaught) {
-        // A place in a file of the example (the host can't tell which files there are).
-        const place = line.place && line.place.file in files ? line.place : undefined
-        log({
-          source: line.source,
-          level: line.level,
-          text: line.text,
-          ...(place ? { place } : {}),
-        })
-        if (uncaught) output.showError('Error in the browser', line.text, place)
-      },
-      loaded(list, error) {
-        routes = list
-        if (error) {
+      origin,
+      {
+        ready() {
+          previewReady = true
+          run()
+        },
+        failed(text) {
+          blocked = preview.apart
+          log({ source: 'browser', level: 'error', text })
+          if (blocked && !foreign) {
+            runHere()
+            return
+          }
+          status('The preview could not start')
+          problem('The preview could not start', blocked ? `${text} ${onlyApart}` : text)
+        },
+        log,
+        browserLog(line, uncaught) {
+          // A place in a file of the example (the host can't tell which files there are).
+          const place = line.place && line.place.file in files ? line.place : undefined
           log({
-            source: 'server',
-            level: 'error',
-            text: error.message,
-            ...(error.place ? { place: error.place } : {}),
+            source: line.source,
+            level: line.level,
+            text: line.text,
+            ...(place ? { place } : {}),
           })
-          output.showError('The app could not start', error.message, error.place)
-          status('The app could not start')
-          return
-        }
-        output.hideError()
+          if (uncaught) output.showError('Error in the browser', line.text, place)
+        },
+        loaded(list, error) {
+          routes = list
+          if (error) {
+            log({
+              source: 'server',
+              level: 'error',
+              text: error.message,
+              ...(error.place ? { place: error.place } : {}),
+            })
+            problem('The app could not start', error.message, error.place)
+            status('The app could not start')
+            return
+          }
+          output.hideError()
+        },
+        shown: () => fill('app'),
       },
-    },
-  )
+    )
+  }
+  const onlyApart = `Code from a shared link runs only on ${new URL(apart).host}, away from this site.`
+  let preview = startPreview(apart)
+  /** The examples and the reader's own code run on the site's origin when the preview's own is blocked. */
+  function runHere() {
+    const path = preview.path
+    preview.destroy()
+    previewReady = false
+    preview = startPreview(location.origin)
+    preview.place(path, false)
+    terminal.say(`The preview runs on ${location.host} instead.`)
+  }
   cleanup.push(() => preview.destroy())
 
   // ---- Editor ----
@@ -282,7 +324,7 @@ export function start(root: HTMLElement): Running {
           ...(f.place ? { place: f.place } : {}),
         })
       const [file, f] = failed[0] ?? ['', { message: '' }]
-      output.showError(`Could not compile ${file}`, f.message, f.place)
+      problem(`Could not compile ${file}`, f.message, f.place)
       status(`${failed.length} file${failed.length > 1 ? 's' : ''} failed to compile`)
       renderCompiled()
       return
@@ -295,6 +337,7 @@ export function start(root: HTMLElement): Running {
     log({ source: 'compiler', level: 'info', text: done })
     // The status line is a live region: it says what changed, not each compile's time.
     status(`Compiled ${count} file${count === 1 ? '' : 's'}`)
+    if (frame.hidden) fill('wait')
     preview.load(modules, files)
   }
 
@@ -440,6 +483,10 @@ export function start(root: HTMLElement): Running {
     errors = {}
     routes = []
     held = hold
+    foreign = hold
+    if (blocked && !hold && preview.apart) runHere()
+    if (hold) fill('nothing')
+    else if (frame.hidden) fill('wait')
     sharedNotice.hidden = !hold
     editor.lock(hold)
     editor.forget()
@@ -551,10 +598,17 @@ export function start(root: HTMLElement): Running {
   }
   const sharedText = $('pg-shared-text', HTMLElement)
   sharedText.textContent =
-    previewOrigin === location.origin
-      ? `Someone shared this code. Read it before you run it: it runs in your browser on ${location.host}, where it can read and change what this site keeps in your browser.`
-      : `Someone shared this code. Read it before you run it: it runs in your browser on ${new URL(previewOrigin).host}, apart from this site.`
+    apart === location.origin
+      ? `Someone shared this code. Read it before you run it: it runs as a part of ${location.host}. It can change this page, read and change what the site keeps in your browser, and use the network.`
+      : `Someone shared this code. Read it before you run it: it runs in your browser on ${new URL(apart).host}, away from this site, and can use the network and open windows like any web page.`
   on($('pg-shared-run', HTMLButtonElement), 'click', () => {
+    if (blocked) {
+      problem(
+        'This code can’t run here',
+        `This browser or network blocks the preview. ${onlyApart}`,
+      )
+      return
+    }
     held = false
     sharedNotice.hidden = true
     editor.lock(false)
@@ -625,7 +679,6 @@ export function start(root: HTMLElement): Running {
       term: $('pg-term-split', HTMLElement),
       split: $('pg-split', HTMLElement),
       tabs,
-      status: $('pg-status', HTMLElement),
       toggle: $('pg-term-toggle', HTMLButtonElement),
       close: $('pg-term-close', HTMLButtonElement),
     },

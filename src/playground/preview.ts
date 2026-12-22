@@ -15,7 +15,12 @@ import {
   PREVIEW,
   previewUrl,
   type ToHost,
+  toMode,
 } from './protocol.ts'
+
+/** How long the host has to start; and, once the browser has loaded something into the frame, how long it has left. */
+const START_TIMEOUT = 20_000
+const LOADED_TIMEOUT = 3_000
 
 /** The elements of the preview and its address bar. */
 export interface PreviewElements {
@@ -38,6 +43,8 @@ export interface PreviewEvents {
   browserLog(line: LogLine, uncaught: boolean): void
   /** An app loaded (its routes), or could not start. */
   loaded(routes: string[], error?: CompileFailure): void
+  /** A page of the app is on screen. */
+  shown(): void
 }
 
 export interface Preview {
@@ -59,6 +66,8 @@ export interface Preview {
   readonly href: string
   /** Whether the host is ready (a request before then has no one to answer it). */
   readonly ready: boolean
+  /** Whether it runs on an origin of its own, away from the site's. */
+  readonly apart: boolean
   destroy(): void
 }
 
@@ -79,18 +88,33 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
   // where it is a moment later, which must not take the preview back to a page that is gone.
   let placed = false
   let ready = false
+  let started = false
   let loadId = 0
   let fetchId = 0
   let pendingLoad: ToHost | undefined
   const fetches = new Map<number, (r: Fetched) => void>()
 
   const send = (message: ToHost) => el.frame.contentWindow?.postMessage(message, origin)
+  const site = document.documentElement
+  const mode = () => toMode(site.dataset.mode)
+  const modes = new MutationObserver(() => send({ type: 'mode', mode: mode() }))
+  modes.observe(site, { attributes: true, attributeFilter: ['data-mode'] })
+  // An address this browser or network blocks loads an error page, or nothing: neither says anything to this page.
+  const silent = () => {
+    if (!started && !stop.signal.aborted)
+      on.failed(`${new URL(origin).host} did not answer: this browser or network may block it.`)
+  }
+  let waiting = setTimeout(silent, START_TIMEOUT)
+  listen(stop.signal, el.frame, 'load', () => {
+    clearTimeout(waiting)
+    waiting = setTimeout(silent, LOADED_TIMEOUT)
+  })
   if (apart)
     el.frame.setAttribute(
       'sandbox',
       'allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads',
     )
-  el.frame.src = `${origin}${HOST}?${new URLSearchParams({ session, parent: location.origin })}`
+  el.frame.src = `${origin}${HOST}?${new URLSearchParams({ session, parent: location.origin, mode: mode() })}`
 
   listen(stop.signal, window, 'message', (e) => {
     if (!(e instanceof MessageEvent) || e.origin !== origin || e.source !== el.frame.contentWindow)
@@ -98,6 +122,9 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
     const d = dataOf(e)
     if (!isFromHost(d)) return
     switch (d.type) {
+      case 'started':
+        started = true
+        break
       case 'ready':
         ready = true
         on.ready()
@@ -123,7 +150,9 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
         if (!d.error) send({ type: 'navigate', path })
         break
       case 'location':
-        if (!placed) show(d.path)
+        if (placed) break
+        show(d.path)
+        on.shown()
         break
       case 'fetched':
         fetches.get(d.id)?.(d.response)
@@ -136,8 +165,10 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
     const url = previewUrl(origin, base, next)
     path = url.pathname.slice(base.length) + url.search + url.hash
     if (document.activeElement !== el.url) el.url.value = path
+    // A tab of its own is not in the site's frame, and the browser keeps the worker that serves the preview to that
+    // frame: on an origin apart the tab would find no page.
     el.open.href = url.href
-    el.open.hidden = false
+    el.open.hidden = apart
   }
   function navigate(to: string) {
     const next = to.startsWith('/') ? to : `/${to}`
@@ -186,9 +217,13 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
     get ready() {
       return ready
     },
+    apart,
     destroy() {
       stop.abort()
+      clearTimeout(waiting)
+      modes.disconnect()
       el.frame.removeAttribute('src')
+      el.frame.removeAttribute('sandbox')
     },
   }
 }

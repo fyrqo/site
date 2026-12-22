@@ -22,11 +22,14 @@ import {
   isRecord,
   isToHost,
   type LogLine,
+  loopback,
+  type Mode,
   type Place,
   PREVIEW,
   previewUrl,
   RUNTIME,
   SESSION_ID,
+  toMode,
   type WireRequest,
 } from './protocol.ts'
 
@@ -34,10 +37,6 @@ import {
 const CURL_LIMIT = 4000
 /** How long the service worker has to start before the preview says it could not. */
 const SW_TIMEOUT = 10_000
-
-/** This machine: `localhost` and every name under it (RFC 6761; browsers resolve them to it), or a loopback address. */
-const loopback = (host: string) =>
-  host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]'
 
 /**
  * Whether `origin` may drive this host: its own origin, the site's, or (both on this machine) any local one, so a
@@ -72,6 +71,15 @@ function start() {
   const frame = found
   const tell = (message: FromHost) => parent.postMessage(message, parentOrigin)
   const fail = (text: string) => tell({ type: 'failed', text })
+  tell({ type: 'started' })
+
+  // The site's colour mode, which the reader may have set apart from the system's. The app's pages read it here
+  // (console-bridge.ts): not every browser passes a frame's `color-scheme` on to the page in it.
+  const follow = (mode: Mode) => {
+    document.documentElement.dataset.mode = mode
+    document.documentElement.style.colorScheme = mode || 'light dark'
+  }
+  follow(toMode(params.get('mode')))
 
   // ---- The example's server ----
   const server = new Worker(`${RUNTIME}/server/server-worker.js`, {
@@ -157,6 +165,7 @@ function start() {
     else if (d.type === 'navigate') show(d.path)
     else if (d.type === 'reset') server.postMessage({ type: 'reset' })
     else if (d.type === 'blank') go('about:blank')
+    else if (d.type === 'mode') follow(d.mode)
     else if (d.type === 'fetch') void fetchFor(d.id, d.path, d.method)
   })
 

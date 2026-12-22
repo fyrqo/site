@@ -1,0 +1,57 @@
+/*
+ * The playground until its app runs: each region at the place where the app puts it (src/playground/layout.ts), so
+ * that the first paint is the page and nothing jumps when the scripts arrive. A split view divides itself in its own
+ * shadow tree, so until it is defined its two panes are plain children. This file goes when Prismora's split view
+ * places its panes before it is defined.
+ */
+#pg pm-splitter:not(:defined) {
+  display: grid;
+  gap: var(--pm-space-3);
+  grid-template: minmax(0, 1fr) / minmax(0, var(--pg-at)) minmax(0, 1fr);
+}
+#pg pm-splitter[orientation="vertical"]:not(:defined) {
+  grid-template: minmax(0, var(--pg-at)) minmax(0, 1fr) / minmax(0, 1fr);
+}
+/* The height the tabs have once they are defined. */
+#pg pm-segmented:not(:defined) {
+  display: flex;
+  block-size: var(--pm-control-height-sm);
+  visibility: hidden;
+}
+#pg #pg-tabs {
+  display: none;
+}
+
+@media (width < 48rem) {
+  #pg-status,
+  #pg-term-close {
+    display: none;
+  }
+  /* Without scripts a phone keeps the list of examples, whose links work, above the rest. */
+  #pg pm-splitter:not(:defined) {
+    display: block;
+  }
+}
+/* A phone shows one region, chosen by the tabs: the preview first. The app folds the others (`collapse`). */
+@media (width < 48rem) and (scripting: enabled) {
+  #pg #pg-tabs {
+    display: flex;
+  }
+  #pg pm-splitter:not(:defined),
+  #pg pm-splitter[orientation="vertical"]:not(:defined) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    & > :is(#pg-side, #pg-code, #pg-terminal) {
+      display: none;
+    }
+  }
+  #pg pm-splitter:not([collapse])::part(base) {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  #pg pm-splitter:not([collapse])::part(separator),
+  #pg-side-split:not([collapse])::part(start),
+  #pg-split:not([collapse])::part(start),
+  #pg-term-split:not([collapse])::part(end) {
+    display: none;
+  }
+}

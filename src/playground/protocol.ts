@@ -116,6 +116,24 @@ export const HOST = '/playground/host'
  */
 export const isHostPath = (pathname: string): boolean =>
   pathname === HOST || pathname === `${HOST}.html`
+/** This machine: `localhost` and every name under it (RFC 6761; browsers resolve them to it), or a loopback address. */
+export const loopback = (host: string): boolean =>
+  host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]'
+/**
+ * The origin a playground page at `own` runs its preview on: `apart` for the site itself, whose build is there too,
+ * and between two addresses of this machine. Every other address (a preview deployment, `apart` itself) runs it on
+ * its own: the host on `apart` would refuse it.
+ */
+export function previewOrigin(apart: string, own: string, site: string): string {
+  if (!apart) return own
+  if (own === new URL(site).origin) return apart
+  return loopback(new URL(own).hostname) && loopback(new URL(apart).hostname) ? apart : own
+}
+
+/** The colour mode the site is in: the reader's choice, or empty for the system's. */
+export type Mode = 'light' | 'dark' | ''
+export const toMode = (v: unknown): Mode => (v === 'light' || v === 'dark' ? v : '')
+
 /** Where the preview's pages write cookies and hear of the jar's changes: one channel per session. */
 export const cookieChannel = (session: string): string => `fyrqo-preview-cookies:${session}`
 /** A session id: what the service worker routes a preview's requests by. */
@@ -143,12 +161,16 @@ export type ToHost =
   | { type: 'navigate'; path: string }
   /** Nothing on screen: code that is not running yet. */
   | { type: 'blank' }
+  /** The site's colour mode changed. */
+  | { type: 'mode'; mode: Mode }
   /** Another example, or Reset: the app's cookies go. */
   | { type: 'reset' }
   | { type: 'fetch'; id: number; path: string; method: 'GET' | 'HEAD' }
 
 /** Host → playground page. */
 export type FromHost =
+  /** The host's script runs (a blocked address never says so). */
+  | { type: 'started' }
   | { type: 'ready' }
   /** The preview could not start (no service workers, a failed worker): why. */
   | { type: 'failed'; text: string }
@@ -263,6 +285,7 @@ const isFetched = (v: unknown): v is Fetched =>
 export function isFromHost(v: unknown): v is FromHost {
   if (!isMessage(v)) return false
   switch (v.type) {
+    case 'started':
     case 'ready':
       return true
     case 'failed':
@@ -306,6 +329,8 @@ export function isToHost(v: unknown): v is ToHost {
     case 'reset':
     case 'blank':
       return true
+    case 'mode':
+      return v.mode === toMode(v.mode)
     case 'fetch':
       return (
         typeof v.id === 'number' &&

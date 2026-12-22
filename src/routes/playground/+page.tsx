@@ -11,6 +11,7 @@ import {
   folderDown,
   folderPlus,
   info,
+  maximize,
   pencil,
   rotateCcw,
   rotateCw,
@@ -27,12 +28,14 @@ import { Logo } from '../../components/Logo.tsx'
 import { RouteMenu } from '../../components/RouteMenu.tsx'
 import { examples } from '../../generated/playground.ts'
 import { FYRQO_VERSION } from '../../generated/version.ts'
-import { PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
+import { canonical, PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
+import { SIZES } from '../../playground/regions.ts'
 
 export const head = {
   title: 'Playground · Fyrqo',
   description:
     'Fyrqo apps you edit and run in your browser: the real compiler and server, a live preview, the compiled output and the islands.',
+  links: canonical('/playground'),
 }
 
 /** The groups of the example list, in the order of examples.json. */
@@ -89,6 +92,9 @@ function FileMenu() {
     </pm-menu>
   )
 }
+
+/** A split view's place in the first paint (src/styles/playground.css), before its element is there. */
+const at = (percent: number) => `--pg-at: ${percent}%`
 
 /** The views of the output side. */
 const VIEWS = [
@@ -365,13 +371,14 @@ export default function PlaygroundPage() {
       data-test="playground"
       data-preview-origin={PLAYGROUND_PREVIEW_ORIGIN}
     >
-      <pm-segmented label="Region" value="preview" size="sm" id="pg-tabs" full hidden>
+      <pm-segmented label="Region" value="preview" size="sm" id="pg-tabs" full>
         <For each={TABS}>{(t) => <pm-segment value={t.value}>{t.label}</pm-segment>}</For>
       </pm-segmented>
       <pm-splitter
         class="pm-pane-body"
         id="pg-side-split"
-        position={20}
+        position={SIZES.side}
+        style={at(SIZES.side)}
         min={14}
         max={40}
         label="Examples"
@@ -447,7 +454,8 @@ export default function PlaygroundPage() {
             class="pm-pane-body"
             id="pg-term-split"
             orientation="vertical"
-            position={72}
+            position={SIZES.terminal}
+            style={at(SIZES.terminal)}
             min={20}
             max={90}
             label="Editor and preview"
@@ -457,7 +465,8 @@ export default function PlaygroundPage() {
               <pm-splitter
                 class="pm-pane-body"
                 id="pg-split"
-                position={50}
+                position={SIZES.split}
+                style={at(SIZES.split)}
                 min={20}
                 max={80}
                 label="Code"
@@ -593,6 +602,19 @@ function Output() {
           >
             <Icon data={externalLink} />
           </a>
+          <button
+            type="button"
+            class="pm-button"
+            data-variant="ghost"
+            data-size="sm"
+            data-icon
+            id="pg-full"
+            aria-label="Show the preview full screen"
+            title="Full screen"
+            hidden
+          >
+            <Icon data={maximize} />
+          </button>
         </form>
         <div class="pm-alert" data-tone="danger" role="alert" id="pg-overlay" hidden>
           <div class="pm-alert-body">
@@ -631,7 +653,14 @@ function Output() {
             </p>
           </div>
         </section>
-        <iframe class="pm-pane-body pm-surface" id="pg-frame" title="Preview" />
+        {/* Stands in for the app until its first page is there. */}
+        <div class="pm-pane pm-pane-body pm-surface pm-gap-3" data-inset id="pg-wait">
+          <p class="pm-muted pm-text-sm">Starting the preview…</p>
+          <span class="pm-skeleton" data-shape="heading" />
+          <span class="pm-skeleton" data-shape="text" data-width="long" />
+          <span class="pm-skeleton" data-shape="text" data-width="half" />
+        </div>
+        <iframe class="pm-pane-body pm-surface" id="pg-frame" title="Preview" hidden />
       </div>
       <div class="pm-pane pm-pane-body pm-gap-2" data-fill data-view="compiled" hidden>
         <div class="pm-cluster">
