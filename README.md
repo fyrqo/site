@@ -53,11 +53,13 @@ then `bun link @prismora/elements` here. Don't commit the change it makes to `pa
 site depends on Prismora's npm release.
 
 **Playground.** `/playground` compiles and runs small Fyrqo apps in the browser
-(`src/playground`, built by `scripts/build-playground.ts`). An app's preview runs in a frame on
-`PLAYGROUND_PREVIEW_ORIGIN` (`src/lib/site.ts`): empty is the site's own origin, where code from a
-shared link waits for the reader to run it; an origin of its own (serving this same build) keeps the
-preview's code away from the site's cookies, storage and pages, and `fyrqo.config.ts` sets the
-headers that let the two frame each other.
+(`src/playground`, built by `scripts/build-playground.ts`). On www.fyrqo.com an app's preview runs in
+a sandboxed frame on `PLAYGROUND_PREVIEW_ORIGIN` (`src/lib/site.ts`), the address Cloudflare Pages
+gives this project: it serves the same build, and the preview's code can't reach the site's cookies,
+storage or pages. `fyrqo.config.ts` sets the headers that let the two frame each other. Any other
+address of the build (a preview deployment, `bun run dev`, `bun run preview`) runs the preview on its
+own origin. So does the site for a reader whose browser or network blocks the other one, but only for
+the examples and the reader's own code: code from a shared link never runs on the site's origin.
 
 The main site allows same-origin stylesheets and Fyrqo's build-time style hashes. Inline
 style attributes carry Shiki colours and component data. CodeMirror uses a constructed sheet

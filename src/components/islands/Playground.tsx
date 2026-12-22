@@ -29,14 +29,19 @@ export function Playground() {
     const root = document.getElementById('pg')
     const editor = document.getElementById('pg-editor')
     let gone = false
-    import(PLAYGROUND_ENTRY).then(
-      (m: unknown) => {
-        if (!gone && root && isRuntime(m)) running = m.start(root)
-      },
-      () => {
-        // Offline, blocked, or a new deploy mid-visit: say so, with the way to try again.
-        if (editor) editor.dataset.state = 'error'
-      },
+    // After the page is painted: the editor and the compiler are ten times its size.
+    requestAnimationFrame(() =>
+      setTimeout(() =>
+        import(PLAYGROUND_ENTRY).then(
+          (m: unknown) => {
+            if (!gone && root && isRuntime(m)) running = m.start(root)
+          },
+          () => {
+            // Offline, blocked, or a new deploy mid-visit: say so, with the way to try again.
+            if (editor) editor.dataset.state = 'error'
+          },
+        ),
+      ),
     )
     return () => {
       gone = true

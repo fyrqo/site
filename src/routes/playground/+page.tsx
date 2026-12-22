@@ -11,6 +11,7 @@ import {
   folderDown,
   folderPlus,
   info,
+  maximize,
   pencil,
   rotateCcw,
   rotateCw,
@@ -27,12 +28,13 @@ import { Logo } from '../../components/Logo.tsx'
 import { RouteMenu } from '../../components/RouteMenu.tsx'
 import { examples } from '../../generated/playground.ts'
 import { FYRQO_VERSION } from '../../generated/version.ts'
-import { PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
+import { canonical, PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
 
 export const head = {
   title: 'Playground · Fyrqo',
   description:
     'Fyrqo apps you edit and run in your browser: the real compiler and server, a live preview, the compiled output and the islands.',
+  links: canonical('/playground'),
 }
 
 /** The groups of the example list, in the order of examples.json. */
@@ -593,6 +595,19 @@ function Output() {
           >
             <Icon data={externalLink} />
           </a>
+          <button
+            type="button"
+            class="pm-button"
+            data-variant="ghost"
+            data-size="sm"
+            data-icon
+            id="pg-full"
+            aria-label="Show the preview full screen"
+            title="Full screen"
+            hidden
+          >
+            <Icon data={maximize} />
+          </button>
         </form>
         <div class="pm-alert" data-tone="danger" role="alert" id="pg-overlay" hidden>
           <div class="pm-alert-body">
@@ -631,7 +646,14 @@ function Output() {
             </p>
           </div>
         </section>
-        <iframe class="pm-pane-body pm-surface" id="pg-frame" title="Preview" />
+        {/* Stands in for the app until its first page is there. */}
+        <div class="pm-pane pm-pane-body pm-surface pm-gap-3" data-inset id="pg-wait">
+          <p class="pm-muted pm-text-sm">Starting the preview…</p>
+          <span class="pm-skeleton" data-shape="heading" />
+          <span class="pm-skeleton" data-shape="text" data-width="long" />
+          <span class="pm-skeleton" data-shape="text" data-width="half" />
+        </div>
+        <iframe class="pm-pane-body pm-surface" id="pg-frame" title="Preview" hidden />
       </div>
       <div class="pm-pane pm-pane-body pm-gap-2" data-fill data-view="compiled" hidden>
         <div class="pm-cluster">

@@ -6,7 +6,13 @@ import {
   SHARED_MAX_FILES,
   safePath,
 } from '../src/playground/project.ts'
-import { appPath, isFromHost, isToHost, RUNTIME } from '../src/playground/protocol.ts'
+import {
+  appPath,
+  isFromHost,
+  isToHost,
+  previewOrigin,
+  RUNTIME,
+} from '../src/playground/protocol.ts'
 import { bridgeTag, prefixLinks, safeCut } from '../src/playground/rewrite.ts'
 
 const base = '/playground/preview/abc'
@@ -68,7 +74,26 @@ describe('the host answers only the playground that framed it', () => {
     expect(allowedParent('https://www.fyrqo.com/path', site, site)).toBe(false)
     expect(allowedParent('not a url', site, site)).toBe(false)
   })
+  test('the site runs its preview apart, and any other address of the build on its own', () => {
+    const apart = 'https://preview.fyrqo.dev'
+    expect(previewOrigin(apart, site, site)).toBe(apart)
+    expect(previewOrigin('', site, site)).toBe(site)
+    // A preview deployment, the origin apart itself, this machine: its host would not take the site's code there.
+    for (const own of ['https://abc123.preview.fyrqo.dev', apart, 'http://localhost:3000'])
+      expect(previewOrigin(apart, own, site)).toBe(own)
+    // Two addresses of this machine (e2e).
+    expect(previewOrigin('http://preview.localhost:4391', 'http://localhost:4391', site)).toBe(
+      'http://preview.localhost:4391',
+    )
+    // Wherever a page's preview runs, the host there takes that page.
+    for (const own of [site, apart, 'https://abc123.preview.fyrqo.dev', 'http://localhost:3000'])
+      expect(allowedParent(own, previewOrigin(apart, own, site), site)).toBe(true)
+  })
   test('messages are checked as they cross', () => {
+    expect(isToHost({ type: 'mode', mode: 'dark' })).toBe(true)
+    expect(isToHost({ type: 'mode', mode: '' })).toBe(true)
+    expect(isToHost({ type: 'mode', mode: 'dark;x' })).toBe(false)
+    expect(isFromHost({ type: 'started' })).toBe(true)
     expect(isToHost({ type: 'navigate', path: '/x' })).toBe(true)
     expect(isToHost({ type: 'fetch', id: 1, path: '/', method: 'DELETE' })).toBe(false)
     expect(isToHost({ type: 'eval', code: 'x' })).toBe(false)

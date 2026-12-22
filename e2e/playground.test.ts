@@ -8,11 +8,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Browser, Frame, Page } from 'playwright-core'
+import type { Browser, BrowserContext, Frame, Page } from 'playwright-core'
 import { devices } from 'playwright-core'
 import { readExamples } from '../scripts/playground-examples.ts'
 import { docs } from '../src/generated/docs.ts'
 import { FYRQO_VERSION } from '../src/generated/version.ts'
+import { PLAYGROUND_PREVIEW_ORIGIN, SITE } from '../src/lib/site.ts'
 import { encodeShared, projectFiles } from '../src/playground/project.ts'
 import { HOST, isHostPath, RUNTIME } from '../src/playground/protocol.ts'
 import {
@@ -236,7 +237,15 @@ test('playground: versioned entries are immutable and fixed URLs retain the page
     const response = await fetch(`${origin}${path}`, { method: 'HEAD' })
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control') ?? '').not.toContain('immutable')
-    expect(response.headers.get('content-security-policy')).toContain('script-src')
+    // The host is framed by the site from another origin; every other page only by its own.
+    const policy = response.headers.get('content-security-policy')
+    if (path === HOST) {
+      expect(policy).toContain(`frame-ancestors 'self' ${SITE}`)
+      expect(response.headers.has('x-frame-options')).toBe(false)
+    } else {
+      expect(policy).toContain('script-src')
+      expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN')
+    }
   }
 })
 
@@ -545,25 +554,27 @@ test("playground: the app's cookies stay in the preview, apart from the site's",
   await ctx.close()
 })
 
-test("playground: on a preview origin of its own, the frame is sandboxed and the app can't reach the site", async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  // Another origin on the same server: Chrome takes every *.localhost name for this machine, over IPv4 and IPv6 alike
-  // (the preview listens on `localhost`, which a CI runner may serve on IPv6 only, so 127.0.0.1 is refused there).
+/**
+ * The site as its own address serves it, on this machine: the page's preview runs on the origin the site sets apart.
+ * That one is a second name of the same server: Chrome takes every *.localhost name for this machine, over IPv4 and
+ * IPv6 alike (the preview listens on `localhost`, which a CI runner may serve on IPv6 only, so 127.0.0.1 is refused
+ * there). The headers are the build's (fyrqo.config.ts), with the two addresses in place of the real ones.
+ */
+async function siteWithOriginApart(ctx: BrowserContext): Promise<string> {
   const apart = origin.replace('localhost', 'preview.localhost')
-  // The site as it is built with PLAYGROUND_PREVIEW_ORIGIN set (fyrqo.config.ts): the page names the origin and may
-  // frame it, and the origin's host page may be framed by the site.
+  const here = (text: string) =>
+    text.replaceAll(PLAYGROUND_PREVIEW_ORIGIN, apart).replaceAll(SITE, origin)
+  const local = (headers: Record<string, string>) =>
+    Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, here(v)]))
   await ctx.route(
     (url) => url.origin === origin && url.pathname === '/playground',
     async (route) => {
       const response = await route.fetch()
-      const html = (await response.text()).replace(
-        'data-preview-origin=""',
+      const body = (await response.text()).replace(
+        `data-preview-origin="${PLAYGROUND_PREVIEW_ORIGIN}"`,
         `data-preview-origin="${apart}"`,
       )
-      const headers = response.headers()
-      const csp = headers['content-security-policy']
-      if (csp) headers['content-security-policy'] = `${csp}; frame-src 'self' ${apart}`
-      await route.fulfill({ response, body: html, headers })
+      await route.fulfill({ response, body, headers: local(response.headers()) })
     },
   )
   await ctx.route(
@@ -571,13 +582,15 @@ test("playground: on a preview origin of its own, the frame is sandboxed and the
     async (route) => {
       // Fetched by the test, not the browser: through the address the server answers on.
       const response = await route.fetch({ url: route.request().url().replace(apart, origin) })
-      const headers = response.headers()
-      delete headers['x-frame-options']
-      headers['content-security-policy'] =
-        `default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' ${origin}`
-      await route.fulfill({ response, headers })
+      await route.fulfill({ response, headers: local(response.headers()) })
     },
   )
+  return apart
+}
+
+test("playground: on a preview origin of its own, the frame is sandboxed and the app can't reach the site", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const apart = await siteWithOriginApart(ctx)
   const { page, errors } = await open(ctx, '/playground#example=counter')
   await shows(page, 'Static HTML, one island')
   expect(await page.getAttribute('#pg-frame', 'sandbox')).toContain('allow-scripts')
@@ -595,8 +608,87 @@ test("playground: on a preview origin of its own, the frame is sandboxed and the
   // It still runs for real: the island hydrates, and an edit shows.
   await frame.getByText('+', { exact: true }).click()
   await shows(page, 'doubled: 4')
+  // The browser keeps the worker that serves the app to the site's frame, so a tab of its own has no page to show.
+  expect(await page.locator('#pg-open').isVisible()).toBe(false)
   expect(errors).toEqual([])
   await ctx.close()
+})
+
+test("playground: with the preview's own origin blocked, the examples run on the site's and shared code does not run", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const apart = await siteWithOriginApart(ctx)
+  await ctx.route(
+    (url) => url.origin === apart,
+    (route) => route.abort('blockedbyclient'),
+  )
+  const { page } = await open(ctx, '/playground#example=counter')
+  await shows(page, 'Static HTML, one island')
+  expect((await preview(page)).url()).toStartWith(`${origin}/playground/preview/`)
+  expect(await page.getAttribute('#pg-frame', 'sandbox')).toBeNull()
+  // Code from a link never gets there, on the button either.
+  const counter = readExamples(docs).find((ex) => ex.id === 'counter')
+  if (!counter) throw new Error('Missing counter example')
+  const path = 'src/routes/+page.tsx'
+  const code = await encodeShared({
+    example: counter.id,
+    files: { ...counter.files, [path]: 'export default () => <h1>From a link</h1>' },
+    open: path,
+  })
+  await page.goto('about:blank')
+  await page.goto(`${origin}/playground#example=${counter.id}&${code}`)
+  await page.locator('#pg-shared:not([hidden])').waitFor()
+  await until(
+    page,
+    async () => (await page.locator('#pg-overlay-title').textContent()) !== '',
+    'the reason the preview does not run',
+  )
+  await page.click('#pg-shared-run')
+  expect(await page.locator('#pg-overlay-title').textContent()).toBe('This code can’t run here')
+  expect(await page.locator('#pg-frame').isVisible()).toBe(false)
+  expect(appFrame(page)).toBeUndefined()
+  // An example picked next runs, on the site's origin.
+  await page.click('a[data-example="cart"]')
+  await shows(page, 'Cart: 0 item(s)')
+  await ctx.close()
+})
+
+test('playground: a page that streams is on screen before its last part arrives', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const { page, errors } = await open(ctx, '/playground#example=streaming')
+  await page.locator('#pg-frame').waitFor({ state: 'visible' })
+  const frame = await preview(page)
+  // The document is still loading: the page is shown while the deferred value is on its way.
+  expect(await frame.evaluate(() => document.readyState)).toBe('loading')
+  await frame.waitForLoadState('load')
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test("playground: the app follows the site's colour mode, also when the system is in the other one", async () => {
+  for (const [mode, system] of [
+    ['dark', 'light'],
+    ['light', 'dark'],
+  ] as const) {
+    const ctx = await browser.newContext({ colorScheme: system })
+    await ctx.addInitScript((m) => {
+      if (window.top === window) localStorage.setItem('pm-theme', JSON.stringify({ mode: m }))
+    }, mode)
+    const { page, errors } = await open(ctx, '/playground#example=counter')
+    // Until the app is there: a stand-in in the site's colours, not an empty frame in the browser's.
+    expect(await page.locator('#pg-wait, #pg-frame').filter({ visible: true }).count()).toBe(1)
+    await shows(page, 'Static HTML, one island')
+    await page.locator('#pg-frame').waitFor({ state: 'visible' })
+    expect(await page.locator('#pg-wait').isVisible()).toBe(false)
+    const frame = await preview(page)
+    const canvas = () =>
+      frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+    await until(page, async () => (await canvas()) === mode, `a ${mode} app`)
+    // The switch reaches an app that is already on screen.
+    await page.evaluate((m) => document.documentElement.setAttribute('data-mode', m), system)
+    await until(page, async () => (await canvas()) === system, `a ${system} app after the switch`)
+    expect(errors).toEqual([])
+    await ctx.close()
+  }
 })
 
 test('playground: on a phone the regions are tabs of one column, at full height', async () => {

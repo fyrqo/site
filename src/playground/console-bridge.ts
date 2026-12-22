@@ -3,10 +3,18 @@
  * and the cookies the page can read):
  * - the page's console and its uncaught errors go to the playground's terminal, through the host that frames it;
  * - `document.cookie` reads and writes the session's jar (cookies.ts), never the browser's jar for the origin;
+ * - an app made for light and dark (`color-scheme: light dark`) shows the mode the site is in;
  * - links, forms and navigations to the app's root-relative paths stay in the preview's prefix.
  */
 import { CookieJar, isCookie } from './cookies.ts'
-import { appPath, cookieChannel, type FromPreview, LOG_LEVELS, RUNTIME_ROOT } from './protocol.ts'
+import {
+  appPath,
+  cookieChannel,
+  type FromPreview,
+  LOG_LEVELS,
+  RUNTIME_ROOT,
+  toMode,
+} from './protocol.ts'
 
 type Level = (typeof LOG_LEVELS)[number]
 /** Where in a module an error happened: its URL, line and column. */
@@ -88,9 +96,10 @@ if (framed) {
       frameOf(reason instanceof Error ? reason.stack : undefined),
     )
   })
-  // Where the preview is, for the address bar (client navigation changes it without loading a page).
+  // Where the preview is: the playground shows the page from here on, while it still streams in, and keeps the address
+  // bar (client navigation changes it without loading a page).
   const tell = () => post({ type: 'preview-location', href: location.href })
-  addEventListener('DOMContentLoaded', tell)
+  tell()
   addEventListener('popstate', tell)
   addEventListener('hashchange', tell)
   for (const method of ['pushState', 'replaceState'] as const) {
@@ -99,6 +108,32 @@ if (framed) {
       original(data, unused, url === undefined || url === null ? url : inside(url))
       tell()
     }
+  }
+}
+
+// ---- The colour mode: the site's, for an app that has both ----
+const site = framed && siteRoot()
+if (site) {
+  const sheet = new CSSStyleSheet()
+  document.adoptedStyleSheets.push(sheet)
+  const follow = () => {
+    sheet.replaceSync('')
+    const own = getComputedStyle(document.documentElement).colorScheme
+    const mode = toMode(site.dataset.mode)
+    if (mode && /\blight\b/.test(own) && /\bdark\b/.test(own))
+      sheet.replaceSync(`:root { color-scheme: ${mode} !important }`)
+  }
+  // The first frame comes once the page's stylesheets are in, before anything is painted.
+  requestAnimationFrame(follow)
+  addEventListener('DOMContentLoaded', follow)
+  new MutationObserver(follow).observe(site, { attributes: true, attributeFilter: ['data-mode'] })
+}
+/** The host's root element, which carries the site's mode. */
+function siteRoot(): HTMLElement | undefined {
+  try {
+    return parent.document.documentElement
+  } catch {
+    return undefined // Framed by a page of another origin, not the playground's host.
   }
 }
 
