@@ -39,7 +39,7 @@ function consistent() {
   const s = site()
   s.page(
     '/',
-    '',
+    canonical('/'),
     '<a href="/docs">Docs</a><a href="https://example.com">x</a><a href="/old">moved</a>',
   )
   s.page(
@@ -145,6 +145,7 @@ describe('checkOutput', () => {
     expect(checkOutput(s.dir).sort()).toEqual(
       [
         '/brand: not indexable',
+        '/brand: canonical (none) is not the page itself',
         '/brand: not in sitemap.xml',
         '/docs/signals: not in sitemap.xml',
         '/docs/v0.6/bare: no og:image',

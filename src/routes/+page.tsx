@@ -37,7 +37,7 @@ import {
   TABS,
 } from '../lib/home.ts'
 import { DEFAULT_HOST, HOSTS } from '../lib/hosts.ts'
-import { GITHUB } from '../lib/site.ts'
+import { canonical, GITHUB, SITE, TAGLINE } from '../lib/site.ts'
 import { RELEASE } from '../lib/version.ts'
 
 export const head = {
@@ -51,7 +51,27 @@ export const head = {
       content: 'Compiled signals, inferred islands, 0 KB by default. TypeScript or native Rust.',
     },
   ],
+  links: canonical('/'),
 }
+
+/** What the site and the framework are, as search engines read it (schema.org). */
+const STRUCTURED_DATA = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'Fyrqo', url: `${SITE}/`, description: TAGLINE },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Fyrqo',
+      url: `${SITE}/`,
+      description: TAGLINE,
+      applicationCategory: 'DeveloperApplication',
+      softwareVersion: FYRQO_VERSION,
+      license: `${GITHUB}/blob/main/LICENSE`,
+      sameAs: [GITHUB],
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    },
+  ],
+})
 
 /** A generated snippet by key; a key with no snippet fails the build instead of showing an empty panel. */
 function snippet(key: string): string {
@@ -93,6 +113,7 @@ function Intro(props: { eyebrow: string; title: string; lead?: string }) {
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json">{STRUCTURED_DATA}</script>
       <section class="pm-hero" data-layout="split">
         <HeroField client:idle />
         <div class="pm-hero-copy">

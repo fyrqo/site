@@ -3,10 +3,12 @@ import { For, type JSX } from 'fyrqo'
 import { Icon } from '../../components/Icon.tsx'
 import { BRAND } from '../../lib/brand.ts'
 import { callout } from '../../lib/callout.ts'
+import { canonical } from '../../lib/site.ts'
 
 export const head = {
   title: 'Brand · Fyrqo',
   description: 'The Fyrqo logo, wordmark, colours and usage guidelines, with downloads.',
+  links: canonical('/brand'),
 }
 
 /** The logo files, each on the background it is made for. */

@@ -3,6 +3,7 @@
  * Laid out by satori, so every box with more than one child is `display:flex`.
  */
 import { BRAND, ISLAND, SPARK } from './lib/brand.ts'
+import { cardTitle, clip } from './lib/og-text.ts'
 import { SITE } from './lib/site.ts'
 
 /** A brand colour (`#RRGGBB`) at `alpha`, as satori reads it. */
@@ -18,20 +19,8 @@ interface Card {
   path: string
 }
 
-/**
- * Titles carry the brand ("Routing · Fyrqo", "Routing · Fyrqo 0.6", "Fyrqo: ship HTML…"); the card shows it once,
- * in its header, and an older docs version in its badge.
- */
-const pageTitle = (title: string): string => {
-  const rest = title.replace(/\s*[·|–—]\s*Fyrqo(?:\s+\d+\.\d+)?\s*$/, '').replace(/^Fyrqo:\s*/, '')
-  return rest.charAt(0).toUpperCase() + rest.slice(1)
-}
-
-const clip = (text: string, max: number): string =>
-  text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
-
 export default function OgCard(card: Card) {
-  const title = pageTitle(card.title)
+  const title = cardTitle(card.title)
   const size = title.length <= 28 ? 88 : title.length <= 52 ? 70 : 56
   // Older docs (`/docs/v0.6/…`) say which version they describe.
   const minor = /^\/docs\/v(\d+\.\d+)\//.exec(card.path)?.[1]

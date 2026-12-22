@@ -233,7 +233,7 @@ export function checkOutput(dir: string): string[] {
       if (noindex) problems.push(`${path}: not indexable`)
       if (!listed.has(`${SITE}${path === '/' ? '' : path}`) && !listed.has(`${SITE}${path}`))
         problems.push(`${path}: not in sitemap.xml`)
-      if (path.startsWith('/docs') && canonicalPath !== path)
+      if (canonicalPath !== path)
         problems.push(`${path}: canonical ${canonical ?? '(none)'} is not the page itself`)
       continue
     }
