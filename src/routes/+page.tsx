@@ -166,7 +166,7 @@ export default function Home() {
         />
         {/* Prismora tabs, one per snippet. Defined when they come into view (Fyrqo); until then, and
             without JavaScript, every snippet shows, each under its file name. */}
-        <pm-tabs class="pm-measure" label="Example code" align="center" data-reveal>
+        <pm-tabs class="pm-measure" label="Example code" align="center">
           <For each={TABS}>{(t) => <pm-tab>{t.label}</pm-tab>}</For>
           <For each={TABS}>{(t) => <pm-tab-panel innerHTML={snippet(t.id)} />}</For>
         </pm-tabs>
@@ -179,7 +179,7 @@ export default function Home() {
           lead="The server sends finished HTML, readable and indexable immediately. Each island loads on its own, when it scrolls into view or the browser is idle. A click that lands early is replayed once it's ready."
         />
         <div class="pm-site-split">
-          <figure class="pm-site-split-visual pm-card" data-reveal>
+          <figure class="pm-site-split-visual pm-card">
             <IslandsDiagram />
           </figure>
           <ol class="pm-site-steps pm-site-split-copy">
@@ -237,7 +237,7 @@ export default function Home() {
         <div class="pm-grid" data-fit data-min="lg">
           <For each={MATRIX}>
             {(r) => (
-              <article class="pm-card pm-feature" data-interactive data-reveal>
+              <article class="pm-card pm-feature" data-interactive>
                 <span class="pm-feature-icon">
                   <Icon data={r.icon} />
                 </span>
@@ -262,7 +262,7 @@ export default function Home() {
           lead="Brotli sizes, measured when this site was built by the same script that gates CI, and the Lighthouse scores CI holds it to."
         />
         <div class="pm-grid" data-fit data-min="lg">
-          <div class="pm-card" data-reveal>
+          <div class="pm-card">
             <SizeMeters />
           </div>
           <div class="pm-card pm-stack pm-gap-6 pm-justify-center">
@@ -272,7 +272,6 @@ export default function Home() {
                   <div
                     class="pm-score"
                     data-tone="success"
-                    data-reveal
                     style={`--pm-value: ${c.min}`}
                     role="img"
                     aria-label={`${CATEGORY[c.id] ?? c.id}: at least ${c.min}`}
@@ -297,7 +296,7 @@ export default function Home() {
           title="Two islands. One store. Every tab."
           lead="The button and the meter are separate islands that load independently. They share one global store saved to localStorage. Open this page in a second tab and press Ignite."
         />
-        <div class="pm-card spark-demo" data-reveal>
+        <div class="pm-card spark-demo">
           <div>
             <span class="pm-badge pm-font-mono" data-variant="outline">
               island · SparkButton

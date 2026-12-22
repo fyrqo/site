@@ -185,6 +185,38 @@ test("home: the hosts show the chosen one's config line and command, with no scr
   await ctx.close()
 })
 
+test('scrolling partway into a section keeps text and controls opaque', async () => {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'no-preference',
+  })
+  try {
+    for (const [path, targets] of Object.entries({
+      '/': ['pm-tabs', 'article.pm-feature', '.pm-score', '.spark-demo'],
+      '/brand': ['li:has(.brand-swatch)', 'li:has(a[download])'],
+    })) {
+      const { page, errors } = await open(ctx, path)
+      for (const target of targets) {
+        const opacity = await page
+          .locator(target)
+          .first()
+          .evaluate(async (card) => {
+            // A scroll timeline can stay on an intermediate frame indefinitely.
+            const box = card.getBoundingClientRect()
+            scrollBy({ top: box.top - innerHeight + box.height / 5, behavior: 'instant' })
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+            return getComputedStyle(card).opacity
+          })
+        expect({ target, opacity }).toEqual({ target, opacity: '1' })
+      }
+      expect(errors).toEqual([])
+      await page.close()
+    }
+  } finally {
+    await ctx.close()
+  }
+})
+
 test('home illustrations pause off screen and respect reduced motion on return', async () => {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -199,7 +231,7 @@ test('home illustrations pause off screen and respect reduced motion on return',
       }, state)
     await heroState('running')
     const diagram = page.locator('.islands-diagram')
-    // The figure's scroll animation scales its painted rectangle. Compare the SVG's layout box.
+    // Compare layout height independently of any transform on the artwork.
     const height = () => diagram.evaluate((e) => Number.parseFloat(getComputedStyle(e).height))
     const before = await height()
     expect(before).toBeGreaterThan(0)
