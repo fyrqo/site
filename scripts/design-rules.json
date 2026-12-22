@@ -10,7 +10,8 @@
   "pageCssLines": {
     "src/styles/brand.css": 16,
     "src/styles/home.css": 22,
-    "src/styles/nav.css": 8
+    "src/styles/nav.css": 8,
+    "src/styles/playground.css": 47
   },
   "literalColours": {},
   "literalLengths": {
@@ -20,7 +21,9 @@
     "src/styles/brand.css: border: var(--pm-border-width, 1px) solid var(--pm-sf-border);": 1,
     "src/styles/home.css: @media (width < 48rem) {": 1,
     "src/styles/home.css: grid-template-rows: auto minmax(var(--pm-control-height-xl, 3.5rem), auto) auto;": 1,
-    "src/styles/home.css: inline-size: min(100%, var(--spark-meter, 14rem));": 1
+    "src/styles/home.css: inline-size: min(100%, var(--spark-meter, 14rem));": 1,
+    "src/styles/playground.css: @media (width < 48rem) and (scripting: enabled) {": 1,
+    "src/styles/playground.css: @media (width < 48rem) {": 1
   },
   "important": {},
   "unstyledClasses": {

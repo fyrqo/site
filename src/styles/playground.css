@@ -1,11 +1,12 @@
 /*
  * The playground until its app runs: each region at the place where the app puts it (src/playground/layout.ts), so
  * that the first paint is the page and nothing jumps when the scripts arrive. A split view divides itself in its own
- * shadow tree, so until it is defined its two panes are plain children.
+ * shadow tree, so until it is defined its two panes are plain children. This file goes when Prismora's split view
+ * places its panes before it is defined.
  */
 #pg pm-splitter:not(:defined) {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--pm-space-3);
   grid-template: minmax(0, 1fr) / minmax(0, var(--pg-at)) minmax(0, 1fr);
 }
 #pg pm-splitter[orientation="vertical"]:not(:defined) {
