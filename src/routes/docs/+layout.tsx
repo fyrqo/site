@@ -19,14 +19,12 @@ export default function DocsLayout(props: LayoutProps) {
   const current = version.docs.find((d) => d.url === path)
   return (
     <div class="pm-docs">
-      {/* On a phone the docs menu is a bottom sheet opened from a floating button, as an app's would be; the
-          browser's popover (a Prismora drawer) gives it a backdrop, light dismiss and Escape, and the router closes it on navigation. */}
+      {/* Leave the menu trigger in the document flow so a line of code is never under it. */}
       <button
         type="button"
-        class="pm-button pm-fab pm-docs-open"
-        data-position="center"
+        class="pm-button pm-docs-open"
         popovertarget="docs-menu"
-        aria-label={`Documentation menu: ${current ? current.title : 'Docs'}`}
+        aria-label={`${current ? current.title : 'Docs'} documentation menu`}
       >
         <Icon data={bookOpen} />
         <span class="pm-truncate">{current ? current.title : 'Docs'}</span>
@@ -65,9 +63,11 @@ function DocsNav(props: { name: string; version: DocVersion; current: DocPage | 
                 <NavList
                   labelledby={`docs-${props.name}-${i}`}
                   links={props.version.docs
-                    .filter((d) => d.section === section)
+                    .filter((d) => d.section === section && !d.apiAnchor)
                     .map((d) => ({ href: d.url, label: d.title }))}
-                  current={(href) => href === props.current?.url}
+                  current={(href) =>
+                    href === (props.current?.apiAnchor ? '/docs/api' : props.current?.url)
+                  }
                 />
               </div>
             )}

@@ -46,7 +46,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'islands',
     doc: 'islands',
     title: 'Islands, inferred',
-    body: 'Use a signal, a store or an event handler and the compiler makes that component an island. No directives to forget.',
+    body: 'Signals and handlers turn components into islands. Static children keep their original HTML when the island loads.',
   },
   {
     art: 'signals',
@@ -64,7 +64,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'navigation',
     doc: 'navigation',
     title: 'Navigation, your way',
-    body: 'Prerendered page loads by default. Or turn on client navigation: no reloads, +loading skeletons and a navigation state for your own animations.',
+    body: 'Keep full page loads or enable client navigation with loading states, view transitions and limits on prefetched pages and bytes.',
   },
   {
     art: 'errors',
@@ -112,13 +112,13 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'lighthouse',
     doc: 'head-seo',
     title: 'Lighthouse, gated in CI',
-    body: `HTML first, tiny JS, small stylesheets inlined into the page and per-page head tags for SEO. CI fails this site below ${LIGHTHOUSE_RULE}.`,
+    body: `Send HTML first, inline small stylesheets and reuse existing social images or generate them at build time. CI fails this site below ${LIGHTHOUSE_RULE}.`,
   },
   {
     art: 'images',
     doc: 'images',
     title: 'Responsive images',
-    body: '<Image> builds AVIF and WebP at several widths with srcset and sizes, keeps the space so nothing shifts, and fetches the LCP image first.',
+    body: '<Image> reserves space, builds responsive AVIF and WebP variants and prioritizes the first large image. Or use a CDN loader.',
   },
   {
     art: 'caching',
@@ -136,7 +136,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'styling',
     doc: 'styling',
     title: 'Bring your own CSS',
-    body: 'Write plain CSS; a small stylesheet is inlined into the page. Bring the design system you like: this site uses Prismora.',
+    body: 'Split CSS by route or layout, inline small stylesheets and match local fallback font metrics. This site uses Prismora.',
   },
   {
     art: 'safe',
@@ -154,19 +154,19 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'api',
     doc: 'openapi',
     title: 'APIs with OpenAPI 3.2',
-    body: 'Get validation, docs and a typed client from one contract. Expose a POST contract over unary gRPC and Connect with Protobuf.',
+    body: 'Define endpoints in TypeScript or Rust. Generate validation, OpenAPI and a typed client. Expose POST contracts over unary gRPC and Connect.',
   },
   {
     art: 'realtime',
     doc: 'realtime',
     title: 'Typed realtime',
-    body: 'Use typed channels with WebSocket or SSE. Bring your own WebRTC peer engine or connect streams from a WebTransport host.',
+    body: 'Use typed WebSocket and SSE channels with AsyncAPI. Enable native WebTransport and WebRTC on Rust or bring your own host.',
   },
   {
     art: 'i18n',
     doc: 'i18n',
     title: 'Translation without keys',
-    body: 'Write plain text in TSX. The build extracts it into gettext catalogs and compiles the lookups, routed by path prefix, domain, query or cookie, on both runtimes.',
+    body: 'Translate TSX, Markdown and URLs with gettext. Choose which pages detect a language and whether to save a country match.',
   },
   {
     art: 'data',
@@ -228,7 +228,7 @@ export const FAQ = [
   },
   {
     q: 'Can Fyrqo serve only an API?',
-    a: 'Yes. Set backend.routes.include to ["/api"] for a project with endpoints under /api. A build with no pages leaves out the page renderer and island scripts. Use services to give each named app its own routes, plugins and CORS rules.',
+    a: 'Yes. Set backend.routes.include to ["/api"] for a project with endpoints under /api. A build with no pages leaves out the page renderer and island scripts. Use services to give each named app its own routes, public files, plugins and CORS rules.',
   },
   {
     q: 'How do islands share state?',

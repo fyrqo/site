@@ -4,8 +4,6 @@
   "button:lg › height": ["3"],
   "button:md › font-size": ["0.69", "0.83"],
   "button:md › height": ["1.75", "2", "2.5"],
-  "button:md:fab › font-size": ["0.83"],
-  "button:md:fab › height": ["3.5"],
   "button:md:icon › font-size": ["0.83"],
   "button:md:icon › height": ["2.5"],
   "button:sm › font-size": ["0.83"],

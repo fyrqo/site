@@ -137,7 +137,7 @@ const HOST_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <title>Preview</title>
-<style>html,body,iframe{display:block;margin:0;border:0;inline-size:100%;block-size:100%;background:Canvas}</style>
+<link rel="stylesheet" href="${RUNTIME}/host.css">
 <script type="module" src="${RUNTIME}/host.js"></script>
 </head>
 <body><iframe id="app" title="Preview of the example"></iframe></body>
@@ -221,6 +221,10 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
     naming: { entry: 'host.js' },
   })
   writeFileSync(join(out, 'host.html'), HOST_HTML)
+  writeFileSync(
+    join(rt, 'host.css'),
+    'html,body,iframe{display:block;margin:0;border:0;inline-size:100%;block-size:100%;background:Canvas}',
+  )
   await bundle({
     ...common,
     entrypoints: [join(root, 'src/playground/sw.ts')],

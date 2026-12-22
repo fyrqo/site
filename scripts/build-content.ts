@@ -27,6 +27,7 @@ import { docUrl, versionLinks } from '../src/lib/docs-versions.ts'
 import { HOSTS } from '../src/lib/hosts.ts'
 import { isRecord } from '../src/lib/record.ts'
 import { SITE } from '../src/lib/site.ts'
+import { apiIndex, apiSections } from './api-reference.ts'
 import { htmlText } from './html-text.ts'
 import { playgroundModule } from './playground-examples.ts'
 import { playgroundId } from './playground-id.ts'
@@ -167,7 +168,10 @@ export function highlight(
     : ''
   return highlighter
     .codeToHtml(code.replace(/\n$/, ''), { lang, theme: 'prismora' })
-    .replace(/<pre class="shiki[^"]*"[^>]*>/, `<pre class="shiki"${attrs}>`)
+    .replace(
+      /<pre class="shiki[^"]*"[^>]*>/,
+      `<pre class="shiki" tabindex="0" role="group" aria-label="Code, ${escapeHtml(version?.name ?? LABELS[lang] ?? lang)}"${attrs}>`,
+    )
 }
 
 interface Heading {
@@ -190,6 +194,8 @@ export interface DocPage {
   order: number
   html: string
   toc: Heading[]
+  /** The import heading on the original, single-page API reference. */
+  apiAnchor?: string
 }
 
 /** A page as it is rendered, plus its Markdown source (kept out of `docs.ts`, which pages import). */
@@ -287,7 +293,7 @@ const movedLinks = (markdown: string): string =>
     return to ? `](${to})` : all
   })
 
-function renderDoc(file: string, minor: string | undefined, version: string): Rendered {
+function renderDoc(file: string, minor: string | undefined, version: string): Rendered[] {
   const { data, body: read } = frontmatter(readFileSync(file, 'utf8'))
   const source = movedLinks(read)
   const raw = minor === undefined ? source : versionLinks(source, minor)
@@ -335,37 +341,56 @@ function renderDoc(file: string, minor: string | undefined, version: string): Re
               `<tr>${r.map((c, i) => `<td${align(i)}>${this.parser.parseInline(c.tokens)}</td>`).join('')}</tr>`,
           )
           .join('')
-        // Prismora's plain-HTML table, in its frame; the frame scrolls sideways on a narrow screen, and a keyboard can
-        // scroll it too (a named region that takes focus).
-        return `<div class="pm-table-wrap"><div class="pm-table-scroll" tabindex="0" role="region" aria-label="Table"><table class="pm-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`
+        // On a phone Prismora prose makes the table itself scroll. Focusing it reaches both
+        // that scroll port and, on wider screens, its nearest scrollable ancestor.
+        const label = escapeHtml(htmlText(head.replaceAll('</th>', ' ')).trim())
+        return `<div class="pm-table-wrap"><div class="pm-table-scroll"><table class="pm-table" tabindex="0" aria-label="${label || 'Table'}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`
       },
     },
   })
-  const html = marked.parse(body, { async: false }) as string
   const name = basename(file, '.md')
   const id = name.replace(/^\d+-/, '')
   const title = data.title || id
   const description = data.description ?? ''
-  const url = docUrl(id, minor)
   const order = Number(data.order)
   // Older docs say which release they describe, so a copied page still does.
   const note =
     minor === undefined
       ? ''
       : `> These are the docs for Fyrqo ${minor} (${version}). The latest docs are at ${SITE}/docs.\n\n`
-  return {
-    id,
-    file: name,
-    slug: url.replace(/^\/docs\/?/, ''),
-    url,
-    title,
-    description,
-    markdown: note + toMarkdown(title, description, body),
-    section: data.section || 'Docs',
-    order: Number.isFinite(order) ? order : 999,
-    html,
-    toc,
+  // Keep the original heading allocator for the entire file. The same export name can occur
+  // in several modules and old links refer to the disambiguated id (for example #request-1).
+  const render = (id: string, title: string, description: string, source: string): Rendered => {
+    const url = docUrl(id, minor)
+    const html = marked.parse(source, { async: false })
+    return {
+      id,
+      file: name,
+      slug: url.replace(/^\/docs\/?/, ''),
+      url,
+      title,
+      description,
+      markdown: note + toMarkdown(title, description, source),
+      section: data.section || 'Docs',
+      order: Number.isFinite(order) ? order : 999,
+      html,
+      toc: toc.splice(0),
+    }
   }
+  // Archived versions retain their published, single-page structure and fragment ids.
+  if (minor !== undefined || id !== 'api') return [render(id, title, description, body)]
+  const { intro, imports } = apiSections(body)
+  const index = render(id, title, description, intro)
+  const pages = imports.map(({ name, body }) => {
+    const apiAnchor = idOf(name)
+    return {
+      ...render(`api/${name}`, name, `Exports, types and signatures for ${name}.`, body),
+      apiAnchor,
+    }
+  })
+  index.html += apiIndex(pages, escapeHtml)
+  index.markdown += `\n${pages.map((p) => `- [${p.title}](${SITE}${markdownUrl(p.url)})`).join('\n')}\n`
+  return [index, ...pages]
 }
 
 const SECTION_ORDER = [
@@ -390,7 +415,9 @@ function sectionsOf(docs: Rendered[]): string[] {
 }
 
 function compileVersion(dir: string, minor: string | undefined, version: string): Version {
-  const rendered = guideFiles(readdirSync(dir)).map((f) => renderDoc(join(dir, f), minor, version))
+  const rendered = guideFiles(readdirSync(dir)).flatMap((f) =>
+    renderDoc(join(dir, f), minor, version),
+  )
   const sections = sectionsOf(rendered)
   const docs = rendered.sort(
     (a, b) => sections.indexOf(a.section) - sections.indexOf(b.section) || a.order - b.order,
@@ -449,7 +476,7 @@ function build(): string {
     `// Generated by scripts/build-content.ts. Do not edit.
 import { readFileSync } from 'node:fs'
 export interface DocHeading { id: string; text: string; depth: number }
-export interface DocPage { id: string; file: string; slug: string; url: string; title: string; description: string; section: string; order: number; html: string; toc: DocHeading[] }
+export interface DocPage { id: string; file: string; slug: string; url: string; title: string; description: string; section: string; order: number; html: string; toc: DocHeading[]; apiAnchor?: string }
 /** The docs of one Fyrqo minor. \`latest\` is the installed release, at /docs; older ones are at /docs/v<minor>. */
 export interface DocVersion { minor: string; version: string; latest: boolean; sections: string[]; docs: DocPage[] }
 export const { latest, older }: { latest: DocVersion; older: DocVersion[] } =

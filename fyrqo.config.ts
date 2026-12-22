@@ -17,7 +17,7 @@ import { HOST, RUNTIME } from './src/playground/protocol.ts'
 const PREVIEW_APART = PLAYGROUND_PREVIEW_ORIGIN !== ''
 const HOST_HEADERS = {
   'X-Frame-Options': null,
-  'Content-Security-Policy': `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' ${SITE}`,
+  'Content-Security-Policy': `default-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self' ${SITE}`,
 }
 const PREVIEW_HEADERS = PREVIEW_APART
   ? {
@@ -52,6 +52,10 @@ const CARRY_THEME = `<script>try{if(!localStorage.getItem('pm-theme')){var p=JSO
  */
 const PAGE_TURN = `<script>(function(r,t){var d=document,wait=function(){var p=d.createElement('i');p.style.transitionDuration='calc(var(--pm-duration-fast) + var(--pm-duration-moderate))';d.body.append(p);var s=parseFloat(getComputedStyle(p).transitionDuration)||0;p.remove();return s*1000+50};d.addEventListener('fyrqo:navigate-start',function(){clearTimeout(t);r.setAttribute('data-page-transition','')});d.addEventListener('fyrqo:navigate-end',function(){clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-transition')},wait())});new MutationObserver(function(){var n=r.getAttribute('data-nav');n?r.setAttribute('data-busy',n==='submitting'?'':'Loading…'):r.removeAttribute('data-busy')}).observe(r,{attributes:true,attributeFilter:['data-nav']})})(document.documentElement)</script>`
 
+// HTTP redirects cannot see fragments. Keep old signature links working on initial loads,
+// same-page hash changes and client navigations. Each target is also a real link without JS.
+const API_LINKS = `<script>(function(d){function go(){if(!location.hash)return;var a=d.getElementById(location.hash.slice(1));if(a&&a.closest('[data-api-index]')&&a.origin===location.origin)location.replace(a.href)}d.addEventListener('DOMContentLoaded',go);d.addEventListener('fyrqo:navigate-end',go);addEventListener('hashchange',go)})(document)</script>`
+
 export default defineConfig({
   elements: DEFINITIONS,
   // No noTransform: Cloudflare would stop compressing every response. The analytics beacon is off in the dashboard.
@@ -85,6 +89,7 @@ export default defineConfig({
       CARRY_CODE_LANG,
       `<script>${codeVariantScript}</script>`,
       PAGE_TURN,
+      API_LINKS,
       '<meta property="og:site_name" content="Fyrqo">',
     ].join(''),
   },
@@ -99,7 +104,14 @@ export default defineConfig({
   // The inline scripts above are allowed by their hashes, which the build adds to script-src.
   plugins: [
     securityHeaders({
-      csp: PREVIEW_APART ? { 'frame-src': ["'self'", PLAYGROUND_PREVIEW_ORIGIN] } : true,
+      permissionsPolicy: true,
+      csp: {
+        // Highlighted tokens and Prismora's per-instance custom properties need style
+        // attributes. Stylesheets remain same-origin, plus Fyrqo's hashed build-time CSS.
+        'style-src': ["'self'"],
+        'style-src-attr': ["'unsafe-inline'"],
+        ...(PREVIEW_APART ? { 'frame-src': ["'self'", PLAYGROUND_PREVIEW_ORIGIN] } : {}),
+      },
       hsts: true,
       frameOptions: true,
       crossOriginOpenerPolicy: true,
@@ -116,7 +128,7 @@ export default defineConfig({
     },
     ...PREVIEW_HEADERS,
   },
-  // clientJs counts all pages and lazy chunks once. The playground tree and its menus share an import.
+  // clientJs counts all pages and lazy chunks once. Playground-only controls share an import.
   // The editor and preview runtimes have their own budget in scripts/build-playground.ts.
   // 82 KB until Fyrqo 0.11: its store gained RFC 0016's lifecycle, history, scopes and route rules, all carried by
   // every defineStore (fyrqo's own store budget went 1.76 → 5.33 KB). Measured on this site: 82.05 KB on 0.10.0,

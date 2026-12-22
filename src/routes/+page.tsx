@@ -61,7 +61,6 @@ function snippet(key: string): string {
   return html
 }
 
-/** The "Runs on" strip: every host, then Tauri for apps (the systems it installs on are on its card). */
 /** The marquee under the hero: where one build runs, each with its mark. */
 const RUNS_ON = [
   { name: 'Bun', icon: bun },

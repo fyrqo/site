@@ -13,8 +13,8 @@ three; `scripts/prismora-imports.test.ts` fails on an import of a name Prismora 
 
 Fyrqo registers each element when it approaches the viewport. The `elements` setting reads
 the module paths from `src/lib/elements.ts`. The theme module shares one controller across switches and navigations. The playground
-loads its file menu with the tree so the first pointer or keyboard action works. The splitter
-and segmented control share a module because both control the same panes.
+loads a single module for its resizable panes, panel selector, file tree and file actions.
+This registers the hidden file menu before the first keyboard or pointer action.
 Search loads `pm-command` and its icons on first open. On client navigation Fyrqo stops observing
 the previous page. Prismora’s CSS styles server-rendered markup until registration.
 
@@ -45,15 +45,15 @@ shows how to check individual pages in CI. Verify first loads in a cold browser 
 | Search button | `.pm-search-trigger` with `.pm-kbd` | class | |
 | Search | `pm-command` with rich items (`description`, `icon`, `iconEnd`, `group-display="inline"`) | element | Items from `/search.json`; the island opens pages with Fyrqo's router (`pm-select` is cancelable). Icons registered with `registerIcons` |
 | Phone menu | `.pm-drawer` popover with a `.pm-nav` of `.pm-nav-link` rows, `.pm-separator`, `pm-theme-switch show-labels` | class | Rows are 3rem tall in a sheet (Prismora) |
-| Docs layout | `.pm-docs` with `.pm-docs-nav`, `.pm-docs-main`, `.pm-docs-toc`, `.pm-fab.pm-docs-open` | class | Columns by width, sticky asides under the header; works through Fyrqo's `display: contents` outlet |
+| Docs layout | `.pm-docs` with `.pm-docs-nav`, `.pm-docs-main`, `.pm-docs-toc`, `.pm-docs-open` | class | Columns by width, sticky asides under the header; works through Fyrqo's `display: contents` outlet |
 | Docs side menu | `.pm-nav` (groups, headings, links) with `pm-nav-filter` (the `/` filter) | class + element | Sections and pages from the docs frontmatter |
-| Docs menu on phones | `.pm-drawer` popover opened by `.pm-button.pm-fab.pm-docs-open` | class | |
+| Docs menu on phones | `.pm-drawer` popover opened by `.pm-button.pm-docs-open` | class | Sits in the page above the article to keep all lines readable |
 | Version switcher | `pm-combobox` | element | Versions from the core repo's tags |
 | Theme switch | `pm-theme-switch` with `ThemeController`, Prismora's `noFlashScript` | element | |
 | Code blocks | `pm-code-block` with server-highlighted `<pre>` (Shiki's CSS-variables theme, which Prismora maps to the theme's token colours in both modes) | element | Written by `scripts/build-content.ts`; Prismora draws it before definition |
 | TSX / JSX switch | `pm-code-block` variants: two `<pre data-variant>`, `sync="code-lang"`, `codeVariantScript` before first paint | element | Site-wide and remembered under `pm-code-variants`; the site's old `fyrqo:prefs` choice is carried over once |
 | Code tabs (home) | `pm-tabs align="center"` | element | |
-| Install command | `.pm-shell-command` with `pm-copy-button` | class + element | |
+| Install command | `pm-code-block` with `compact` and a shell prompt | element | |
 | Hero | `.pm-hero[data-layout=split]`, `.pm-hero-copy`, `.pm-announce`, `.pm-gradient-text[data-motion=sweep]`, `.pm-facts` | class | The spark field and the hero illustration stay the site's art |
 | Runtimes row | `.pm-logos` of `.pm-logo` | class | A still row: the marquee's script cost more than the budget allowed |
 | Hosts picker (home) | `.pm-choice-grid` of `.pm-check-label` radio cards | class | |
