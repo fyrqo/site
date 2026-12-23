@@ -67,7 +67,7 @@ export const HOSTS: Host[] = [
     kind: 'Server',
     runtimes: ['ts'],
     config: adapter('denoAdapter', 'fyrqo/adapters/deno'),
-    command: 'fyrqo build && deno run -A dist/deno/server.js',
+    command: 'fyrqo build && deno run -A --unstable-net dist/deno/server.js',
     note: 'The built server on Deno.',
     doc: '/docs/deployment',
   },
