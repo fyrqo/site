@@ -956,8 +956,11 @@ const ASK: Record<string, Ask[]> = {
   navigation: [{ path: '/' }, { path: '/slow' }],
 }
 const ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-/** Headers that differ by design: caching validators, dates, lengths, timings. */
-const UNCOMPARED = new Set(['etag', 'date', 'content-length', 'server-timing'])
+/**
+ * Headers that differ by design: caching validators, dates, lengths, timings, and the one that drops the pages a
+ * browser made ahead (the preview is a development server, which has none made).
+ */
+const UNCOMPARED = new Set(['etag', 'date', 'content-length', 'server-timing', 'clear-site-data'])
 const BRIDGE = new RegExp(
   `<script src="${RUNTIME}/client/console-bridge\\.js" data-base="" data-cookies="[^"]*"></script>`,
 )

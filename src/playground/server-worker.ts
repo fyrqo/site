@@ -44,9 +44,8 @@ import {
   scanRouteFiles,
 } from './routes.ts'
 
-/** The island loader, as `fyrqo build` builds it (scripts/build-playground.ts). */
-declare const __PLAYGROUND_LOADER__: string
-declare const __PLAYGROUND_STATE_LOADER__: string
+/** By navigation, the island loader without and with `islands.lifecycle` (scripts/build-playground.ts). */
+declare const __PLAYGROUND_LOADERS__: Record<'document' | 'client', readonly [string, string]>
 
 type Namespace = Record<string, unknown>
 
@@ -338,7 +337,7 @@ async function load(
     fallbacks,
     manifest: {
       islands,
-      loader: lifecycle ? __PLAYGROUND_STATE_LOADER__ : __PLAYGROUND_LOADER__,
+      loader: __PLAYGROUND_LOADERS__[client ? 'client' : 'document'][lifecycle ? 1 : 0],
       ...(css ? { css: { href: asset(base, build, 'app.css') } } : {}),
       ...(client ? { router: `${RUNTIME}/client/router.js`, build } : {}),
       ...(loading !== '[]' ? { loading: asset(base, build, 'loading.json') } : {}),

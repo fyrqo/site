@@ -121,9 +121,9 @@ function entryFiles(dir: string, entries: Record<string, string>): string[] {
 }
 
 /** The island loader every page with islands inlines, built as `fyrqo build` builds it. */
-async function islandLoader(lifecycle: boolean): Promise<string> {
+async function islandLoader(router: boolean, lifecycle: boolean): Promise<string> {
   const result = await Bun.build({
-    entrypoints: [join(fyrqoSrc, 'dom/loader.ts')],
+    entrypoints: [join(fyrqoSrc, router ? 'dom/loader-router.ts' : 'dom/loader.ts')],
     target: 'browser',
     format: 'esm',
     minify: true,
@@ -184,8 +184,10 @@ export async function buildPlayground(): Promise<{ kb: number; wasmKb: number }>
     naming: { entry: `${basename(rt)}/[dir]/[name].js`, chunk: 'c-[hash].js' },
     define: {
       ...defines,
-      __PLAYGROUND_LOADER__: JSON.stringify(await islandLoader(false)),
-      __PLAYGROUND_STATE_LOADER__: JSON.stringify(await islandLoader(true)),
+      __PLAYGROUND_LOADERS__: JSON.stringify({
+        document: [await islandLoader(false, false), await islandLoader(false, true)],
+        client: [await islandLoader(true, false), await islandLoader(true, true)],
+      }),
     },
     plugins: [configShim, fyrqoSource, resolver],
   })
