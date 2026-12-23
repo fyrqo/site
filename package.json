@@ -21,7 +21,7 @@
     "@prismora/elements": "^0.16.0",
     "@prismora/fonts": "^0.16.0",
     "@prismora/icons": "^0.16.0",
-    "fyrqo": "^0.22.0"
+    "fyrqo": "^0.23.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -42,10 +42,10 @@
     "oxc-parser": "^0.163.0",
     "playwright-core": "^1.66.1",
     "satori": "^0.67.1",
-    "shiki": "^4.6.1",
+    "shiki": "^4.7.0",
     "typescript": "^7.1.2"
   },
   "engines": {
-    "bun": ">=1.4.0"
+    "bun": ">=1.4.5"
   }
 }
