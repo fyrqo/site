@@ -48,8 +48,12 @@ const rt = join(staged, RUNTIME)
  * export): the server runtime 37.0 → 73.1 (body codecs by Content-Type and Accept, sessions and the security
  * defaults, RFCs 0018 and 0031) and the browser entries 16.7 → 26.0 (the store's RFC 0016 features: 2.7 → 11.0).
  * The page side and the compiler are unchanged (227.9). Measured: 282.6 on 0.10.0, 328.0 on 0.11.0.
+ *
+ * Raised from 335 to 360 with Fyrqo 0.23.0: the runtimes 99.4 → 113.9 (the state of islands and lists, access rules,
+ * schemas, cached pages and sessions) and the compiler 71.9 → 80.9 (it follows what a page's code changes across
+ * files, so that a page's own file holds only its islands). Measured: 332.4 on 0.22.0, 356.2 on 0.23.0.
  */
-export const PLAYGROUND_BUDGET_KB = 335
+export const PLAYGROUND_BUDGET_KB = 360
 /** oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker. */
 export const PARSER_WASM_BUDGET_KB = 420
 

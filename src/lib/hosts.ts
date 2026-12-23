@@ -47,7 +47,7 @@ export const HOSTS: Host[] = [
     kind: 'Server',
     runtimes: ['ts'],
     config: adapter('bunAdapter', 'fyrqo/adapters/bun'),
-    command: 'fyrqo build && bun dist/index.js',
+    command: 'fyrqo build && NODE_ENV=production bun dist/index.js',
     note: 'The default: a config without an adapter builds this one.',
     doc: '/docs/deployment',
   },
