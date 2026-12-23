@@ -618,12 +618,21 @@ test('code blocks switch between TSX and JSX, site-wide and before first paint',
   expect(await pressed()).toEqual(['TSX:true', 'JSX:false'])
   await block.locator('[part="switch"] button:text-is("JSX")').click()
   expect(await pressed()).toEqual(['TSX:false', 'JSX:true'])
-  // Every block on the page follows, and the choice is saved for the next pages.
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('pm-code-block[sync="code-lang"]')].every(
-      (b) => b.getAttribute('variant') === 'js',
-    ),
-  )
+  // Every block on the page follows (one far below when a reader comes near it and it is drawn), and the choice is
+  // saved for the next pages.
+  const followers = await page.locator('pm-code-block[sync="code-lang"]').all()
+  expect(followers.length).toBeGreaterThan(1)
+  for (const follower of followers) {
+    await follower.scrollIntoViewIfNeeded()
+    await page.waitForFunction(
+      (b) =>
+        b?.getAttribute('variant') === 'js' &&
+        [...b.querySelectorAll(':scope > pre')].every(
+          (pre) => pre.checkVisibility() === (pre.getAttribute('data-variant') === 'js'),
+        ),
+      await follower.elementHandle(),
+    )
+  }
   expect(
     JSON.parse((await page.evaluate(() => localStorage.getItem('pm-code-variants'))) ?? '{}'),
   ).toEqual({ 'code-lang': 'js' })
