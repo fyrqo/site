@@ -11,6 +11,11 @@ updates:
     cooldown:
       default-days: 1
     open-pull-requests-limit: 10
+    ignore:
+      # The parser of the framework's compiler, which the playground runs: it changes with Fyrqo
+      # (scripts/deps.test.ts).
+      - dependency-name: "oxc-parser"
+      - dependency-name: "@oxc-parser/*"
     groups:
       # The site's own stack: a Fyrqo or Prismora release, one PR each.
       fyrqo:

@@ -12,7 +12,7 @@ test('src/styles/theme.css is what the theme config and the installed Prismora g
 test('Prismora reads the same settings as the site and the layout loads one palette', () => {
   expect(settings.theme).toBe('scripts/build-theme.ts')
   expect(settings.css).toBe('src/styles/theme.css')
-  expect(settings.font).toBe(theme.typography?.font)
+  expect<string | undefined>(settings.font).toBe(theme.typography?.font)
   const imports = layoutSheets(join(import.meta.dir, '..'))
   expect(imports.filter((path) => !path.startsWith('@prismora/fonts/'))).toEqual([
     '@prismora/elements/css/foundation-core.css',

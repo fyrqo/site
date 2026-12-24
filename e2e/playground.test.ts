@@ -691,6 +691,25 @@ test("playground: the app follows the site's colour mode, also when the system i
   }
 })
 
+test('playground: a colour mode chosen while the preview starts reaches it, and nothing is sent to the page before it', async () => {
+  const ctx = await browser.newContext({ colorScheme: 'light' })
+  await ctx.addInitScript(() => {
+    if (window !== top) return
+    new MutationObserver((_, seen) => {
+      if (!document.querySelector('#pg-frame[src]')) return
+      seen.disconnect()
+      document.documentElement.setAttribute('data-mode', 'dark')
+    }).observe(document, { subtree: true, childList: true, attributeFilter: ['src'] })
+  })
+  const { page, errors } = await open(ctx, '/playground#example=counter')
+  await shows(page, 'Static HTML, one island')
+  const frame = await preview(page)
+  const scheme = () => frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+  await until(page, async () => (await scheme()) === 'dark', 'a dark app')
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('playground: before its scripts arrive, every region is where it stays, on a phone and on a computer', async () => {
   const places = (page: Page) =>
     page.evaluate(() =>
@@ -937,8 +956,11 @@ const ASK: Record<string, Ask[]> = {
   navigation: [{ path: '/' }, { path: '/slow' }],
 }
 const ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-/** Headers that differ by design: caching validators, dates, lengths, timings. */
-const UNCOMPARED = new Set(['etag', 'date', 'content-length', 'server-timing'])
+/**
+ * Headers that differ by design: caching validators, dates, lengths, timings, and the one that drops the pages a
+ * browser made ahead (the preview is a development server, which has none made).
+ */
+const UNCOMPARED = new Set(['etag', 'date', 'content-length', 'server-timing', 'clear-site-data'])
 const BRIDGE = new RegExp(
   `<script src="${RUNTIME}/client/console-bridge\\.js" data-base="" data-cookies="[^"]*"></script>`,
 )

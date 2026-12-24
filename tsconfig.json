@@ -18,7 +18,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "paths": {
-      "fyrqo-src/*": ["./node_modules/fyrqo/src/*"]
+      "fyrqo-src/*": ["./node_modules/fyrqo/dist/*", "./node_modules/fyrqo/src/*"]
     }
   },
   "include": ["src", "scripts", "e2e", "fyrqo.config.ts", ".fyrqo/types"],

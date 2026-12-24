@@ -54,3 +54,24 @@ test('the installed Prismora packages come from one release', () => {
   })
   expect(new Set(versions).size).toBe(1)
 })
+
+/** What a `package.json` asks for of a package, among its dependencies and those for development. */
+function asked(file: string, name: string): string | undefined {
+  const pkg: unknown = JSON.parse(readFileSync(join(import.meta.dir, '..', file), 'utf8'))
+  if (typeof pkg !== 'object' || pkg === null) return
+  for (const field of ['dependencies', 'devDependencies']) {
+    const deps: unknown = Reflect.get(pkg, field)
+    const spec: unknown =
+      typeof deps === 'object' && deps !== null ? Reflect.get(deps, name) : undefined
+    if (typeof spec === 'string') return spec
+  }
+}
+
+// The playground runs the framework's compiler in the browser. With another version here, two parsers would be
+// installed, and the page would load the one that the compiler was not made for.
+test('the playground has the parser that the framework asks for', () => {
+  const wanted = asked('node_modules/fyrqo/package.json', 'oxc-parser')
+  expect(wanted).toBeDefined()
+  expect(asked('package.json', 'oxc-parser')).toBe(wanted)
+  expect(asked('package.json', '@oxc-parser/binding-wasm32-wasip1')).toBe(wanted?.slice(1))
+})

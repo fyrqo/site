@@ -94,7 +94,11 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
   let pendingLoad: ToHost | undefined
   const fetches = new Map<number, (r: Fetched) => void>()
 
-  const send = (message: ToHost) => el.frame.contentWindow?.postMessage(message, origin)
+  // Only once the frame has said hello: until then it holds another page, and Firefox and Safari log an error for each
+  // message that page may not have.
+  const send = (message: ToHost) => {
+    if (started) el.frame.contentWindow?.postMessage(message, origin)
+  }
   const site = document.documentElement
   const mode = () => toMode(site.dataset.mode)
   const modes = new MutationObserver(() => send({ type: 'mode', mode: mode() }))
@@ -124,6 +128,8 @@ export function createPreview(el: PreviewElements, origin: string, on: PreviewEv
     switch (d.type) {
       case 'started':
         started = true
+        // The address has the mode of the moment it was written.
+        send({ type: 'mode', mode: mode() })
         break
       case 'ready':
         ready = true
