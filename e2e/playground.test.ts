@@ -988,6 +988,8 @@ function same(html: string, base = ''): string {
     .replace(/<script type="module" src="[^"]*router[^"]*"><\/script>/, '<router>')
     .replace(/&quot;build&quot;:&quot;[^&]*&quot;/, '&quot;build&quot;')
     .replace(/&quot;loading&quot;:&quot;[^&]*&quot;/, '&quot;loading&quot;')
+    // A build's own number, by which its pages know their copies in the browser's storage: the preview has no build.
+    .replace(/self\[Symbol\.for\("fyrqo\.build"\)\]=\d+;/, '')
     .replace(/\d{1,2}:\d{2}:\d{2}(\s?[AP]M)?/g, '<time>')
 }
 

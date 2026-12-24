@@ -139,6 +139,8 @@ export default defineConfig({
   // 88 until Fyrqo 0.23 and Prismora 0.17: both keep what a visitor did (typed text, focus, open layers) through every
   // change of the page. Measured: 89.82 KB for all pages with Fyrqo 0.23 alone, 99.55 KB with both; one page loads 2.5 to
   // 7.6 KB more.
+  // 101 until Fyrqo 0.24: the runtime, the island loader and the router keep more of the page through a change (scroll
+  // place, frames, layers and the history). Measured: 99.55 → 101.30 KB for all pages.
   // CSS: 35.99 KB brotli on fyrqo 0.11.2, 33.70 KB on 0.11.3 (the stylesheet is no longer rewritten for Chrome 80).
-  budgets: { clientJs: 101, css: 40 },
+  budgets: { clientJs: 103, css: 40 },
 })

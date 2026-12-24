@@ -21,7 +21,7 @@
     "@prismora/elements": "^0.17.0",
     "@prismora/fonts": "^0.17.0",
     "@prismora/icons": "^0.17.0",
-    "fyrqo": "^0.23.1"
+    "fyrqo": "^0.24.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

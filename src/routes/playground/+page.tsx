@@ -363,10 +363,8 @@ function Terminal() {
  */
 export default function PlaygroundPage() {
   return (
-    // Its menus and dialogs add nothing to the history: closing one would step back, and the preview's frame with it.
     <section
       class="pm-pane pm-gap-2"
-      data-no-history
       data-screen
       data-inset
       id="pg"

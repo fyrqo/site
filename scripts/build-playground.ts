@@ -52,8 +52,12 @@ const rt = join(staged, RUNTIME)
  * Raised from 335 to 360 with Fyrqo 0.23.0: the runtimes 99.4 → 113.9 (the state of islands and lists, access rules,
  * schemas, cached pages and sessions) and the compiler 71.9 → 80.9 (it follows what a page's code changes across
  * files, so that a page's own file holds only its islands). Measured: 332.4 on 0.22.0, 356.2 on 0.23.0.
+ *
+ * Raised from 360 to 378 with Fyrqo 0.24.0: the runtimes 115.8 → 130.8 (sessions, channels, stores, the client router
+ * and the generated client types, each for repairs) and the compiler 80.8 → 82.6 (plural forms, nesting that HTML
+ * does not allow). Measured: 359.2 on 0.23.1, 376.1 on 0.24.0.
  */
-export const PLAYGROUND_BUDGET_KB = 360
+export const PLAYGROUND_BUDGET_KB = 378
 /** oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker. */
 export const PARSER_WASM_BUDGET_KB = 420
 
