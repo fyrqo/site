@@ -21,7 +21,7 @@
     "@prismora/elements": "^0.16.0",
     "@prismora/fonts": "^0.16.0",
     "@prismora/icons": "^0.16.0",
-    "fyrqo": "^0.23.0"
+    "fyrqo": "^0.23.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -31,18 +31,18 @@
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.3",
+    "@codemirror/view": "^6.44.4",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/space-grotesk": "^5.3.1",
     "@lezer/highlight": "^1.2.5",
     "@oxc-parser/binding-wasm32-wasip1": "0.163.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@types/bun": "^1.5.0",
-    "marked": "^18.4.2",
+    "marked": "^18.4.4",
     "oxc-parser": "^0.163.0",
     "playwright-core": "^1.66.1",
     "satori": "^0.67.1",
-    "shiki": "^4.7.0",
+    "shiki": "^4.8.2",
     "typescript": "^7.1.2"
   },
   "engines": {

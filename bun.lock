@@ -8,7 +8,7 @@
         "@prismora/elements": "^0.16.0",
         "@prismora/fonts": "^0.16.0",
         "@prismora/icons": "^0.16.0",
-        "fyrqo": "^0.23.0",
+        "fyrqo": "^0.23.1",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.6.11",
@@ -18,18 +18,18 @@
         "@codemirror/lang-json": "^6.0.2",
         "@codemirror/language": "^6.13.1",
         "@codemirror/state": "^6.7.6",
-        "@codemirror/view": "^6.44.3",
+        "@codemirror/view": "^6.44.4",
         "@fontsource/inter": "^5.3.2",
         "@fontsource/space-grotesk": "^5.3.1",
         "@lezer/highlight": "^1.2.5",
         "@oxc-parser/binding-wasm32-wasip1": "0.163.0",
         "@resvg/resvg-wasm": "^2.6.2",
         "@types/bun": "^1.5.0",
-        "marked": "^18.4.2",
+        "marked": "^18.4.4",
         "oxc-parser": "^0.163.0",
         "playwright-core": "^1.66.1",
         "satori": "^0.67.1",
-        "shiki": "^4.7.0",
+        "shiki": "^4.8.2",
         "typescript": "^7.1.2",
       },
     },
@@ -75,7 +75,7 @@
 
     "@codemirror/streamparser": ["@codemirror/streamparser@6.0.0", "", {}, "sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w=="],
 
-    "@codemirror/view": ["@codemirror/view@6.44.3", "", { "dependencies": { "@codemirror/state": "^6.7.0", "crelt": "^1.0.6", "style-mod": "^4.1.0", "w3c-keyname": "^2.2.4" } }, "sha512-mPhbIjcKO7ZM87ewSWnpQzatJgteDP9MQ8SFUtn0rluXiCPPot18Cu1PNlcrg+Ckt0+1uO2L0/2HqTC0eboi+g=="],
+    "@codemirror/view": ["@codemirror/view@6.44.4", "", { "dependencies": { "@codemirror/state": "^6.7.0", "crelt": "^1.0.6", "style-mod": "^4.1.0", "w3c-keyname": "^2.2.4" } }, "sha512-maYm2JmzsFS2M48pVUJrWpUFb3DSt8NrmQXOhkov0poun+2ZWfVMm+46DhBmafTW1vK52pxXD7CMBZfhNMr8lA=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-alpha.6", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MNVvMV7WtEJMgqaWJMvCyupK7Oi8sZctUIgPRZTsiS3cVvefk8DXPflOU3MSBddtj/rrYHygpYgpHDgwXnI3+w=="],
 
@@ -293,7 +293,7 @@
 
     "fflate": ["fflate@0.7.5", "", {}, "sha512-QieYf//cis6ywHNi5qW1+PXPQ4bC+XVJAtS4AXIML8P76GroEiOxm/oQtn1f02UkJY1+KsXMJcC+R2v/Eg4G3g=="],
 
-    "fyrqo": ["fyrqo@0.23.0", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-94mE5+ga255Ufdd4TZxrniBDYX2lWtE5CFsPPT2Vk5V07V44hEZR1U3peDgmMQvu/Up9PL0fkJy4KW4UARC4/Q=="],
+    "fyrqo": ["fyrqo@0.23.1", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-s6yr4/Hbo8rsMywsJGG+uYd+atlDKskL3cbEDJxEZDSQdSdmmdVFZCNwqo+7yF3/JZKxwluly8vUQ7P17Z2XAA=="],
 
     "hast-util-to-html": ["hast-util-to-html@9.0.7", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/unist": "^3.0.0", "ccount": "^2.0.0", "comma-separated-tokens": "^2.0.0", "hast-util-whitespace": "^3.0.0", "html-void-elements": "^3.0.0", "mdast-util-to-hast": "^13.0.0", "property-information": "^7.0.0", "space-separated-tokens": "^2.0.0", "stringify-entities": "^4.0.0", "zwitch": "^2.0.4" } }, "sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA=="],
 
@@ -311,7 +311,7 @@
 
     "lit-html": ["lit-html@3.3.3", "", { "dependencies": { "@types/trusted-types": "^2.0.2" } }, "sha512-el8M6jK2o3RXBnrSHX3ZKrsN8zEV63pSExTO1wYJz7QndGYZ8353e2a5PPX+qHe2aGayfnchQmkAojaWAREOIA=="],
 
-    "marked": ["marked@18.4.2", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ=="],
+    "marked": ["marked@18.4.4", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-ckL5Z3LCJOwBqkBvc8CyXeLTQEuudO3UPs7aqAt//ffRQX8vsX/T5aIHmyl4ppMXUwQbZCRzGCQVtlYRgPbGkA=="],
 
     "mdast-util-to-hast": ["mdast-util-to-hast@13.2.2", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/mdast": "^4.0.0", "@ungap/structured-clone": "^1.0.0", "devlop": "^1.0.0", "micromark-util-sanitize-uri": "^2.0.0", "trim-lines": "^3.0.0", "unist-util-position": "^5.0.0", "unist-util-visit": "^5.0.0", "vfile": "^6.0.0" } }, "sha512-l2pnmOuqs+SGLVpTVXnRLQu5v1AzvDe181404fbXzzqObVxrAnnVxapAP27pUwzLBL/ABIkgUhGlPVU7QSvIFg=="],
 
