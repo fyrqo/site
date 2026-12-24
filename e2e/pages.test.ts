@@ -55,18 +55,23 @@ async function settle(page: Page, scroll = true) {
           }
           if (!scroll) break
         }
-        if (scroll) scrollTo({ top: 0, behavior: 'instant' })
-        // One that is gone or hidden by now is not waited for: an element loads when it is about to be seen.
+        // One that is gone or hidden by now is not waited for.
         const missing = () =>
-          [...tags].filter(
-            (tag) =>
-              !customElements.get(tag) &&
-              [...document.querySelectorAll(tag)].some((el) => el.getBoundingClientRect().height),
-          )
-        while (missing().length) {
-          waiting = `the elements ${missing().join(', ')}`
+          [...tags]
+            .filter((tag) => !customElements.get(tag))
+            .flatMap(
+              (tag) =>
+                [...document.querySelectorAll(tag)].find(
+                  (el) => el.getBoundingClientRect().height,
+                ) ?? [],
+            )
+        for (let [first, ...more] = missing(); first; [first, ...more] = missing()) {
+          waiting = `the elements ${[first, ...more].map((el) => el.localName).join(', ')}`
+          // An element loads when it is seen, and one that moved while the page went by may not have been.
+          if (scroll) first.scrollIntoView({ behavior: 'instant', block: 'center' })
           await frame()
         }
+        if (scroll) scrollTo({ top: 0, behavior: 'instant' })
         waiting = 'the fonts'
         await document.fonts.ready
         waiting = 'a frame after the fonts'
