@@ -4,7 +4,7 @@
  * style census (census.ts) finds no component drawn a new way (e2e/census.json may only shrink).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { devices } from 'playwright-core'
@@ -12,6 +12,7 @@ import { DEFINITIONS } from '../src/lib/elements.ts'
 import { SITE } from '../src/lib/site.ts'
 import { type Census, fold, measure, values } from './census.ts'
 import { browser as chrome, open, origin, setup, site, teardown } from './harness.ts'
+import { waitsFor, whyNoFrames } from './stall.ts'
 
 let browser: Browser
 
@@ -36,10 +37,34 @@ const SETTLE_LIMIT = 30_000
 
 /**
  * Wait for actual viewport upgrades, fonts and layout instead of a quiet half second per page. A page that does not
- * get there fails with its address and what it waited for, not as a test that ran out of time.
+ * get there fails with its address, what it waited for and what held it up (stall.ts), not as a test that ran out of
+ * time.
  */
-async function settle(page: Page, scroll = true) {
-  await page.evaluate(
+const settle = (page: Page, scroll = true, limit = SETTLE_LIMIT) =>
+  orWhy(page, settled(page, scroll, limit), limit)
+
+/** `work` in the page, or a failure that says what held the page up. */
+async function orWhy(page: Page, work: Promise<void>, limit = SETTLE_LIMIT) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  // The page's own limit does not come when a script of the page never ends: then this one does.
+  const stuck = new Promise<never>((_, fail) => {
+    timer = setTimeout(
+      () => fail(new Error(`${page.url()} did not answer in ${limit + 5000} ms.`)),
+      limit + 5000,
+    )
+  })
+  try {
+    await Promise.race([work, stuck])
+  } catch (error) {
+    const said = error instanceof Error ? error.message : String(error)
+    throw new Error(`${said}\n${await whyNoFrames(page)}`, { cause: error })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function settled(page: Page, scroll: boolean, limit: number): Promise<void> {
+  return page.evaluate(
     async ({ scroll, selector, limit }) => {
       let waiting = 'a frame'
       const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()))
@@ -93,7 +118,7 @@ async function settle(page: Page, scroll = true) {
       await Promise.race([work(), late])
       clearTimeout(timer)
     },
-    { scroll, selector: Object.keys(DEFINITIONS).join(','), limit: SETTLE_LIMIT },
+    { scroll, selector: Object.keys(DEFINITIONS).join(','), limit },
   )
 }
 
@@ -283,6 +308,76 @@ async function clickThrough(
   expect(errors).toEqual([])
 }
 
+describe('a page that does not settle says why', () => {
+  /** The message of the failure to settle, after `hold` did its work in the page. `lost`: requests that fail. */
+  async function failure(hold: () => void, lost?: string): Promise<string> {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    if (lost) await ctx.route(lost, (route) => route.abort())
+    const { page } = await open(ctx, '/docs')
+    await page.evaluate(hold)
+    const message = await settle(page, true, 1500).then(
+      () => 'it settled',
+      (error: Error) => error.message,
+    )
+    await ctx.close()
+    // Only the record of a page that was not meant to stop is kept.
+    const record = message.match(/Chrome's record of it: (.+)/)?.[1]
+    expect(record).toBeDefined()
+    if (record) rmSync(record)
+    return message
+  }
+
+  test('a view transition that waits', async () => {
+    // Chrome gives up on it after four seconds: until then the page is not drawn.
+    const message = await failure(() => {
+      document.startViewTransition(() => new Promise(() => {}))
+    })
+    expect(message).toContain('/docs did not settle in 1500 ms. It waits for a frame at y')
+    expect(message).toContain('its next frame waits for: the view transition to begin')
+    expect(message).toMatch(/another page of this browser: \d+ timer ticks and [1-9]/)
+  }, 60_000)
+
+  test('a script that never ends', async () => {
+    const message = await failure(() => {
+      setTimeout(() => {
+        for (;;);
+      }, 50)
+    })
+    expect(message).toContain('/docs did not answer in 6500 ms')
+    expect(message).toContain('the page: no answer in 5 s, so its scripts do not run')
+    expect(message).toMatch(/another page of this browser: \d+ timer ticks and [1-9]/)
+  }, 60_000)
+
+  test('a script that does not arrive', async () => {
+    const message = await failure(() => {}, '**/_fyrqo/c-*.js')
+    expect(message).toContain('It waits for the elements pm-')
+    expect(message).toMatch(/requests that failed: \S+\/_fyrqo\/c-\S+\.js \(net::ERR_FAILED\)/)
+  }, 60_000)
+
+  test('Chrome that lost a piece of the frame before', () => {
+    // It cannot be made to happen, so this is what a record of it holds.
+    const state = {
+      major_state: { begin_main_frame_state: 'BEGIN_MAIN_FRAME_READY_TO_COMMIT' },
+      minor_state: {
+        defer_begin_main_frame: false,
+        has_pending_tree: true,
+        pending_tree_is_ready_for_activation: false,
+        visible: true,
+      },
+    }
+    const traceEvents = [
+      { name: 'e2e: no frames', pid: 7 },
+      {
+        name: 'SchedulerStateMachine',
+        pid: 7,
+        args: { cc_scheduler_state: { state_machine: state } },
+      },
+      { name: 'SchedulerStateMachine', pid: 8, args: {} },
+    ]
+    expect(waitsFor(JSON.stringify({ traceEvents }))).toStartWith("Chrome's own raster work")
+  })
+})
+
 describe('the ways around the site lead where they say', () => {
   test('header and footer', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -301,6 +396,29 @@ describe('the ways around the site lead where they say', () => {
   }, 120_000)
 })
 
+/**
+ * Ends the transitions a change of the colours starts, in shadow roots too, so that no colour on the way is measured.
+ * One that ends can start the next (a colour that is inherited), so until a frame starts none.
+ */
+function rest(page: Page): Promise<void> {
+  return page.evaluate(async () => {
+    const roots = (at: Document | ShadowRoot): (Document | ShadowRoot)[] => [
+      at,
+      ...[...at.querySelectorAll('*')].flatMap((el) => (el.shadowRoot ? roots(el.shadowRoot) : [])),
+    ]
+    const all = roots(document)
+    for (let frames = 0; frames < 100; frames++) {
+      await new Promise((done) => requestAnimationFrame(done))
+      const moving = all
+        .flatMap((root) => root.getAnimations())
+        .filter((a) => a instanceof CSSTransition && a.playState !== 'finished')
+      if (frames > 0 && moving.length === 0) return
+      for (const transition of moving) transition.finish()
+    }
+    throw new Error(`${location.href}: its transitions do not end`)
+  })
+}
+
 const CENSUS_FILE = join(site, 'e2e', 'census.json')
 
 test('the style census: no component is drawn a new way (census.json may only shrink)', async () => {
@@ -308,17 +426,24 @@ test('the style census: no component is drawn a new way (census.json may only sh
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
-  ])
-    for (const colorScheme of ['light', 'dark'] as const) {
-      const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce' })
-      for (const path of pages()) {
-        const { page } = await open(ctx, path)
-        await settle(page)
-        fold(folded, await measure(page))
-        await page.close()
-      }
-      await ctx.close()
+  ]) {
+    const ctx = await browser.newContext({
+      viewport,
+      colorScheme: 'light',
+      reducedMotion: 'reduce',
+    })
+    for (const path of pages()) {
+      const { page } = await open(ctx, path)
+      await settle(page)
+      fold(folded, await measure(page))
+      // The same page in the other colours: loading and scrolling it again would measure nothing more.
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await orWhy(page, rest(page))
+      fold(folded, await measure(page))
+      await page.close()
     }
+    await ctx.close()
+  }
   const now = values(folded)
   if (process.env.E2E_CENSUS_WRITE === '1')
     writeFileSync(CENSUS_FILE, `${JSON.stringify(now, null, 2)}\n`)

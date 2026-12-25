@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Frame, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
+import { watchRequests } from './stall.ts'
 
 export const site = join(import.meta.dir, '..')
 /**
@@ -23,6 +24,15 @@ function freePort(): number {
 /** The running file's server (set by `setup`). */
 export let port = 0
 export let origin = ''
+
+/**
+ * Without a graphics processor (CI) Chrome draws in software and leaves the parts of a page below the screen to a
+ * worker of the lowest priority. In Chrome 159 that worker can stop without handing over a piece the next frame needs
+ * (CategorizedWorkerPoolJob::Run, cc/raster/categorized_worker_pool.cc), and the page never gets a frame again: about
+ * 1 load in 150 on two processors. Without work of that priority each part is drawn when it is needed, by the workers
+ * that draw the screen. A visitor's Chrome that draws with a graphics processor does not use the worker either.
+ */
+const CHROME_ARGS = ['--disable-best-effort-tasks']
 
 let built = false
 let server: Bun.Subprocess<'ignore', 'ignore', 'pipe'> | undefined
@@ -82,6 +92,7 @@ export async function setup(): Promise<void> {
     )
   chrome = await chromium.launch({
     executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome',
+    args: CHROME_ARGS,
   })
 }
 
@@ -105,6 +116,7 @@ export async function open(
 ): Promise<{ page: Page; errors: string[] }> {
   const page = await ctx.newPage()
   const errors: string[] = []
+  watchRequests(page)
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })

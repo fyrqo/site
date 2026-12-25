@@ -75,3 +75,38 @@ test('the playground has the parser that the framework asks for', () => {
   expect(asked('package.json', 'oxc-parser')).toBe(wanted)
   expect(asked('package.json', '@oxc-parser/binding-wasm32-wasip1')).toBe(wanted?.slice(1))
 })
+
+// GitHub knows `dependency-type` in a group for bundler, composer, mix, maven, npm and pip, not for Bun
+// (docs.github.com, "Dependabot options reference"), so a Bun group takes its packages by name. A package belongs to
+// the first group that it matches.
+test('Dependabot groups the Bun packages by name, and every package is in the right group', () => {
+  const field = (from: unknown, key: string): unknown =>
+    typeof from === 'object' && from !== null ? Reflect.get(from, key) : undefined
+  const file = readFileSync(join(import.meta.dir, '..', '.github', 'dependabot.yml'), 'utf8')
+  const updates = field(Bun.YAML.parse(file), 'updates')
+  const bun = Array.isArray(updates)
+    ? updates.find((u: unknown) => field(u, 'package-ecosystem') === 'bun')
+    : undefined
+  const groups = Object.entries(field(bun, 'groups') ?? {})
+  expect(groups.filter(([, group]) => field(group, 'dependency-type')).map(([id]) => id)).toEqual(
+    [],
+  )
+  // A `*` stands for any text, a slash too (`@prismora/*`, `*`).
+  const like = (pattern: string, name: string) =>
+    new RegExp(`^${pattern.split('*').map(RegExp.escape).join('.*')}$`).test(name)
+  const matches = (list: unknown, name: string) =>
+    Array.isArray(list) && list.some((pattern) => like(String(pattern), name))
+  const groupOf = (name: string) =>
+    groups.find(
+      ([, group]) =>
+        // A group with no patterns takes every package.
+        (field(group, 'patterns') === undefined || matches(field(group, 'patterns'), name)) &&
+        !matches(field(group, 'exclude-patterns'), name),
+    )?.[0]
+  expect(groupOf('fyrqo')).toBe('fyrqo')
+  expect(groupOf('@prismora/elements')).toBe('prismora')
+  const pkg: unknown = JSON.parse(readFileSync(join(import.meta.dir, '..', 'package.json'), 'utf8'))
+  const tools = Object.keys(field(pkg, 'devDependencies') ?? {})
+  expect(tools.length).toBeGreaterThan(0)
+  expect(tools.filter((name) => groupOf(name) !== 'tooling')).toEqual([])
+})
