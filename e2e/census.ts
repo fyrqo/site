@@ -135,7 +135,11 @@ export function measure(page: Page): Promise<PageCensus> {
       const last = [...a.children].filter(shown).at(-1)
       const first = [...b.children].filter(shown)[0]
       if (!last || !first) continue
-      const gap = first.getBoundingClientRect().top - last.getBoundingClientRect().bottom
+      // Room that a box has for shadows and takes back with a negative margin is not seen.
+      const room =
+        Math.min(0, Number.parseFloat(getComputedStyle(last).marginBottom) || 0) +
+        Math.min(0, Number.parseFloat(getComputedStyle(first).marginTop) || 0)
+      const gap = first.getBoundingClientRect().top - last.getBoundingClientRect().bottom - room
       put('section', 'space between', `${Math.round((gap / root) * 4) / 4}`, b)
     }
 
