@@ -396,6 +396,29 @@ describe('the ways around the site lead where they say', () => {
   }, 120_000)
 })
 
+/**
+ * Ends the transitions a change of the colours starts, in shadow roots too, so that no colour on the way is measured.
+ * One that ends can start the next (a colour that is inherited), so until a frame starts none.
+ */
+function rest(page: Page): Promise<void> {
+  return page.evaluate(async () => {
+    const roots = (at: Document | ShadowRoot): (Document | ShadowRoot)[] => [
+      at,
+      ...[...at.querySelectorAll('*')].flatMap((el) => (el.shadowRoot ? roots(el.shadowRoot) : [])),
+    ]
+    const all = roots(document)
+    for (let frames = 0; frames < 100; frames++) {
+      await new Promise((done) => requestAnimationFrame(done))
+      const moving = all
+        .flatMap((root) => root.getAnimations())
+        .filter((a) => a instanceof CSSTransition && a.playState !== 'finished')
+      if (frames > 0 && moving.length === 0) return
+      for (const transition of moving) transition.finish()
+    }
+    throw new Error(`${location.href}: its transitions do not end`)
+  })
+}
+
 const CENSUS_FILE = join(site, 'e2e', 'census.json')
 
 test('the style census: no component is drawn a new way (census.json may only shrink)', async () => {
@@ -403,17 +426,24 @@ test('the style census: no component is drawn a new way (census.json may only sh
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
-  ])
-    for (const colorScheme of ['light', 'dark'] as const) {
-      const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce' })
-      for (const path of pages()) {
-        const { page } = await open(ctx, path)
-        await settle(page)
-        fold(folded, await measure(page))
-        await page.close()
-      }
-      await ctx.close()
+  ]) {
+    const ctx = await browser.newContext({
+      viewport,
+      colorScheme: 'light',
+      reducedMotion: 'reduce',
+    })
+    for (const path of pages()) {
+      const { page } = await open(ctx, path)
+      await settle(page)
+      fold(folded, await measure(page))
+      // The same page in the other colours: loading and scrolling it again would measure nothing more.
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await orWhy(page, rest(page))
+      fold(folded, await measure(page))
+      await page.close()
     }
+    await ctx.close()
+  }
   const now = values(folded)
   if (process.env.E2E_CENSUS_WRITE === '1')
     writeFileSync(CENSUS_FILE, `${JSON.stringify(now, null, 2)}\n`)
