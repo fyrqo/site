@@ -5,10 +5,10 @@
     "": {
       "name": "fyrqo-site",
       "dependencies": {
-        "@prismora/elements": "^0.18.0",
-        "@prismora/fonts": "^0.18.0",
-        "@prismora/icons": "^0.18.0",
-        "fyrqo": "^0.25.0",
+        "@prismora/elements": "^0.19.0",
+        "@prismora/fonts": "^0.19.0",
+        "@prismora/icons": "^0.19.0",
+        "fyrqo": "^0.25.2",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.6.12",
@@ -173,11 +173,11 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
-    "@prismora/elements": ["@prismora/elements@0.18.0", "", { "dependencies": { "@lit/reactive-element": "^2.1.0", "lit": "^3" }, "peerDependencies": { "@angular/core": ">=20", "@angular/forms": ">=20", "@lit-labs/ssr-client": "^1.1.8", "react": ">=18.2", "solid-js": ">=1.8", "svelte": ">=5.25.6", "vue": ">=3.3" }, "optionalPeers": ["@angular/core", "@angular/forms", "@lit-labs/ssr-client", "react", "solid-js", "svelte", "vue"] }, "sha512-m9QoQdP7ihiatKHEvVTLTsyRhGQ1nw4r6KstT/5Pe/Qj3wvmiVCRqAQwMtNu9WxiSnQNsWlQ7gMqrY3XXCkCkA=="],
+    "@prismora/elements": ["@prismora/elements@0.19.0", "", { "dependencies": { "@lit/reactive-element": "^2.1.0", "lit": "^3" }, "peerDependencies": { "@angular/core": ">=20", "@angular/forms": ">=20", "@lit-labs/ssr-client": "^1.1.8", "react": ">=18.2", "solid-js": ">=1.8", "svelte": ">=5.25.6", "vue": ">=3.3" }, "optionalPeers": ["@angular/core", "@angular/forms", "@lit-labs/ssr-client", "react", "solid-js", "svelte", "vue"] }, "sha512-d65I5LsZjoyyJ6y5jrbQpazVjxtoRLGeJXMFvdM6j/9Z4stE3Tw9HxZF0vVvQMf9bAcrRgbq4/AQtpgvkNTRbA=="],
 
-    "@prismora/fonts": ["@prismora/fonts@0.18.0", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.2", "@fontsource-variable/inter": "^5.3.2", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/elements": "^0.18.0" } }, "sha512-Jl/4P7NWDK2CYJNv/DWS6nn/Q1xpD52sGyK0Oq80fXJb0+ysQ4Sp4/b8OOA7AGY92Q+EhfJqY/AHEBK/vqM50g=="],
+    "@prismora/fonts": ["@prismora/fonts@0.19.0", "", { "dependencies": { "@fontsource-variable/dm-sans": "^5.3.1", "@fontsource-variable/figtree": "^5.3.1", "@fontsource-variable/fira-code": "^5.3.1", "@fontsource-variable/fraunces": "^5.3.2", "@fontsource-variable/inter": "^5.3.2", "@fontsource-variable/jetbrains-mono": "^5.3.1", "@fontsource-variable/lora": "^5.3.1", "@fontsource-variable/manrope": "^5.3.2", "@fontsource-variable/nunito": "^5.3.1", "@fontsource-variable/plus-jakarta-sans": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.3.2", "@fontsource-variable/space-grotesk": "^5.3.1", "@prismora/elements": "^0.19.0" } }, "sha512-FWPTvSSedMVuXlOJTa7vrGI9yGoLif8fJOa+5kY89E1TmBMz8a4uTxJ97E2DYm5i97qsJF4nrkjkJ8yC9zPVNg=="],
 
-    "@prismora/icons": ["@prismora/icons@0.18.0", "", {}, "sha512-T1k2k1J+sw1ZnPn8w8jfwevjF1WBbU9cpLaSi7bbAXkzDDZjDXNpwk17c1LutddHlO8p8Po6WX6K9Efmz2C/6w=="],
+    "@prismora/icons": ["@prismora/icons@0.19.0", "", {}, "sha512-bxTbT3MlWJpI2+JmM4Ro9D4rCK97BLrf/wJlLOiuepL3/4RC+FUKa5VkW9+/kFySRWzeybPuHkzrgrXxjfvQaA=="],
 
     "@resvg/resvg-wasm": ["@resvg/resvg-wasm@2.6.2", "", {}, "sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw=="],
 
@@ -293,7 +293,7 @@
 
     "fflate": ["fflate@0.7.5", "", {}, "sha512-QieYf//cis6ywHNi5qW1+PXPQ4bC+XVJAtS4AXIML8P76GroEiOxm/oQtn1f02UkJY1+KsXMJcC+R2v/Eg4G3g=="],
 
-    "fyrqo": ["fyrqo@0.25.0", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-7C0nI5lEgmvx0nYJX3hcGWxMJS0Nvh6fl1CxULnPNbFpOY7TvTiFFY4fIrAGIi1aP+7j9ObN4hqcubJUEyepPQ=="],
+    "fyrqo": ["fyrqo@0.25.2", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-sgqbMcuH6eCCYLAmIdtiKE1YFe0CFKK6WuTzZy4+LsGlomcsUM2rkNSOT4MQu6ETZPcNFn7j7dyIJgk/PDsKvA=="],
 
     "hast-util-to-html": ["hast-util-to-html@9.0.7", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/unist": "^3.0.0", "ccount": "^2.0.0", "comma-separated-tokens": "^2.0.0", "hast-util-whitespace": "^3.0.0", "html-void-elements": "^3.0.0", "mdast-util-to-hast": "^13.0.0", "property-information": "^7.0.0", "space-separated-tokens": "^2.0.0", "stringify-entities": "^4.0.0", "zwitch": "^2.0.4" } }, "sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA=="],
 
