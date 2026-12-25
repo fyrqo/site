@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Frame, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
+import { watchRequests } from './stall.ts'
 
 export const site = join(import.meta.dir, '..')
 /**
@@ -105,6 +106,7 @@ export async function open(
 ): Promise<{ page: Page; errors: string[] }> {
   const page = await ctx.newPage()
   const errors: string[] = []
+  watchRequests(page)
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })

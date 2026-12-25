@@ -99,6 +99,14 @@ jobs:
         env:
           E2E_BUILT: "1"
           CHROME_PATH: /usr/bin/google-chrome
+      # A page that stopped drawing: what Chrome's own scheduler said then (e2e/stall.ts).
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page-traces
+          path: e2e/.traces
+          include-hidden-files: true
+          if-no-files-found: ignore
       - uses: treosh/lighthouse-ci-action@f7fbad214a576787230bb9581f4137bc3cbef008 # v13.9.0
         with:
           configPath: ./lighthouserc.json
