@@ -22,8 +22,10 @@ updates:
         patterns: ["fyrqo"]
       prismora:
         patterns: ["@prismora/*"]
+      # Everything else: tools. By name, because GitHub does not know `dependency-type` in a group for Bun.
       tooling:
-        dependency-type: development
+        patterns: ["*"]
+        exclude-patterns: ["fyrqo", "@prismora/*"]
 
   - package-ecosystem: github-actions
     directory: /
