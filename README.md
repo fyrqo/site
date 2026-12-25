@@ -83,5 +83,6 @@ leaves the previous working editor and workers available until a rebuild passes 
 server separately with `tsconfig.playground.json` because a visitor can add routes that
 do not exist on the documentation site. Both checks inherit the same strict settings.
 
-The build output is `dist/static`; CI uploads it as an artifact. Deployment is set up separately
-for the chosen host.
+The build output is `dist/static`; CI uploads it as an artifact. Cloudflare Pages builds each commit
+on `main` itself and puts it online; its result is the check "Cloudflare Pages" of the commit. When that
+build fails, the last good one stays online: retry it in the Cloudflare dashboard, or merge another commit.
