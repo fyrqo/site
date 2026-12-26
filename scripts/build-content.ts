@@ -28,6 +28,7 @@ import { HOSTS } from '../src/lib/hosts.ts'
 import { isRecord } from '../src/lib/record.ts'
 import { SITE } from '../src/lib/site.ts'
 import { apiIndex, apiSections } from './api-reference.ts'
+import duoryn from './duoryn.tmLanguage.json'
 import { htmlText } from './html-text.ts'
 import { playgroundModule } from './playground-examples.ts'
 import { playgroundId } from './playground-id.ts'
@@ -72,7 +73,9 @@ const LANGS = [
   'rust',
   'po',
 ] as const
-const highlighter = await createHighlighter({ themes: [THEME], langs: [...LANGS] })
+/** Shiki has none for Duoryn. The file is that of the language's repository (editors/vscode, 0.9.0, MIT), unchanged. */
+const DUORYN = { ...duoryn, name: 'duoryn' }
+const highlighter = await createHighlighter({ themes: [THEME], langs: [...LANGS, DUORYN] })
 
 const escapeHtml = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -107,6 +110,7 @@ const LABELS: Record<string, string> = {
   diff: 'Diff',
   dockerfile: 'Dockerfile',
   rust: 'Rust',
+  duoryn: 'Duoryn',
   po: 'Gettext',
   text: 'Output',
 }
@@ -120,7 +124,7 @@ const VARIANTS: Record<string, { js: string; labels: [string, string] }> = {
 /** The language a fence names, by its Shiki name; a language Shiki was not given fails the build, never shows plain. */
 export function fenceLang(raw: string): string {
   const lang = LANG_ALIAS[raw] ?? raw
-  if (lang !== 'text' && !(LANGS as readonly string[]).includes(lang))
+  if (lang !== 'text' && lang !== DUORYN.name && !(LANGS as readonly string[]).includes(lang))
     throw new Error(
       `A code fence names "${raw}", which is not highlighted: add it to LANGS and LABELS`,
     )
@@ -141,7 +145,8 @@ export function codeBlock(
   title?: string,
   guide?: GuideSource,
 ): string {
-  const lang = fenceLang(rawLang)
+  // A file's own name says more than a fence that calls a page with markup `ts`.
+  const lang = fenceLang(rawLang === 'ts' && title?.endsWith('.tsx') ? 'tsx' : rawLang)
   const wrap = lang === 'diff' ? ' hide-wrap' : ''
   const variant = VARIANTS[lang]
   const js = variant ? javascriptOf(code, lang, guide) : null
