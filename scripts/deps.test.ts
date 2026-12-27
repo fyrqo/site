@@ -73,7 +73,7 @@ test('the playground has the parser that the framework asks for', () => {
   const wanted = asked('node_modules/fyrqo/package.json', 'oxc-parser')
   expect(wanted).toBeDefined()
   expect(asked('package.json', 'oxc-parser')).toBe(wanted)
-  expect(asked('package.json', '@oxc-parser/binding-wasm32-wasip1')).toBe(wanted?.slice(1))
+  expect(asked('package.json', '@oxc-parser/binding-wasm32-wasip1')).toBe(wanted?.replace(/^\^/, ''))
 })
 
 // GitHub knows `dependency-type` in a group for bundler, composer, mix, maven, npm and pip, not for Bun
