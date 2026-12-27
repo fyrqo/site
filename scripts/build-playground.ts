@@ -61,8 +61,12 @@ const rt = join(staged, RUNTIME)
  * and connections, limits, `fetchPublic`), the compiler 0.2. Measured: 377.5 on 0.24.1, 383.3 on 0.25.0.
  */
 export const PLAYGROUND_BUDGET_KB = 386
-/** oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker. */
-export const PARSER_WASM_BUDGET_KB = 420
+/**
+ * oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker.
+ *
+ * Raised from 420 to 432 with Fyrqo 0.31.0, whose parser is 0.164.0. Measured: 406.8 for 0.163.0, 428.8 for 0.164.0.
+ */
+export const PARSER_WASM_BUDGET_KB = 432
 
 /** `fyrqo-src/<path>`: the installed package's sources, which the site imports for what has no public entry. */
 const fyrqoSource: BunPlugin = {
