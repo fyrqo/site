@@ -284,7 +284,9 @@ export default function Home() {
         </div>
         <p class="pm-caption pm-text-center">
           {EXPERIMENTAL}: some rare cases still behave differently there.{' '}
-          <a href="/docs/support#hosts">How each host is tested</a>
+          <a href="/docs/support#hosts">How each host is tested</a>.{' '}
+          <a href="/docs/performance">How fast each runtime is</a>, beside a server without a
+          framework.
         </p>
       </section>
 

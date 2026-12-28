@@ -257,6 +257,7 @@ export const NO_FEATURE: Readonly<Record<string, string>> = {
   roadmap: 'project: what is planned',
   contributing: 'project: how to work on Fyrqo itself',
   brand: 'project: the logo, with a page of its own in the header',
+  performance: 'measurements: linked under the runtimes',
   support: 'project: which versions get fixes',
   upgrading: 'project: how to move to a newer version',
 }
