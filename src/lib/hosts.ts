@@ -62,6 +62,8 @@ export interface Host extends Mark {
   kind: HostKind
   /** What it brings the app to, for the "Runs on" strip: the systems of a Tauri app, the browsers of an extension. */
   on?: readonly Mark[]
+  /** Whether deployment.md calls it experimental. */
+  experimental?: true
   /** The runtimes that can target it. */
   runtimes: readonly Runtime[]
   /** The fyrqo.config.ts that chooses this host, complete: it compiles as copied. */
@@ -128,6 +130,7 @@ export const HOSTS: Host[] = [
     icon: cpu,
     kind: 'Server',
     on: [{ name: 'Docker', icon: docker }],
+    experimental: true,
     runtimes: ['rust'],
     config: adapter('rustAdapter', 'fyrqo/adapters/rust'),
     command: 'fyrqo build --runtime rust && ./dist/server/app --port 8080',
@@ -139,6 +142,7 @@ export const HOSTS: Host[] = [
     name: 'Cloudflare',
     icon: cloudflare,
     kind: 'Edge',
+    experimental: true,
     runtimes: ['ts', 'rust'],
     config: adapter('cloudflareAdapter', 'fyrqo/adapters/cloudflare'),
     command: 'fyrqo build && wrangler deploy',
@@ -150,6 +154,7 @@ export const HOSTS: Host[] = [
     name: 'Vercel',
     icon: vercel,
     kind: 'Edge',
+    experimental: true,
     runtimes: ['ts'],
     config: adapter('vercelAdapter', 'fyrqo/adapters/vercel'),
     command: 'fyrqo build && vercel deploy --prebuilt',
@@ -161,6 +166,7 @@ export const HOSTS: Host[] = [
     name: 'Netlify',
     icon: netlify,
     kind: 'Serverless',
+    experimental: true,
     runtimes: ['ts'],
     config: adapter('netlifyAdapter', 'fyrqo/adapters/netlify'),
     command: 'fyrqo build && netlify deploy',
@@ -172,6 +178,7 @@ export const HOSTS: Host[] = [
     name: 'AWS Lambda',
     icon: cloud,
     kind: 'Serverless',
+    experimental: true,
     runtimes: ['ts'],
     config: adapter('awsLambdaAdapter', 'fyrqo/adapters/aws-lambda'),
     command: 'fyrqo build && cd dist/lambda && zip -r ../lambda.zip .',

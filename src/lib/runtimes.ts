@@ -48,7 +48,9 @@ const names = (list: readonly RuntimeInfo[]): string[] => list.map((r) => r.name
 
 /** "TypeScript, Rust or Duoryn": what a server can be built as. */
 export const ANY_RUNTIME = oneOf(names(ALL))
-/** "Rust or Duoryn": the runtimes that make a native program. */
-export const ANY_NATIVE = oneOf(names(ALL.filter((r) => r !== RUNTIMES.ts)))
+/** The runtimes that make a native program. */
+export const NATIVE = ALL.filter((r) => r !== RUNTIMES.ts)
+/** "Rust or Duoryn": one of them. */
+export const ANY_NATIVE = oneOf(names(NATIVE))
 /** "The Rust and Duoryn runtimes are experimental": the guide's own words (runtimes.md). */
 export const EXPERIMENTAL = `The ${listOf(names(ALL.filter((r) => r.experimental)))} runtimes are experimental`

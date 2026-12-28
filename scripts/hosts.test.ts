@@ -51,3 +51,14 @@ test('every host config imports defineConfig, so it compiles as copied', () => {
   for (const host of HOSTS)
     expect(host.config).toStartWith("import { defineConfig } from 'fyrqo/config'")
 })
+
+test('the hosts called experimental are the ones the deployment guide calls so', () => {
+  const md = readFileSync(join(import.meta.dir, '..', 'content', 'docs', 'deployment.md'), 'utf8')
+  const said = /^The (.+) are \*\*experimental\*\*/m.exec(md)?.[1] ?? ''
+  expect(said).toContain('adapters')
+  for (const host of HOSTS)
+    expect(
+      host.experimental === true,
+      `${host.name}: "${said}" (set \`experimental\` in src/lib/hosts.ts)`,
+    ).toBe(said.includes(host.name))
+})

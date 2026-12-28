@@ -377,7 +377,10 @@ export default function Home() {
                   />
                   <span class="pm-check-text">
                     <span>{host.name}</span>
-                    <span class="pm-check-desc">{host.kind}</span>
+                    <span class="pm-check-desc">
+                      {host.kind}
+                      {host.experimental ? ', experimental' : ''}
+                    </span>
                   </span>
                 </label>
                 {/* The panel is a plain block, which the choice grid shows or hides; its layout is inside it (a

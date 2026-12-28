@@ -28,6 +28,7 @@ import { Logo } from '../../components/Logo.tsx'
 import { RouteMenu } from '../../components/RouteMenu.tsx'
 import { examples } from '../../generated/playground.ts'
 import { FYRQO_VERSION } from '../../generated/version.ts'
+import { NATIVE } from '../../lib/runtimes.ts'
 import { canonical, PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
 import { SIZES } from '../../playground/regions.ts'
 
@@ -208,7 +209,13 @@ function SideHead() {
             <p class="pm-muted">
               The core repository’s <code>examples/</code> folder covers more features. Run locally
               for <a href="/docs/i18n">translation</a>, the{' '}
-              <a href="/docs/rust-backend">Rust runtime</a>,{' '}
+              <For each={NATIVE}>
+                {(r) => (
+                  <>
+                    <a href={`/docs/${r.doc}`}>{r.name} runtime</a>,{' '}
+                  </>
+                )}
+              </For>
               <a href="/docs/realtime">realtime channels</a>, <code>fyrqo/client</code>,{' '}
               <code>fyrqo/image</code>, JSON imports and paths built at run time.
             </p>
