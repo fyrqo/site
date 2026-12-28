@@ -1,4 +1,5 @@
 import { lighthouse } from '../generated/lighthouse.ts'
+import { RUNTIMES } from '../lib/runtimes.ts'
 
 /** The gauge's circumference (2πr, r = 15): a dash offset of it is an empty gauge. */
 const GAUGE = 94.25
@@ -32,6 +33,10 @@ export type FeatureArtKind =
   | 'i18n'
   | 'caching'
   | 'styling'
+  | 'extension'
+  | 'services'
+  | 'jobs'
+  | 'sessions'
 
 const SHIELD = 'M100 6 L132 18 V42 C132 62 118 76 100 82 C82 76 68 62 68 42 V18 Z'
 
@@ -333,17 +338,21 @@ function Art(props: { kind: FeatureArtKind }) {
         </>
       )
     case 'runtime':
-      // One codebase, two builds: the switch flips between the TS and the Rust runtime.
+      // One codebase, a build for each runtime: the switch goes through them (features.css has its three places).
       return (
         <>
-          <rect class="fa-frame" x="56" y="6" width="88" height="26" rx="13" />
-          <rect class="fa-solid fa-knob" x="58" y="8" width="42" height="22" rx="11" />
-          <text class="fa-label fa-tsx-a" x="79" y="23">
-            TS
-          </text>
-          <text class="fa-label fa-tsx-b" x="121" y="23">
-            RUST
-          </text>
+          <rect class="fa-frame" x="35" y="6" width="130" height="26" rx="13" />
+          <rect class="fa-solid fa-knob" x="37" y="8" width="42" height="22" rx="11" />
+          {Object.values(RUNTIMES).map((r, i) => (
+            <text
+              class={i === 0 ? 'fa-label fa-pick fa-picked' : 'fa-label fa-pick'}
+              x={58 + i * 42}
+              y="23"
+              style={`--d:${i * 2 - 6}s`}
+            >
+              {r.short}
+            </text>
+          ))}
           <rect class="fa-line" x="40" y="44" width="40" height="6" rx="3" />
           <rect class="fa-soft fa-type-ann" x="82" y="44" width="34" height="6" rx="3" />
           <rect class="fa-line" x="40" y="58" width="110" height="6" rx="3" />
@@ -512,6 +521,94 @@ function Art(props: { kind: FeatureArtKind }) {
           <rect class="fa-line" x="150" y="58" width="20" height="5" rx="2.5" />
           <circle class="fa-solid fa-beat" cx="48" cy="49" r="8" />
           <circle class="fa-solid fa-beat" cx="163" cy="31" r="6" style="--d:.9s" />
+        </>
+      )
+    case 'extension':
+      // A browser window: the extension's button in its bar opens a popup.
+      return (
+        <>
+          <rect class="fa-frame" x="18" y="8" width="164" height="74" rx="8" />
+          <rect class="fa-line" x="28" y="15" width="104" height="6" rx="3" />
+          <circle class="fa-solid fa-beat" cx="166" cy="18" r="5" />
+          <rect class="fa-line" x="28" y="34" width="66" height="6" rx="3" />
+          <rect class="fa-line" x="28" y="48" width="54" height="5" rx="2.5" />
+          <rect class="fa-line" x="28" y="60" width="62" height="5" rx="2.5" />
+          <g class="fa-pop">
+            <rect class="fa-card" x="106" y="29" width="66" height="45" rx="6" />
+            <rect class="fa-solid" x="114" y="37" width="30" height="6" rx="3" />
+            <rect class="fa-line" x="114" y="49" width="50" height="5" rx="2.5" />
+            <rect class="fa-soft" x="114" y="60" width="24" height="8" rx="4" />
+          </g>
+        </>
+      )
+    case 'services':
+      // Shared code on the left, an app of its own at the end of every wire.
+      return (
+        <>
+          <rect class="fa-soft" x="14" y="24" width="48" height="40" rx="8" />
+          <rect class="fa-solid" x="23" y="35" width="24" height="5" rx="2.5" />
+          <rect class="fa-solid" x="23" y="47" width="30" height="5" rx="2.5" />
+          {[17, 44, 71].map((y, i) => (
+            <>
+              <path class="fa-wire" d={`M62 44 C92 44 92 ${y} 122 ${y}`} />
+              <path
+                class="fa-pulse"
+                d={`M62 44 C92 44 92 ${y} 122 ${y}`}
+                pathLength="100"
+                style={`--d:${(i * 0.5).toFixed(1)}s`}
+              />
+              <rect class="fa-frame" x="122" y={y - 11} width="64" height="22" rx="6" />
+              <circle class="fa-solid" cx="134" cy={y} r="4" />
+              <rect
+                class="fa-line"
+                x="144"
+                y={y - 2.5}
+                width={[34, 26, 30][i]}
+                height="5"
+                rx="2.5"
+              />
+            </>
+          ))}
+        </>
+      )
+    case 'jobs':
+      // The clock sends work to the queue; each job runs to its end.
+      return (
+        <>
+          <path class="fa-wire" d="M60 44 H118" />
+          <circle class="fa-dot fa-travel" cx="60" cy="44" r="4" />
+          <circle class="fa-node" cx="38" cy="44" r="22" />
+          <path class="fa-tick" d="M38 31 V44 L47 50" />
+          {[0, 1, 2].map((i) => (
+            <>
+              <rect class="fa-card" x="118" y={12 + i * 23} width="70" height="18" rx="5" />
+              <rect class="fa-line" x="126" y={18 + i * 23} width="54" height="6" rx="3" />
+              <rect
+                class="fa-solid fa-grow"
+                x="126"
+                y={18 + i * 23}
+                width="54"
+                height="6"
+                rx="3"
+                style={`--d:${(i * 0.5).toFixed(1)}s`}
+              />
+            </>
+          ))}
+        </>
+      )
+    case 'sessions':
+      // A page's cookie travels to the server locked.
+      return (
+        <>
+          <rect class="fa-frame" x="14" y="16" width="62" height="56" rx="8" />
+          <rect class="fa-solid" x="24" y="27" width="28" height="6" rx="3" />
+          <rect class="fa-line" x="24" y="41" width="42" height="5" rx="2.5" />
+          <rect class="fa-line" x="24" y="53" width="34" height="5" rx="2.5" />
+          <path class="fa-wire" d="M76 44 H132" />
+          <circle class="fa-dot fa-travel" cx="76" cy="44" r="5" />
+          <path class="fa-tick" d="M145 40 V29 a13 13 0 0 1 26 0 V40" />
+          <rect class="fa-solid" x="132" y="38" width="52" height="36" rx="8" />
+          <circle class="fa-on-solid fa-beat" cx="158" cy="56" r="5" />
         </>
       )
   }

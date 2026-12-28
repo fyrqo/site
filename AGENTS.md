@@ -11,6 +11,7 @@ organization's (github.com/fyrqo/.github) and apply here.
 | Docs | the core repo's `docs/guide`, copied by `scripts/sync-docs.ts` | edit a copy in this repo |
 | Look: colour, type, radius, spacing, motion | Prismora theme parameters in `scripts/build-theme.ts`, written to `src/styles/theme.css` by `bun run theme` (`scripts/theme.test.ts` fails when the file differs) | set a length, colour, radius, shadow or duration by hand (durations: not checked yet) |
 | Components and page sections | Prismora elements and patterns (`pm-*` classes, `<pm-*>` elements, their attributes) | restyle them from the site (not checked yet) |
+| What the home page lists | runtimes in `src/lib/runtimes.ts`, hosts in `src/lib/hosts.ts`, cards and "Also in the box" in `src/lib/home.ts`, compared with the released docs by `scripts/home.test.ts` and `scripts/hosts.test.ts` | name a runtime, host or guide page anywhere else, or count them by hand |
 | Versions, sizes | `node_modules/fyrqo` and `fyrqo/framework-sizes` | type a version or a byte count |
 
 ## Design rules (`scripts/design-rules.test.ts`)

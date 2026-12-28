@@ -1,16 +1,23 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { HOSTS } from '../src/lib/hosts.ts'
+import { DEFAULT_HOST, HOSTS, type Host } from '../src/lib/hosts.ts'
 
-/** deployment.md's adapter table, as `import path → run command` (the docs of the release this site is built with). */
-function adapterTable(): Map<string, string> {
+/** What a host's config imports its adapter or target from; none for the PWA, which is options. */
+const importOf = (host: Host): string | undefined =>
+  /from '(fyrqo\/(?!config')[\w/-]+)'/.exec(host.config)?.[1]
+
+/**
+ * deployment.md's table of adapters and targets, as `import path → its row's cells` (the docs of the release this
+ * site is built with).
+ */
+function adapterTable(): Map<string, { name: string; run: string }> {
   const md = readFileSync(join(import.meta.dir, '..', 'content', 'docs', 'deployment.md'), 'utf8')
-  const rows = new Map<string, string>()
+  const rows = new Map<string, { name: string; run: string }>()
   for (const line of md.split('\n')) {
     const cells = line.split('|').map((c) => c.trim())
     const from = /^`(fyrqo\/[^`]+)`$/.exec(cells[2] ?? '')?.[1]
-    if (from) rows.set(from, cells[4] ?? '')
+    if (from) rows.set(from, { name: cells[1] ?? '', run: cells[4] ?? '' })
   }
   return rows
 }
@@ -19,14 +26,25 @@ test("each host's import and command are the ones the released deployment guide 
   const table = adapterTable()
   expect(table.size).toBeGreaterThan(5)
   for (const host of HOSTS) {
-    const from = /from '(fyrqo\/(?:adapters\/[\w-]+|tauri))'/.exec(host.config)?.[1]
-    if (!from) continue // the PWA is options, not an adapter
-    const run = table.get(from)
-    expect(run, `${host.id}: ${from} is not in deployment.md's table`).toBeDefined()
+    const from = importOf(host)
+    if (!from) continue
+    const row = table.get(from)
+    expect(row, `${host.id}: ${from} is not in deployment.md's table`).toBeDefined()
     // The guide's command (the first `code` of its cell) is what the host's command runs.
-    const command = /`([^`]+)`/.exec(run ?? '')?.[1]
+    const command = /`([^`]+)`/.exec(row?.run ?? '')?.[1]
     if (command) expect(host.command, host.id).toContain(command)
   }
+})
+
+test('every adapter and target of the deployment guide has a host, its default the one checked first', () => {
+  const hosts = new Map(HOSTS.map((h) => [importOf(h), h.id]))
+  const missing = [...adapterTable()].filter(([from]) => !hosts.has(from))
+  expect(
+    missing.map(([from, row]) => `${row.name} (${from})`),
+    "deployment.md's table has rows without a host: add each to HOSTS in src/lib/hosts.ts",
+  ).toEqual([])
+  const standard = [...adapterTable()].find(([, row]) => row.name.includes('(default)'))?.[0]
+  expect(hosts.get(standard)).toBe(DEFAULT_HOST)
 })
 
 test('every host config imports defineConfig, so it compiles as copied', () => {

@@ -6,7 +6,8 @@ import { defineConfig } from 'fyrqo/config'
 import { securityHeaders } from 'fyrqo/plugins'
 import { BRAND } from './src/lib/brand.ts'
 import { DEFINITIONS } from './src/lib/elements.ts'
-import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
+import { PLAYGROUND_PREVIEW_ORIGIN, SITE } from './src/lib/site.ts'
+import { TAGLINE } from './src/lib/tagline.ts'
 import { HOST, RUNTIME } from './src/playground/protocol.ts'
 
 /**

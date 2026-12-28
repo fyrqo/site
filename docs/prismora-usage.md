@@ -55,9 +55,10 @@ shows how to check individual pages in CI. Verify first loads in a cold browser 
 | Code tabs (home) | `pm-tabs align="center"` | element | |
 | Install command | `pm-code-block` with `compact` and a shell prompt | element | |
 | Hero | `.pm-hero[data-layout=split]`, `.pm-hero-copy`, `.pm-announce`, `.pm-gradient-text[data-motion=sweep]`, `.pm-facts` | class | The spark field and the hero illustration stay the site's art |
-| Runtimes row | `.pm-logos` of `.pm-logo` | class | A still row: the marquee's script cost more than the budget allowed |
+| Runs on (home) | `.pm-marquee` of `.pm-logo` | class | The CSS form, with no script. Names from `RUNS_ON` (`src/lib/home.ts`) |
 | Hosts picker (home) | `.pm-choice-grid` of `.pm-check-label` radio cards | class | |
 | Steps, features, runtime and deploy cards | `.pm-grid[data-fit]` of `.pm-card.pm-feature` | class | The feature illustrations (`features.css`, `art.css`) stay the site's art |
+| Also in the box (home) | `.pm-cluster` of `.pm-button[data-size=sm]` | class | Guide pages with no card, by their own titles |
 | Size numbers | `.pm-meter[data-fill=gradient][data-reveal]`, `.pm-score` rings | class | |
 | FAQ | `.pm-accordion` on `<details name>` | class | Works without JavaScript |
 | Call to action | `.pm-cta` | class | |
