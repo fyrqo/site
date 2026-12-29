@@ -55,9 +55,9 @@ export default defineConfig({
   // TS runtime only: pages read icon data from npm packages on the server.
   portable: false,
   // Links and forms update the page in place. The page that is open stays as it is until the next one is here, and then
-  // only what differs changes, at once: src/styles/nav.css takes the animation out of the browser's transition, as a fade
-  // shows an empty page in its middle and redraws the side list. Prismora's progress bar tells of a slow page.
-  navigation: { mode: 'client', prefetch: 'hover' },
+  // only what differs changes, at once: a transition would redraw the header and the side list too. Prismora's progress
+  // bar (src/styles/nav.css) tells of a slow page.
+  navigation: { mode: 'client', prefetch: 'hover', viewTransition: false },
   // Link preview images for every page, drawn at build time from src/og.tsx (www.fyrqo.com/docs/head-seo).
   og: {
     site: SITE,

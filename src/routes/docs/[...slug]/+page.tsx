@@ -3,6 +3,7 @@ import { For, type PageProps, type RequestContext } from 'fyrqo'
 import { notFound } from 'fyrqo/server'
 import { Icon } from '../../../components/Icon.tsx'
 import { type DocPage, type DocVersion, latest, versions } from '../../../generated/docs.ts'
+import { asWritten } from '../../../lib/as-written.ts'
 import { callout } from '../../../lib/callout.ts'
 import { GITHUB, SITE } from '../../../lib/site.ts'
 import { versionLabel } from '../../../lib/version.ts'
@@ -103,7 +104,7 @@ export default function DocsPage({ data }: PageProps<Data>) {
             <p class="pm-lead">{doc.description}</p>
           </div>
         </header>
-        <div class="pm-prose" data-divided data-measure="none" innerHTML={doc.html} />
+        <div class="pm-prose" data-divided data-measure="none" innerHTML={asWritten(doc.html)} />
         <nav class="pm-pager" aria-label="Previous and next">
           {prev ? (
             <a class="pm-card" data-interactive rel="prev" href={prev.url}>

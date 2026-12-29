@@ -10,7 +10,7 @@
   "pageCssLines": {
     "src/styles/brand.css": 16,
     "src/styles/home.css": 22,
-    "src/styles/nav.css": 13,
+    "src/styles/nav.css": 8,
     "src/styles/playground.css": 47
   },
   "literalColours": {},

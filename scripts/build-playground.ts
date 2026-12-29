@@ -69,8 +69,9 @@ export const PLAYGROUND_BUDGET_KB = 394
  * oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker.
  *
  * Raised from 420 to 432 with Fyrqo 0.31.0, whose parser is 0.164.0. Measured: 406.8 for 0.163.0, 428.8 for 0.164.0.
+ * Raised to 437 with Fyrqo 0.36.0, whose parser is 0.165.1. Measured: 433.3.
  */
-export const PARSER_WASM_BUDGET_KB = 432
+export const PARSER_WASM_BUDGET_KB = 437
 
 /** `fyrqo-src/<path>`: the installed package's sources, which the site imports for what has no public entry. */
 const fyrqoSource: BunPlugin = {

@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { asWritten } from '../src/lib/as-written.ts'
 import { SITE } from '../src/lib/site.ts'
 import { checkOutput, internalUrls, readPages, readRedirects, resolves } from './check-output.ts'
 
@@ -128,6 +129,17 @@ describe('checkOutput', () => {
         '/docs/signals: broken anchor /docs#a',
       ].sort(),
     )
+  })
+
+  test('finds an e-mail address that Cloudflare would replace', () => {
+    const s = consistent()
+    const code = '<code>to: me@acme.example</code>'
+    s.page('/docs', canonical('/docs'), `${asWritten(code)}<p id="a">fyrqo@latest</p>`)
+    expect(checkOutput(s.dir)).toEqual([])
+    s.page('/docs', canonical('/docs'), `<p id="a"></p>${code}<script>'a@b.example'</script>`)
+    expect(checkOutput(s.dir)).toEqual([
+      '/docs: Cloudflare would hide me@acme.example (use asWritten() of src/lib/as-written.ts)',
+    ])
   })
 
   test('finds older pages that are indexable or listed, and a latest page that is not', () => {
