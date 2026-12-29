@@ -709,7 +709,7 @@ test('docs versions: the picker opens the same page in an older version, which s
   // The banner leads back to the same page in the latest docs.
   await page.click(`${OLDER_DOCS} a`)
   await page.waitForURL(`${origin}/docs/signals`)
-  // The edit link is on the latest docs only (the +loading skeleton has neither it nor the banner).
+  // The edit link is on the latest docs only (an older one has a banner instead).
   await page.waitForSelector(EDIT_LINK)
   expect(await page.locator(OLDER_DOCS).count()).toBe(0)
   expect(await page.locator('meta[name="robots"]').count()).toBe(0)
@@ -765,10 +765,9 @@ test('client navigation updates the page in place, keeping islands, stores and l
   await ctx.close()
 })
 
-test('navigation state: the docs skeleton stands in while a slow article loads', async () => {
+test('a page change is one step: the old page stays until the next one is here, and the shell is never drawn again', async () => {
   // No service worker: once it controls the page, requests go through it and the slow network emulated below
-  // (on the page's target only) no longer applies, so the docs skeleton would sometimes never show.
-  // (Guards and the navigation state of an app are in the playground's navigation example, tested above.)
+  // (on the page's target only) no longer applies.
   const ctx = await browser.newContext({ serviceWorkers: 'block' })
   const { page, errors } = await open(ctx, '/docs/navigation')
   await page.waitForLoadState('networkidle')
@@ -779,21 +778,59 @@ test('navigation state: the docs skeleton stands in while a slow article loads',
     downloadThroughput: 500_000,
     uploadThroughput: 500_000,
   })
-  await page.click('.pm-docs-nav a[href="/docs/islands"]')
-  await page.waitForFunction(() => document.documentElement.dataset.nav === 'loading')
-  await page.waitForSelector('fyrqo-outlet[data-loading] [data-test="docs-skeleton"]')
-  await page.waitForFunction(
-    () =>
-      location.pathname === '/docs/islands' &&
-      !document.querySelector('[data-test="docs-skeleton"]') &&
-      !document.documentElement.dataset.nav,
-  )
-  await cdp.send('Network.emulateNetworkConditions', {
-    offline: false,
-    latency: 0,
-    downloadThroughput: -1,
-    uploadThroughput: -1,
+  // What a visitor would see as a flicker: a placeholder, a fade of the whole page, or a header or side list made anew.
+  await page.evaluate(() => {
+    const shell = '.pm-site-header, .pm-docs-nav'
+    const seen: string[] = []
+    const kept = [...document.querySelectorAll(shell)]
+    new MutationObserver((changes) => {
+      for (const { target, addedNodes, removedNodes } of changes)
+        if (
+          target instanceof Element &&
+          target.closest(shell) &&
+          addedNodes.length + removedNodes.length
+        )
+          seen.push(
+            `changed in ${target.closest(shell)?.className}: ${target.outerHTML.slice(0, 80)}`,
+          )
+      if (document.querySelector('fyrqo-outlet[data-loading]')) seen.push('a placeholder')
+    }).observe(document.body, { subtree: true, childList: true, attributes: true })
+    const look = (): void => {
+      const main = document.querySelector('main')
+      if (main && getComputedStyle(main).opacity !== '1') seen.push('the page is dimmed')
+      if (!main?.querySelector('h1')) seen.push('an empty page')
+      for (const { effect } of document.getAnimations())
+        if (
+          effect instanceof KeyframeEffect &&
+          effect.pseudoElement?.startsWith('::view-transition')
+        )
+          seen.push(`an animation of ${effect.pseudoElement}`)
+      if (!document.documentElement.dataset.done) requestAnimationFrame(look)
+    }
+    look()
+    Object.assign(window, {
+      flicker: () => {
+        document.documentElement.dataset.done = ''
+        const now = [...document.querySelectorAll(shell)]
+        if (kept.some((el, i) => now[i] !== el)) seen.push('another header or side list')
+        return [...new Set(seen)]
+      },
+    })
   })
+  for (const path of ['/docs/islands', '/docs/routing']) {
+    const before = await page.textContent('h1')
+    await page.click(`.pm-docs-nav a[href="${path}"]`)
+    await page.waitForFunction(() => document.documentElement.dataset.nav === 'loading')
+    expect(await page.textContent('h1')).toBe(before)
+    await page.waitForFunction(
+      (to) => location.pathname === to && !document.documentElement.dataset.nav,
+      path,
+    )
+    expect(await page.textContent('h1')).not.toBe(before)
+  }
+  expect(
+    await page.evaluate(() => (window as unknown as { flicker(): string[] }).flicker()),
+  ).toEqual([])
   expect(errors).toEqual([])
   await ctx.close()
 })
