@@ -73,9 +73,9 @@ export default defineConfig({
     site: SITE,
     name: 'Fyrqo',
     fonts: [
-      { path: '@fontsource/inter/files/inter-latin-400-normal.woff', name: 'Inter', weight: 400 },
+      { path: '@fontsource/inter/files/inter-latin-400-normal.woff2', name: 'Inter', weight: 400 },
       {
-        path: '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff',
+        path: '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2',
         name: 'Space Grotesk',
         weight: 700,
       },
