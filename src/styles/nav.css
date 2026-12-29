@@ -2,8 +2,7 @@
  * Navigation overlay, written only against what the router exposes:
  *   <html data-nav="loading|submitting">  set after `showAfter` ms (fast navigations never flash)
  *   --fyrqo-nav-progress                  0 → 1
- * Prismora's page progress bar reads them (the element is in +layout.tsx). The page transition and the busy state are
- * Prismora's too (data-page-transition, data-busy), set by the script in fyrqo.config.ts.
+ * Prismora's page progress bar reads them (the element is in +layout.tsx).
  */
 :root {
   --pm-progress: var(--fyrqo-nav-progress, 0);

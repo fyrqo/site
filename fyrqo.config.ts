@@ -44,16 +44,6 @@ const CARRY_CODE_LANG = `<script>try{var k='${CODE_VARIANTS_KEY}',v=JSON.parse(l
  */
 const CARRY_THEME = `<script>try{if(!localStorage.getItem('pm-theme')){var p=JSON.parse(localStorage.getItem('fyrqo:prefs')||'null'),d=p&&p.d,t={};if(d){if(d.mode==='light'||d.mode==='dark')t.mode=d.mode;if(typeof d.surface==='string'&&d.surface!=='flat')t.surface=d.surface;if(t.mode||t.surface)localStorage.setItem('pm-theme',JSON.stringify(t))}}}catch(e){}</script>`
 
-/**
- * Connects Fyrqo's navigation to Prismora's page patterns: `data-page-transition` only while a client navigation runs
- * (theme flips keep a plain fade), and `data-busy` whenever the router marks a slow navigation (`data-nav`). The
- * transition attribute goes when the navigation has ended and Prismora's page-change animation (its fast and moderate
- * durations, which carry the motion setting) has played. The browser resolves those durations (they are calc()s): read
- * as plain numbers they were 0, the attribute went before the animation began, and both pages showed at once. That is
- * asked before the page changes: asked after it, the browser had to work out the style of the whole new page at once.
- */
-const PAGE_TURN = `<script>(function(r,t,w){var d=document,wait=function(){var p=d.createElement('i');p.style.transitionDuration='calc(var(--pm-duration-fast) + var(--pm-duration-moderate))';d.body.append(p);var s=parseFloat(getComputedStyle(p).transitionDuration)||0;p.remove();return s*1000+50};d.addEventListener('fyrqo:navigate-start',function(){clearTimeout(t);w=wait();r.setAttribute('data-page-transition','')});d.addEventListener('fyrqo:navigate-end',function(){clearTimeout(t);t=setTimeout(function(){r.removeAttribute('data-page-transition')},w)});new MutationObserver(function(){var n=r.getAttribute('data-nav');n?r.setAttribute('data-busy',n==='submitting'?'':'Loading…'):r.removeAttribute('data-busy')}).observe(r,{attributes:true,attributeFilter:['data-nav']})})(document.documentElement)</script>`
-
 // HTTP redirects cannot see fragments. Keep old signature links working on initial loads,
 // same-page hash changes and client navigations. Each target is also a real link without JS.
 const API_LINKS = `<script>(function(d){function go(){if(!location.hash)return;var a=d.getElementById(location.hash.slice(1));if(a&&a.closest('[data-api-index]')&&a.origin===location.origin)location.replace(a.href)}d.addEventListener('DOMContentLoaded',go);d.addEventListener('fyrqo:navigate-end',go);addEventListener('hashchange',go)})(document)</script>`
@@ -64,10 +54,10 @@ export default defineConfig({
   adapter: staticAdapter(),
   // TS runtime only: pages read icon data from npm packages on the server.
   portable: false,
-  // Links and forms update the page in place; see the navigation overlay and page transition in
-  // src/styles/nav.css. The bar and the docs skeleton (+loading) wait the router's default before they show: a
-  // prefetched page arrives first, and goes straight from the old page to the new one with no skeleton in between.
-  navigation: { mode: 'client', prefetch: 'hover' },
+  // Links and forms update the page in place. The page that is open stays as it is until the next one is here, and then
+  // only what differs changes, at once: a transition would redraw the header and the side list too, and a fade shows an
+  // empty page in its middle. Prismora's progress bar (src/styles/nav.css) tells of a slow one.
+  navigation: { mode: 'client', prefetch: 'hover', viewTransition: false },
   // Link preview images for every page, drawn at build time from src/og.tsx (www.fyrqo.com/docs/head-seo).
   og: {
     site: SITE,
@@ -90,7 +80,6 @@ export default defineConfig({
       // The version of a code example the reader chose (TSX or JSX), on every code block before first paint.
       CARRY_CODE_LANG,
       `<script>${codeVariantScript}</script>`,
-      PAGE_TURN,
       API_LINKS,
       '<meta property="og:site_name" content="Fyrqo">',
     ].join(''),
