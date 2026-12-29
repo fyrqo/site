@@ -783,9 +783,6 @@ test('a page change is one step: the old page stays until the next one is here, 
     const shell = '.pm-site-header, .pm-docs-nav'
     const seen: string[] = []
     const kept = [...document.querySelectorAll(shell)]
-    document.startViewTransition = () => {
-      throw new Error('a transition of the whole page')
-    }
     new MutationObserver((changes) => {
       for (const { target, addedNodes, removedNodes } of changes)
         if (
@@ -802,6 +799,12 @@ test('a page change is one step: the old page stays until the next one is here, 
       const main = document.querySelector('main')
       if (main && getComputedStyle(main).opacity !== '1') seen.push('the page is dimmed')
       if (!main?.querySelector('h1')) seen.push('an empty page')
+      for (const { effect } of document.getAnimations())
+        if (
+          effect instanceof KeyframeEffect &&
+          effect.pseudoElement?.startsWith('::view-transition')
+        )
+          seen.push(`an animation of ${effect.pseudoElement}`)
       if (!document.documentElement.dataset.done) requestAnimationFrame(look)
     }
     look()
