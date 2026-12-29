@@ -12,10 +12,3 @@
 :root[data-nav] {
   --pm-progress-visible: 1;
 }
-
-/* A page change is one step: no fade. A change of the colours has the switcher's own animation (data-pm-recolour). */
-:root:not([data-pm-recolour])::view-transition-group(root),
-:root:not([data-pm-recolour])::view-transition-old(root),
-:root:not([data-pm-recolour])::view-transition-new(root) {
-  animation: none;
-}

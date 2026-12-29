@@ -7,6 +7,7 @@
  *     canonical link to itself;
  *   - an older docs page (`/docs/v0.6/…`) that is indexable, has no canonical link to an existing latest page,
  *     or is listed in sitemap.xml, llms.txt, llms-full.txt or search.json;
+ *   - an e-mail address in the text of a page that Cloudflare would replace;
  *   - a missing or stale Markdown copy of the latest guides in the AI indexes;
  *   - a search.json that is not a list of every latest docs page, once each, at addresses that resolve;
  *   - a redirect in `_redirects` with a status that is not a redirect, to no page, or from an address that is a page
@@ -16,6 +17,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { ADDRESS, EMAIL_OFF, EMAIL_ON } from '../src/lib/as-written.ts'
 import { minorOf } from '../src/lib/docs-versions.ts'
 import { SITE } from '../src/lib/site.ts'
 
@@ -56,6 +58,8 @@ export interface Parsed {
   meta: Map<string, string>
   /** `<link rel>` → href, the first of each. */
   links: Map<string, string>
+  /** The text that Cloudflare looks for e-mail addresses in. */
+  text: string
 }
 
 /** The URLs of a srcset: the first word of each candidate. */
@@ -67,11 +71,30 @@ const srcset = (value: string): string[] =>
 
 /** A page's references, ids, meta tags and links. */
 export function parse(html: string): Parsed {
-  const out: Parsed = { urls: [], ids: new Set(), meta: new Map(), links: new Map() }
+  const out: Parsed = { urls: [], ids: new Set(), meta: new Map(), links: new Map(), text: '' }
+  let off = false
+  let code = false
   const add = (v: string | null) => {
     if (v) out.urls.push(v)
   }
   new HTMLRewriter()
+    .onDocument({
+      comments({ text }) {
+        if (text === EMAIL_OFF) off = true
+        if (text === EMAIL_ON) off = false
+      },
+      text(chunk) {
+        if (!off && !code) out.text += chunk.text
+      },
+    })
+    .on('script, style', {
+      element(el) {
+        code = true
+        el.onEndTag(() => {
+          code = false
+        })
+      },
+    })
     .on('*', {
       element(el) {
         const id = el.getAttribute('id')
@@ -214,6 +237,12 @@ export function checkOutput(dir: string): string[] {
         if (to && !to.ids.has(id)) problems.push(`${path}: broken anchor ${url}`)
       }
     }
+
+    const address = ADDRESS.exec(p.text)?.[0]
+    if (address)
+      problems.push(
+        `${path}: Cloudflare would hide ${address} (use asWritten() of src/lib/as-written.ts)`,
+      )
 
     // A page to share has a preview image; an error page is not shared.
     const image = p.meta.get('og:image')
