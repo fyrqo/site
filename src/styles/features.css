@@ -2,7 +2,7 @@
 .feature-art {
   /* The drawing sits in the card's media (Prismora's .pm-card-media draws its backdrop): only its own parts here. */
   overflow: visible;
-  /* Off screen, a card's drawing is neither painted nor animated (24 cards, each with looping motion). The ratio is
+  /* Off screen, a card's drawing is neither painted nor animated (dozens of cards, each with looping motion). The ratio is
      the viewBox's, so the box keeps its size while skipped. */
   content-visibility: auto;
   aspect-ratio: 200 / 88;
@@ -88,7 +88,7 @@
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
 }
-.fa-tsx-a {
+.fa-picked {
   fill: var(--tone-on);
 }
 .fa-ring,
@@ -177,17 +177,15 @@
   .fa-scan {
     animation: fa-scan 2.4s linear infinite;
   }
+  /* The runtime switch: two seconds for each of its three places. */
   .fa-knob {
-    animation: fa-knob 4s var(--pm-ease-standard) infinite;
+    animation: fa-knob 6s var(--pm-ease-standard) infinite;
   }
-  .fa-tsx-a {
-    animation: fa-tsx-a 4s var(--pm-ease-standard) infinite;
-  }
-  .fa-tsx-b {
-    animation: fa-tsx-b 4s var(--pm-ease-standard) infinite;
+  .fa-pick {
+    animation: fa-pick 6s var(--pm-ease-standard) var(--d, 0s) infinite;
   }
   .fa-type-ann {
-    animation: fa-type-ann 4s var(--pm-ease-standard) infinite;
+    animation: fa-type-ann 6s var(--pm-ease-standard) infinite;
     transform-origin: left;
   }
   .fa-stream {
@@ -433,48 +431,39 @@
 }
 @keyframes fa-knob {
   0%,
-  40% {
-    translate: 0 0;
-  }
-  50%,
-  90% {
-    translate: 38px 0;
-  }
+  27%,
   100% {
     translate: 0 0;
   }
+  33%,
+  60% {
+    translate: 42px 0;
+  }
+  67%,
+  93% {
+    translate: 84px 0;
+  }
 }
-@keyframes fa-tsx-a {
+@keyframes fa-pick {
   0%,
-  40%,
+  27%,
   100% {
     fill: var(--tone-on);
   }
-  50%,
-  90% {
+  33%,
+  93% {
     fill: var(--pm-color-fg-muted);
-  }
-}
-@keyframes fa-tsx-b {
-  0%,
-  40%,
-  100% {
-    fill: var(--pm-color-fg-muted);
-  }
-  50%,
-  90% {
-    fill: var(--tone-on);
   }
 }
 @keyframes fa-type-ann {
   0%,
-  40%,
+  27%,
   100% {
     scale: 1 1;
     opacity: 1;
   }
-  50%,
-  90% {
+  33%,
+  93% {
     scale: 0 1;
     opacity: 0;
   }

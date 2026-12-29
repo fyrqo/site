@@ -1,16 +1,5 @@
-import { arrowRight, cloud, cpu, globe, rocket, smartphone, terminal } from '@prismora/icons'
-import {
-  appleLogo,
-  bun,
-  cloudflare,
-  docker,
-  github,
-  linux,
-  netlify,
-  nodejs,
-  typescript,
-  vercel,
-} from '@prismora/icons/brands'
+import { arrowRight, rocket } from '@prismora/icons'
+import { github } from '@prismora/icons/brands'
 import { For } from 'fyrqo'
 import { CopyCommand } from '../components/CopyCommand.tsx'
 import { FeatureArt } from '../components/FeatureArt.tsx'
@@ -26,7 +15,9 @@ import { examples } from '../generated/playground.ts'
 import { sizes } from '../generated/sizes.ts'
 import { snippets } from '../generated/snippets.ts'
 import { FYRQO_VERSION } from '../generated/version.ts'
+import { docLink } from '../lib/doc-link.ts'
 import {
+  ALSO,
   CATEGORY,
   CREATE_COMMAND,
   FAQ,
@@ -34,21 +25,24 @@ import {
   LIGHTHOUSE_MIN,
   LIGHTHOUSE_PAGES,
   MATRIX,
+  RUNS_ON,
   TABS,
 } from '../lib/home.ts'
 import { DEFAULT_HOST, HOSTS } from '../lib/hosts.ts'
-import { canonical, GITHUB, SITE, TAGLINE } from '../lib/site.ts'
+import { ANY_NATIVE, ANY_RUNTIME, EXPERIMENTAL } from '../lib/runtimes.ts'
+import { canonical, GITHUB, SITE } from '../lib/site.ts'
+import { TAGLINE } from '../lib/tagline.ts'
 import { RELEASE } from '../lib/version.ts'
+import { countWord } from '../lib/words.ts'
 
 export const head = {
   title: 'Fyrqo: ship HTML, not JavaScript',
-  description:
-    'A TypeScript web framework with compiled signals, inferred islands and global stores, 0 KB of JavaScript by default. Deploy to any JS host, or compile the same app to native Rust.',
+  description: `A TypeScript web framework with compiled signals, inferred islands and global stores, 0 KB of JavaScript by default. Deploy to any JS host, or build a native server in ${ANY_NATIVE}.`,
   meta: [
     { property: 'og:title', content: 'Fyrqo: ship HTML, not JavaScript' },
     {
       property: 'og:description',
-      content: 'Compiled signals, inferred islands, 0 KB by default. TypeScript or native Rust.',
+      content: `Compiled signals, inferred islands, 0 KB by default. Servers in ${ANY_RUNTIME}.`,
     },
   ],
   links: canonical('/'),
@@ -80,24 +74,6 @@ function snippet(key: string): string {
     throw new Error(`No snippet "${key}" (content/snippets, src/lib/hosts.ts)`)
   return html
 }
-
-/** The marquee under the hero: where one build runs, each with its mark. */
-const RUNS_ON = [
-  { name: 'Bun', icon: bun },
-  { name: 'Node.js', icon: nodejs },
-  { name: 'Deno', icon: terminal },
-  { name: 'Cloudflare', icon: cloudflare },
-  { name: 'Vercel', icon: vercel },
-  { name: 'Netlify', icon: netlify },
-  { name: 'AWS Lambda', icon: cloud },
-  { name: 'Static hosts', icon: globe },
-  { name: 'Rust', icon: cpu },
-  { name: 'Docker', icon: docker },
-  { name: 'macOS & iOS', icon: appleLogo },
-  { name: 'Android', icon: smartphone },
-  { name: 'Linux', icon: linux },
-  { name: 'TypeScript', icon: typescript },
-]
 
 /** A section's heading: eyebrow, title and lead, centred: one pattern for every section of the page. */
 function Intro(props: { eyebrow: string; title: string; lead?: string }) {
@@ -133,7 +109,7 @@ export default function Home() {
           <p class="pm-lead">
             Fyrqo is a TypeScript framework where pages are server-rendered HTML and only the
             interactive parts load code. The compiler finds them for you, and can build the server
-            side as native Rust.
+            as a native program in {ANY_NATIVE}.
           </p>
           <div class="pm-cluster pm-gap-3">
             <a class="pm-button" data-variant="solid" data-size="lg" href="/docs/quick-start">
@@ -164,9 +140,10 @@ export default function Home() {
           One build, every runtime and host
         </p>
         {/* Prismora's marquee: the row moves, stops while pointed at or focused, and with reduced motion is a row
-            the reader scrolls. The second copy makes the loop seamless and is hidden from assistive technology. */}
+            the reader scrolls. The second copy makes the loop seamless and is hidden from assistive technology. Its
+            time follows the number of names, so a longer row moves no faster. */}
         <section class="pm-marquee" tabindex="0" aria-labelledby="runs-on">
-          <div class="pm-marquee-track">
+          <div class="pm-marquee-track" style={`--pm-marquee-duration: ${RUNS_ON.length * 2}s`}>
             <For each={[...RUNS_ON, ...RUNS_ON.map((r) => ({ ...r, copy: true }))]}>
               {(r) => (
                 <div class="pm-logo" aria-hidden={'copy' in r ? 'true' : undefined}>
@@ -229,7 +206,7 @@ export default function Home() {
           title="Everything you need, nothing you ship by accident"
           lead="Each card opens the guide that tells the rest."
         />
-        {/* A grid on wide screens; on a phone a row to swipe, so two dozen cards are not six screens of scrolling. */}
+        {/* A grid on wide screens; on a phone a row to swipe, so the cards are not many screens of scrolling. */}
         <ul class="pm-grid" data-fit data-narrow="scroll" tabindex="0" aria-label="Features">
           <For each={FEATURES}>
             {(f) => (
@@ -247,33 +224,70 @@ export default function Home() {
             )}
           </For>
         </ul>
+        {/* What has no card, named by its guide page. */}
+        <div class="pm-stack pm-gap-4">
+          <h3 class="pm-text-center" id="also">
+            Also in the box
+          </h3>
+          <ul class="pm-cluster pm-justify-center" aria-labelledby="also">
+            <For each={ALSO.map(docLink)}>
+              {(page) => (
+                <li>
+                  <a
+                    class="pm-button"
+                    data-variant="outline"
+                    data-tone="neutral"
+                    data-size="sm"
+                    href={page.href}
+                  >
+                    {page.label}
+                  </a>
+                </li>
+              )}
+            </For>
+          </ul>
+        </div>
       </section>
 
       <section class="pm-site-section" id="runtimes">
         <Intro
-          eyebrow="Two runtimes"
-          title="Write TypeScript. Ship it as TypeScript or Rust."
-          lead="The same app builds for either runtime, as a full app or API only. Both serve the same HTML byte for byte, checked in CI."
+          eyebrow={`${countWord(MATRIX.length)} runtimes`}
+          title={`Write TypeScript. Ship it as ${ANY_RUNTIME}.`}
+          lead="The same app builds for each runtime, as a full app or API only. All serve the same HTML byte for byte, checked in CI."
         />
-        <div class="pm-grid" data-fit data-min="lg">
+        {/* All beside each other, or one under the other: never one alone in a second row. */}
+        <div class="pm-switcher" style="--pm-switch-at: 56rem">
           <For each={MATRIX}>
             {(r) => (
               <article class="pm-card pm-feature" data-interactive>
-                <span class="pm-feature-icon">
-                  <Icon data={r.icon} />
-                </span>
+                <div class="pm-cluster pm-justify-between">
+                  <span class="pm-feature-icon">
+                    <Icon data={r.icon} />
+                  </span>
+                  {r.experimental ? (
+                    <span class="pm-badge" data-variant="outline">
+                      Experimental
+                    </span>
+                  ) : null}
+                </div>
                 <h3>
-                  <a class="pm-card-link" href="/docs/runtimes">
-                    {r.name}
+                  <a class="pm-card-link" href={docLink(r.doc).href}>
+                    {r.name} runtime
                   </a>
                 </h3>
                 <p>{r.hosts}</p>
                 <p>{r.note}</p>
-                <CopyCommand command={r.cmd} />
+                <CopyCommand command={r.build} />
               </article>
             )}
           </For>
         </div>
+        <p class="pm-caption pm-text-center">
+          {EXPERIMENTAL}: some rare cases still behave differently there.{' '}
+          <a href="/docs/support#hosts">How each host is tested</a>.{' '}
+          <a href="/docs/performance">How fast each runtime is</a>, beside a server without a
+          framework.
+        </p>
       </section>
 
       <section class="pm-site-section">
@@ -365,7 +379,10 @@ export default function Home() {
                   />
                   <span class="pm-check-text">
                     <span>{host.name}</span>
-                    <span class="pm-check-desc">{host.kind}</span>
+                    <span class="pm-check-desc">
+                      {host.kind}
+                      {host.experimental ? ', experimental' : ''}
+                    </span>
                   </span>
                 </label>
                 {/* The panel is a plain block, which the choice grid shows or hides; its layout is inside it (a
@@ -405,9 +422,7 @@ export default function Home() {
             <Icon data={rocket} />
           </span>
           <h2>Build something that loads instantly</h2>
-          <p class="pm-lead">
-            One command to start. Deploy wherever you like, as TypeScript or Rust.
-          </p>
+          <p class="pm-lead">One command to start. Deploy wherever you like, as {ANY_RUNTIME}.</p>
           <div class="pm-cluster pm-justify-center pm-gap-3">
             <a class="pm-button" data-variant="solid" data-size="lg" href="/docs/quick-start">
               Read the quick start <Icon data={arrowRight} />

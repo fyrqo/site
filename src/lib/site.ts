@@ -34,10 +34,6 @@ export const isApp = (url: URL): boolean =>
 /** The site's pages for a menu: home, then the main navigation. */
 export const SITE_PAGES = [{ href: '/', label: 'Home' }, ...NAV]
 
-/** The one-line description of the project, wherever the site gives one (head, footer, app manifest, llms.txt). */
-export const TAGLINE =
-  'Ship HTML, not JavaScript. A TypeScript framework with compiled signals, inferred islands and an optional native Rust server.'
-
 /** True when `href` is the current page or a parent of it, and no other link of `hrefs` is a closer one. */
 export const isCurrent = (
   url: URL,
@@ -54,7 +50,7 @@ export const isCurrent = (
 /** A footer link: a docs page by its id (its title is the docs' own), or any other page with a label. */
 export type FooterLink = { doc: string } | { href: string; label: string }
 
-/** The footer's columns: docs pages by id (scripts/site.test.ts checks every one exists), and the project's places. */
+/** The footer's columns: docs pages by id (one that does not exist fails the build), and the project's places. */
 export const FOOTER: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Learn',
@@ -77,6 +73,7 @@ export const FOOTER: { title: string; links: FooterLink[] }[] = [
       { doc: 'runtimes' },
       { doc: 'rust-backend' },
       { doc: 'apps' },
+      { doc: 'extension' },
       { doc: 'services' },
       { doc: 'caching' },
       { doc: 'budgets' },

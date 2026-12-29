@@ -1,21 +1,71 @@
 /**
  * Where a Fyrqo app runs: the lines of `fyrqo.config.ts` that pick each host and the command that ships it, as the
- * released docs give them (content/docs/deployment.md, rust-backend.md, cloudflare.md, apps.md and pwa.md;
- * scripts/hosts.test.ts checks the imports and commands against deployment.md's table). The home page's host picker,
- * its "Runs on" strip, its runtime cards and its FAQ read this list, and so does scripts/build-content.ts, which
- * highlights each config once at build time.
+ * released docs give them (content/docs/deployment.md, rust-backend.md, cloudflare.md, apps.md, extension.md and
+ * pwa.md; scripts/hosts.test.ts fails when deployment.md's table has a row without a host here, or another import or
+ * command). The home page's host picker, its "Runs on" strip, its runtime cards and its FAQ read this list, and so
+ * does scripts/build-content.ts, which highlights each config once at build time.
  */
+import {
+  appWindow,
+  cloud,
+  cpu,
+  globe,
+  type IconData,
+  monitor,
+  puzzle,
+  smartphone,
+  terminal,
+} from '@prismora/icons'
+import {
+  appleLogo,
+  bun,
+  chrome,
+  cloudflare,
+  docker,
+  firefox,
+  linux,
+  netlify,
+  nodejs,
+  pwa,
+  vercel,
+} from '@prismora/icons/brands'
+import type { Runtime } from 'fyrqo/config'
+import { listOf } from './words.ts'
 
 /** What a host is, as its card says it under its name. */
 export type HostKind = 'Server' | 'Edge' | 'Serverless' | 'Static' | 'App'
 
-export interface Host {
+/** A name with its mark, as the "Runs on" strip shows it. */
+export interface Mark {
+  name: string
+  icon: IconData
+}
+
+/** The systems an app built with Tauri installs on (apps.md). */
+export const APP_PLATFORMS: readonly Mark[] = [
+  { name: 'Windows', icon: monitor },
+  { name: 'macOS', icon: appleLogo },
+  { name: 'Linux', icon: linux },
+  { name: 'Android', icon: smartphone },
+  { name: 'iOS', icon: appleLogo },
+]
+
+/** The browsers an extension is built for (extension.md). */
+export const BROWSERS: readonly Mark[] = [
+  { name: 'Chrome', icon: chrome },
+  { name: 'Firefox', icon: firefox },
+]
+
+export interface Host extends Mark {
   /** The radio's value and the key of its highlighted config (`host-<id>` in the generated snippets). */
   id: string
-  name: string
   kind: HostKind
+  /** What it brings the app to, for the "Runs on" strip: the systems of a Tauri app, the browsers of an extension. */
+  on?: readonly Mark[]
+  /** Whether deployment.md calls it experimental. */
+  experimental?: true
   /** The runtimes that can target it. */
-  runtimes: readonly ('ts' | 'rust')[]
+  runtimes: readonly Runtime[]
   /** The fyrqo.config.ts that chooses this host, complete: it compiles as copied. */
   config: string
   /** What ships it. */
@@ -44,6 +94,7 @@ export const HOSTS: Host[] = [
   {
     id: 'bun',
     name: 'Bun',
+    icon: bun,
     kind: 'Server',
     runtimes: ['ts'],
     config: adapter('bunAdapter', 'fyrqo/adapters/bun'),
@@ -54,6 +105,7 @@ export const HOSTS: Host[] = [
   {
     id: 'node',
     name: 'Node.js',
+    icon: nodejs,
     kind: 'Server',
     runtimes: ['ts'],
     config: adapter('nodeAdapter', 'fyrqo/adapters/node'),
@@ -64,6 +116,7 @@ export const HOSTS: Host[] = [
   {
     id: 'deno',
     name: 'Deno',
+    icon: terminal,
     kind: 'Server',
     runtimes: ['ts'],
     config: adapter('denoAdapter', 'fyrqo/adapters/deno'),
@@ -74,7 +127,10 @@ export const HOSTS: Host[] = [
   {
     id: 'rust',
     name: 'Rust',
+    icon: cpu,
     kind: 'Server',
+    on: [{ name: 'Docker', icon: docker }],
+    experimental: true,
     runtimes: ['rust'],
     config: adapter('rustAdapter', 'fyrqo/adapters/rust'),
     command: 'fyrqo build --runtime rust && ./dist/server/app --port 8080',
@@ -84,17 +140,21 @@ export const HOSTS: Host[] = [
   {
     id: 'cloudflare',
     name: 'Cloudflare',
+    icon: cloudflare,
     kind: 'Edge',
+    experimental: true,
     runtimes: ['ts', 'rust'],
     config: adapter('cloudflareAdapter', 'fyrqo/adapters/cloudflare'),
     command: 'fyrqo build && wrangler deploy',
-    note: 'Workers with static assets, on either runtime; bindings typed and run locally in dev.',
+    note: 'Workers with static assets, their code in JavaScript or in Rust; bindings typed and run locally in dev.',
     doc: '/docs/cloudflare',
   },
   {
     id: 'vercel',
     name: 'Vercel',
+    icon: vercel,
     kind: 'Edge',
+    experimental: true,
     runtimes: ['ts'],
     config: adapter('vercelAdapter', 'fyrqo/adapters/vercel'),
     command: 'fyrqo build && vercel deploy --prebuilt',
@@ -104,7 +164,9 @@ export const HOSTS: Host[] = [
   {
     id: 'netlify',
     name: 'Netlify',
+    icon: netlify,
     kind: 'Serverless',
+    experimental: true,
     runtimes: ['ts'],
     config: adapter('netlifyAdapter', 'fyrqo/adapters/netlify'),
     command: 'fyrqo build && netlify deploy',
@@ -114,7 +176,9 @@ export const HOSTS: Host[] = [
   {
     id: 'aws-lambda',
     name: 'AWS Lambda',
+    icon: cloud,
     kind: 'Serverless',
+    experimental: true,
     runtimes: ['ts'],
     config: adapter('awsLambdaAdapter', 'fyrqo/adapters/aws-lambda'),
     command: 'fyrqo build && cd dist/lambda && zip -r ../lambda.zip .',
@@ -124,8 +188,9 @@ export const HOSTS: Host[] = [
   {
     id: 'static',
     name: 'Static files',
+    icon: globe,
     kind: 'Static',
-    runtimes: ['ts'],
+    runtimes: ['ts', 'rust'],
     config: adapter('staticAdapter', 'fyrqo/adapters/static'),
     command: 'fyrqo build',
     note: 'Every page and static GET endpoint prerendered to dist/static/, for GitHub Pages, S3 or any CDN.',
@@ -134,7 +199,9 @@ export const HOSTS: Host[] = [
   {
     id: 'tauri',
     name: 'Tauri',
+    icon: appWindow,
     kind: 'App',
+    on: APP_PLATFORMS,
     runtimes: ['rust'],
     config: adapter('tauri', 'fyrqo/tauri', ", backend: { runtime: 'rust' }"),
     command: 'fyrqo build && bunx @tauri-apps/cli build',
@@ -142,8 +209,24 @@ export const HOSTS: Host[] = [
     doc: '/docs/apps',
   },
   {
+    id: 'extension',
+    name: 'Browser extension',
+    icon: puzzle,
+    kind: 'App',
+    on: BROWSERS,
+    runtimes: ['ts'],
+    config: configFile(
+      ["import { extension } from 'fyrqo/extension'"],
+      "{\n  adapter: extension({ pages: { popup: '/popup' } }),\n}",
+    ),
+    command: 'fyrqo build',
+    note: `A folder to try and a zip for the store, for each of ${listOf(BROWSERS.map((b) => b.name))}. Here the popup is the page at /popup of your app.`,
+    doc: '/docs/extension',
+  },
+  {
     id: 'pwa',
     name: 'PWA',
+    icon: pwa,
     kind: 'App',
     runtimes: ['ts', 'rust'],
     config: configFile([], "{\n  icon: 'src/icon.svg',\n  pwa: { name: 'Notes' },\n}"),
@@ -153,13 +236,6 @@ export const HOSTS: Host[] = [
   },
 ]
 
-/** The systems an app built with Tauri installs on (apps.md). */
-export const APP_PLATFORMS = ['Windows', 'macOS', 'Linux', 'Android', 'iOS'] as const
-
-/** Names as a sentence lists them: "Bun, Node.js and Deno". */
-export const listOf = (names: readonly string[]): string =>
-  new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names)
-
 /** The hosts one runtime can target, by name, for a sentence. */
-export const hostsFor = (runtime: 'ts' | 'rust'): string =>
+export const hostsFor = (runtime: Runtime): string =>
   listOf(HOSTS.filter((h) => h.runtimes.includes(runtime) && h.kind !== 'App').map((h) => h.name))

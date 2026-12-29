@@ -1,14 +1,20 @@
 /**
  * The home page's words and lists: the route (src/routes/+page.tsx) is the markup. Every number comes from a
- * measurement (sizes, Lighthouse's CI minimums) and every host from src/lib/hosts.ts, never typed here.
+ * measurement (sizes, Lighthouse's CI minimums), every host from src/lib/hosts.ts and every runtime from
+ * src/lib/runtimes.ts, never typed here. scripts/home.test.ts compares the page with the released docs: a guide page
+ * the page has no place for fails.
  */
-import { cpu } from '@prismora/icons'
+import { binary, cpu, type IconData } from '@prismora/icons'
 import { typescript } from '@prismora/icons/brands'
+import type { Runtime } from 'fyrqo/config'
 import type { FeatureArtKind } from '../components/FeatureArt.tsx'
 import { kb } from '../components/SizeMeters.tsx'
 import { lighthouse } from '../generated/lighthouse.ts'
 import { sizes } from '../generated/sizes.ts'
-import { APP_PLATFORMS, hostsFor, listOf } from './hosts.ts'
+import { BUN_VERSION } from '../generated/version.ts'
+import { APP_PLATFORMS, BROWSERS, HOSTS, hostsFor, type Mark } from './hosts.ts'
+import { ANY_NATIVE, ANY_RUNTIME, EXPERIMENTAL, RUNTIMES, type RuntimeInfo } from './runtimes.ts'
+import { listOf } from './words.ts'
 
 /** The command that starts an app, as the quick start gives it. */
 export const CREATE_COMMAND = 'bun create fyrqo my-app'
@@ -34,7 +40,11 @@ const LIGHTHOUSE_RULE = (() => {
   return [...byMin].map(([min, names]) => `${min} in ${listOf(names)}`).join(' and ')
 })()
 
-/** The feature cards: each links to the docs page that tells the rest. */
+/** "Windows, macOS, Linux, Android and iOS" and "Chrome and Firefox", for a sentence. */
+const SYSTEMS = listOf(APP_PLATFORMS.map((p) => p.name))
+const EXTENSION_BROWSERS = listOf(BROWSERS.map((b) => b.name))
+
+/** The feature cards: each links to the docs page that tells the rest (`doc`, its id). */
 export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: string }[] = [
   {
     art: 'zero',
@@ -147,8 +157,8 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
   {
     art: 'runtime',
     doc: 'runtimes',
-    title: 'TypeScript or native Rust',
-    body: 'Write TypeScript, then build for a JS host or compile the same server code to a Rust binary or Wasm worker. No JS engine inside, the same HTML byte for byte.',
+    title: ANY_RUNTIME,
+    body: `Write TypeScript, then build for a JavaScript host or compile server code to a native program. The same HTML byte for byte. ${EXPERIMENTAL}.`,
   },
   {
     art: 'api',
@@ -172,15 +182,85 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'data',
     doc: 'storage',
     title: 'Storage built in',
-    body: 'ctx.kv, ctx.db and ctx.files in every loader and endpoint: an in-memory store by default, SQLite, Cloudflare KV, D1 and R2 with one option. The same code on both runtimes.',
+    body: 'ctx.kv, ctx.db and ctx.files in every loader and endpoint: an in-memory store by default, SQLite, Cloudflare KV, D1 and R2 with one option. The same code on every runtime.',
   },
   {
     art: 'apps',
     doc: 'apps',
     title: 'Desktop, mobile and PWA',
-    body: `Ship to ${listOf(APP_PLATFORMS)} with Tauri 2 (with the Rust runtime, the whole backend runs offline inside the app), or as an installable PWA from two config options, icon and pwa.`,
+    body: `Ship to ${SYSTEMS} with Tauri 2 (with the Rust runtime, the whole backend runs offline inside the app), or as an installable PWA from two config options, icon and pwa.`,
+  },
+  {
+    art: 'extension',
+    doc: 'extension',
+    title: 'Browser extensions',
+    body: `Build an extension for ${EXTENSION_BROWSERS} from the pages, islands and stores of your app, with a background script and content scripts.`,
+  },
+  {
+    art: 'services',
+    doc: 'services',
+    title: 'One project, several apps',
+    body: 'Named services share code and defaults, each with its own routes, plugins and port. Build one app in several forms: a site, a desktop app, an extension.',
+  },
+  {
+    art: 'jobs',
+    doc: 'jobs',
+    title: 'Jobs and schedules',
+    body: 'Background jobs with typed payloads, retries and dead letters, and cron schedules that run once across instances.',
+  },
+  {
+    art: 'sessions',
+    doc: 'sessions',
+    title: 'Sessions and guards',
+    body: 'Sessions in an encrypted cookie, guards that protect routes, rate limits and idempotency keys, with secure cookie defaults.',
   },
 ]
+
+/**
+ * "Also in the box", under the cards: guide pages by id for what has no card. The names are the docs' own titles, so
+ * nothing but the id is written here.
+ */
+export const ALSO: readonly string[] = [
+  'routing',
+  'components',
+  'control-flow',
+  'elements',
+  'persistence',
+  'loading-states',
+  'server-and-browser-code',
+  'plugins',
+  'grpc',
+  'api-mode',
+  'accessibility',
+  'testing',
+  'containers',
+  'blue-green',
+  'air-gapped',
+  'privacy',
+  'ai',
+  'vite',
+]
+
+/**
+ * The guide pages the home page leaves out, by id, each with the reason: they describe no feature. Any other page
+ * needs a card, a host, a runtime or a name in ALSO (scripts/home.test.ts).
+ */
+export const NO_FEATURE: Readonly<Record<string, string>> = {
+  introduction: 'getting started: says what the home page says',
+  'quick-start': 'getting started: the page’s buttons lead there',
+  'project-structure': 'getting started: where the files of an app go',
+  'from-react': 'getting started: a cheat sheet for newcomers',
+  'rust-rules': 'reference: the rules of the Rust target, linked from its guide',
+  cli: 'reference: the commands',
+  config: 'reference: the options',
+  api: 'reference: the exports',
+  roadmap: 'project: what is planned',
+  contributing: 'project: how to work on Fyrqo itself',
+  brand: 'project: the logo, with a page of its own in the header',
+  performance: 'measurements: linked under the runtimes',
+  support: 'project: which versions get fixes',
+  upgrading: 'project: how to move to a newer version',
+}
 
 /** The example code under "Write components. Get islands.", by snippet (content/snippets). */
 export const TABS = [
@@ -190,22 +270,40 @@ export const TABS = [
   { id: 'config', label: 'Deploy' },
 ]
 
-/** The two runtimes: what builds each and where it runs. */
-export const MATRIX = [
-  {
+/** A runtime as its card shows it: where it runs, and what to know before picking it. */
+interface RuntimeCard extends RuntimeInfo {
+  icon: IconData
+  hosts: string
+  note: string
+}
+const CARDS: Record<Runtime, RuntimeCard> = {
+  ts: {
+    ...RUNTIMES.ts,
     icon: typescript,
-    name: 'TypeScript runtime',
-    cmd: 'fyrqo build',
     hosts: `${hostsFor('ts')}.`,
     note: 'Use any npm package on the server.',
   },
-  {
+  rust: {
+    ...RUNTIMES.rust,
     icon: cpu,
-    name: 'Rust runtime',
-    cmd: 'fyrqo build --runtime rust',
     hosts: 'A native binary with a Dockerfile, a Cloudflare Wasm worker, a Tauri app.',
-    note: 'No JS engine on the server. Call Rust crates from TS with rust: imports.',
+    note: 'Call Rust crates from TypeScript with rust: imports. In the binary, a call to an npm package stays JavaScript, which Bun runs beside it.',
   },
+  duoryn: {
+    ...RUNTIMES.duoryn,
+    icon: binary,
+    // A non-breaking hyphen: a narrow card would end a line after "x86-".
+    hosts: 'A native program on Linux with an x86\u201164 processor.',
+    note: 'It answers the endpoints that compile to Duoryn. Pages and the rest stay JavaScript in Bun beside it. The build needs the Duoryn compiler.',
+  },
+}
+/** The runtimes' cards, one for each value of `backend.runtime`. */
+export const MATRIX: readonly RuntimeCard[] = Object.values(CARDS)
+
+/** The strip under the hero: every host with what it brings the app to, then the runtimes no host is named after. */
+export const RUNS_ON: readonly Mark[] = [
+  ...HOSTS.flatMap((h) => [{ name: h.name, icon: h.icon }, ...(h.on ?? [])]),
+  ...MATRIX.filter((r) => !HOSTS.some((h) => h.name === r.name)),
 ]
 
 /** The questions under the features, answered as the released docs answer them. */
@@ -216,15 +314,15 @@ export const FAQ = [
   },
   {
     q: 'Do I need Bun?',
-    a: `Bun 1.4 or newer runs the tooling (dev server and build) because it is fast. What you deploy is a web-standard handler that runs on ${hostsFor('ts')}, or as a native Rust binary.`,
+    a: `Bun ${BUN_VERSION} or newer runs the tooling (dev server and build). What you deploy is a web-standard handler that runs on ${hostsFor('ts')}, or a native server in ${ANY_NATIVE}. Code that such a server keeps as JavaScript runs in Bun beside it.`,
   },
   {
-    q: 'Why a Rust runtime, and do I have to write Rust?',
-    a: 'No Rust needed: you write TypeScript. The Rust build compiles your pages, loaders and endpoints into a native binary for lower latency and memory, with no JS engine inside. dev always runs your TS on Bun and checks, as you type, that the server code can be compiled. Rust code of your own is optional, through rust: imports.',
+    q: `Do I have to write ${ANY_NATIVE}?`,
+    a: 'No. You write TypeScript for every runtime, and fyrqo dev always runs it on Bun. A Rust build compiles your pages, loaders and endpoints into one binary, which can also run offline inside a desktop or mobile app. A Duoryn build compiles the endpoints it can and keeps the rest as JavaScript beside the program. Functions of your own in either language are optional, through rust: and duo: imports.',
   },
   {
     q: 'Can I use npm packages?',
-    a: 'In islands and browser code, any package. On the server, with the TypeScript runtime, too. For the Rust runtime, server code sticks to what can be compiled (Fyrqo’s built-ins cover data, fetch, formatting and validation), or pairs an npm package with a Rust crate per function.',
+    a: 'In islands and browser code, any package. On the server, with the TypeScript runtime, too. A Rust or Duoryn server keeps code that calls a package as JavaScript, in Bun beside it. That is not possible in a Tauri app, on Windows or in a Cloudflare worker built with Rust: there all server code has to compile, or you pair a package with a Rust crate per function.',
   },
   {
     q: 'Can Fyrqo serve only an API?',
@@ -243,7 +341,7 @@ export const FAQ = [
     a: 'Yes. Pages are complete HTML and forms post to server actions, so content and core flows work before (or without) any script.',
   },
   {
-    q: 'Can I build mobile and desktop apps?',
-    a: 'Yes. Tauri 2 packages desktop and mobile apps. The Rust runtime can run the backend offline inside the app. For an installable web app with offline support, configure the icon and pwa options.',
+    q: 'Can I build mobile and desktop apps, or a browser extension?',
+    a: `Yes. Tauri 2 packages desktop and mobile apps. The Rust runtime can run the backend offline inside the app. The extension adapter makes an extension for ${EXTENSION_BROWSERS} from the pages and islands of the same app. For an installable web app with offline support, configure the icon and pwa options.`,
   },
 ]

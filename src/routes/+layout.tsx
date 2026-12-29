@@ -7,7 +7,8 @@ import '../site.css'
 import type { LayoutProps } from 'fyrqo'
 import { SiteFooter } from '../components/SiteFooter.tsx'
 import { SiteHeader } from '../components/SiteHeader.tsx'
-import { isApp, TAGLINE } from '../lib/site.ts'
+import { isApp } from '../lib/site.ts'
+import { TAGLINE } from '../lib/tagline.ts'
 
 export const head = {
   title: 'Fyrqo',

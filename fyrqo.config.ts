@@ -6,7 +6,8 @@ import { defineConfig } from 'fyrqo/config'
 import { securityHeaders } from 'fyrqo/plugins'
 import { BRAND } from './src/lib/brand.ts'
 import { DEFINITIONS } from './src/lib/elements.ts'
-import { PLAYGROUND_PREVIEW_ORIGIN, SITE, TAGLINE } from './src/lib/site.ts'
+import { PLAYGROUND_PREVIEW_ORIGIN, SITE } from './src/lib/site.ts'
+import { TAGLINE } from './src/lib/tagline.ts'
 import { HOST, RUNTIME } from './src/playground/protocol.ts'
 
 /**
@@ -145,5 +146,7 @@ export default defineConfig({
   // the stylesheet holds the exact room of each element before its script. Measured: 101.30 → 105.98 KB for all pages, and
   // CSS 35.37 → 39.94 KB.
   // CSS: 35.99 KB brotli on fyrqo 0.11.2, 33.70 KB on 0.11.3 (the stylesheet is no longer rewritten for Chrome 80).
-  budgets: { clientJs: 109, css: 41 },
+  // 41 until Prismora 0.21: every element has the same states (hover, pressed, focus, chosen) in the shape of the theme.
+  // Measured: 40.86 → 41.50 KB.
+  budgets: { clientJs: 109, css: 42 },
 })

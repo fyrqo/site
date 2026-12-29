@@ -1,5 +1,6 @@
 import type { DocMarkdown } from '../generated/markdown.ts'
-import { GITHUB, SITE, TAGLINE } from './site.ts'
+import { GITHUB, SITE } from './site.ts'
+import { TAGLINE } from './tagline.ts'
 
 /**
  * llms.txt (https://llmstxt.org) for the docs: everything is derived from the docs pages

@@ -44,6 +44,10 @@ const subjects: Record<string, string[]> = {
   deployment: ['compression', 'Brotli', 'HTTP/3', 'QUIC', 'tls.http3', 'Vercel ISR'],
 }
 
+for (const id of Object.keys(subjects))
+  if (!docs.some((page) => page.id === id))
+    throw new Error(`search.json has search words for a guide page that does not exist: ${id}`)
+
 function identifiers(id: string) {
   const terms = new Set([id, ...(subjects[id] ?? [])])
   // Follow the generated option table and flag names as the framework changes.
