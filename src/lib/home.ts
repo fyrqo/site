@@ -157,7 +157,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'runtime',
     doc: 'runtimes',
     title: ANY_RUNTIME,
-    body: `Write TypeScript, then build for a JavaScript host or compile pages and endpoints to a native program. What can’t compile runs as JavaScript beside it. The same HTML byte for byte. ${EXPERIMENTAL}.`,
+    body: `Write TypeScript, then build for a JavaScript host or compile pages, forms and endpoints to a native program. What can’t compile runs as JavaScript beside it. The same HTML byte for byte. ${EXPERIMENTAL}.`,
   },
   {
     art: 'api',
@@ -304,7 +304,7 @@ const CARDS: Record<Runtime, RuntimeCard> = {
     icon: binary,
     // A non-breaking hyphen: a narrow card would end a line after "x86-".
     hosts: 'A native program on Linux with an x86\u201164 processor.',
-    note: 'It answers pages, endpoints and files itself, with sessions, guards, rate limits and translations. What can’t compile runs in Bun beside it. The build needs the Duoryn compiler.',
+    note: 'It answers pages, forms, endpoints and files itself, with hooks, sessions, rate limits, translations, logs and metrics. What can’t compile runs in Bun beside it. The build needs the Duoryn compiler.',
   },
 }
 /** The runtimes' cards, one for each value of `backend.runtime`. */
@@ -343,7 +343,7 @@ export const FAQ = [
   },
   {
     q: `Do I have to write ${ANY_NATIVE}?`,
-    a: 'No. You write TypeScript for every runtime, and fyrqo dev always runs it on Bun. Both builds compile your pages, loaders and endpoints to a native program and keep what can’t compile as JavaScript in Bun beside it. The build names each such place and why. A Rust server can also run inside a desktop or mobile app. Functions of your own in either language are optional, through rust: and duo: imports.',
+    a: 'No. You write TypeScript for every runtime. fyrqo dev runs it on Bun, or with --runtime duoryn or --runtime rust on the server that you deploy. Both builds compile your pages, loaders and endpoints to a native program and keep what can’t compile as JavaScript in Bun beside it. The build names each such place and why. A Rust server can also run inside a desktop or mobile app. Functions of your own in either language are optional, through rust: and duo: imports.',
   },
   {
     q: 'Can I use npm packages?',
