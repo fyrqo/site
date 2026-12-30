@@ -62,7 +62,7 @@ export interface Host extends Mark {
   kind: HostKind
   /** What it brings the app to, for the "Runs on" strip: the systems of a Tauri app, the browsers of an extension. */
   on?: readonly Mark[]
-  /** Whether deployment.md calls it experimental. */
+  /** Whether support.md calls it experimental. */
   experimental?: true
   /** The runtimes that can target it. */
   runtimes: readonly Runtime[]
@@ -134,7 +134,7 @@ export const HOSTS: Host[] = [
     runtimes: ['rust'],
     config: adapter('rustAdapter', 'fyrqo/adapters/rust'),
     command: 'fyrqo build --runtime rust && ./dist/server/app --port 8080',
-    note: 'The same TypeScript, compiled to one native binary, with a Dockerfile.',
+    note: 'Your TypeScript as a native program, with a Dockerfile. Code that can’t compile runs in Bun beside it.',
     doc: '/docs/rust-backend',
   },
   {
@@ -181,8 +181,8 @@ export const HOSTS: Host[] = [
     experimental: true,
     runtimes: ['ts'],
     config: adapter('awsLambdaAdapter', 'fyrqo/adapters/aws-lambda'),
-    command: 'fyrqo build && cd dist/lambda && zip -r ../lambda.zip .',
-    note: 'Upload the zip behind a Function URL or API Gateway.',
+    command: "fyrqo build && cd dist/lambda && zip -r ../lambda.zip . -x 'client/*'",
+    note: 'The function answers pages and endpoints. The files in dist/lambda/client go to S3, with CloudFront in front of both.',
     doc: '/docs/deployment',
   },
   {
@@ -193,7 +193,7 @@ export const HOSTS: Host[] = [
     runtimes: ['ts', 'rust'],
     config: adapter('staticAdapter', 'fyrqo/adapters/static'),
     command: 'fyrqo build',
-    note: 'Every page and static GET endpoint prerendered to dist/static/, for GitHub Pages, S3 or any CDN.',
+    note: 'Every page and static GET endpoint prerendered to dist/static/, for any static host. The guide says what GitHub Pages and S3 need besides.',
     doc: '/docs/deployment',
   },
   {
@@ -202,10 +202,10 @@ export const HOSTS: Host[] = [
     icon: appWindow,
     kind: 'App',
     on: APP_PLATFORMS,
-    runtimes: ['rust'],
+    runtimes: ['ts', 'rust'],
     config: adapter('tauri', 'fyrqo/tauri', ", backend: { runtime: 'rust' }"),
     command: 'fyrqo build && bunx @tauri-apps/cli build',
-    note: 'Installers for Windows, macOS and Linux, with the whole backend inside the app and offline (after fyrqo tauri init, once). The same app builds for Android and iOS.',
+    note: 'Installers for Windows, macOS and Linux, with the whole backend inside the app and offline (after fyrqo tauri init, once). The same app builds for Android and iOS; on Android, forms and calls that send data need a channel.',
     doc: '/docs/apps',
   },
   {
@@ -214,6 +214,7 @@ export const HOSTS: Host[] = [
     icon: puzzle,
     kind: 'App',
     on: BROWSERS,
+    experimental: true,
     runtimes: ['ts'],
     config: configFile(
       ["import { extension } from 'fyrqo/extension'"],
@@ -230,12 +231,16 @@ export const HOSTS: Host[] = [
     kind: 'App',
     runtimes: ['ts', 'rust'],
     config: configFile([], "{\n  icon: 'src/icon.svg',\n  pwa: { name: 'Notes' },\n}"),
-    command: 'fyrqo build',
+    command: 'fyrqo add icons && fyrqo build',
     note: 'Every app icon from one image, a manifest and a service worker that opens offline, beside any adapter above.',
     doc: '/docs/pwa',
   },
 ]
 
-/** The hosts one runtime can target, by name, for a sentence. */
-export const hostsFor = (runtime: Runtime): string =>
-  listOf(HOSTS.filter((h) => h.runtimes.includes(runtime) && h.kind !== 'App').map((h) => h.name))
+/** The hosts one runtime can target, by name, for a sentence. `without` leaves a kind of them out. */
+export const hostsFor = (runtime: Runtime, without?: HostKind): string =>
+  listOf(
+    HOSTS.filter((h) => h.runtimes.includes(runtime) && h.kind !== 'App' && h.kind !== without).map(
+      (h) => h.name,
+    ),
+  )

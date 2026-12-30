@@ -72,6 +72,8 @@ export const FOOTER: { title: string; links: FooterLink[] }[] = [
       { doc: 'deployment' },
       { doc: 'runtimes' },
       { doc: 'rust-backend' },
+      { doc: 'duoryn' },
+      { doc: 'performance' },
       { doc: 'apps' },
       { doc: 'extension' },
       { doc: 'services' },

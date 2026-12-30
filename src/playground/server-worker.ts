@@ -181,7 +181,7 @@ async function importAll(
       const rt = runtimeModule(spec, 'server')
       if (rt) return origin + rt
       throw new LoadError(
-        `${file}: '${spec}' is not available in the playground (only fyrqo's own modules and the example's files are)`,
+        `${file}: '${spec}' is not available in the playground: run the app on your machine to use it`,
         { file, line: 1, column: 1 },
       )
     })

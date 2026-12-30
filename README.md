@@ -43,7 +43,7 @@ bun run e2e          # real-browser tests (CHROME_PATH)
 
 **Working on unreleased Fyrqo:** clone the core repo next to this one, `bun install` there, then
 `bun run link-core ../fyrqo` here. Docs then come from that checkout as well. Undo with
-`git checkout package.json && bun install`. CI builds against the Fyrqo release on npm.
+`git checkout package.json bun.lock && bun install`. CI builds against the Fyrqo release on npm.
 For a manual CI run, select `from=core` to build against core's `main`. The optional `core_ref`
 accepts a release tag or commit on the first-parent history of `main`. Use the local link above
 to try an unmerged branch.
@@ -66,7 +66,7 @@ style attributes carry Shiki colours and component data. CodeMirror uses a const
 inside each editor, and the preview host loads its stylesheet from its versioned runtime.
 The site's permissions policy denies camera, microphone, location, payments and USB.
 
-The preview reads `navigation` (also available as `app.navigation`) and `app.islands.lifecycle`
+The preview reads the main options of `navigation` (also available as `app.navigation`) and `app.islands.lifecycle`
 from `fyrqo.config.ts`. A top-level `navigation` value takes precedence. The preview picks
 the matching compiled island loader. Run `fyrqo build` in a downloaded project for build
 options such as `css.split: 'layout'`. Shared runtime modules have one URL across the worker

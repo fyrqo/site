@@ -1,8 +1,9 @@
 /**
  * The home page's words and lists: the route (src/routes/+page.tsx) is the markup. Every number comes from a
- * measurement (sizes, Lighthouse's CI minimums), every host from src/lib/hosts.ts and every runtime from
+ * measurement (sizes, the scores CI asks of Lighthouse, the guide's benchmark), every host from src/lib/hosts.ts and every runtime from
  * src/lib/runtimes.ts, never typed here. scripts/home.test.ts compares the page with the released docs: a guide page
- * the page has no place for fails.
+ * the page has no place for fails, and so does a card whose guide page has changed since the card was last read against
+ * it (scripts/home-review.ts).
  */
 import { binary, cpu, type IconData } from '@prismora/icons'
 import { typescript } from '@prismora/icons/brands'
@@ -11,6 +12,7 @@ import type { FeatureArtKind } from '../components/FeatureArt.tsx'
 import { kb } from '../components/SizeMeters.tsx'
 import { lighthouse } from '../generated/lighthouse.ts'
 import { sizes } from '../generated/sizes.ts'
+import { speed } from '../generated/speed.ts'
 import { BUN_VERSION } from '../generated/version.ts'
 import { APP_PLATFORMS, BROWSERS, HOSTS, hostsFor, type Mark } from './hosts.ts'
 import { ANY_NATIVE, ANY_RUNTIME, EXPERIMENTAL, RUNTIMES, type RuntimeInfo } from './runtimes.ts'
@@ -26,19 +28,16 @@ export const CATEGORY: Record<string, string> = {
   'best-practices': 'Best practices',
   seo: 'SEO',
 }
-/** The lowest score CI accepts in any category. */
-export const LIGHTHOUSE_MIN = Math.min(...lighthouse.categories.map((c) => c.min))
-/** The pages CI runs Lighthouse on, as a sentence names them. */
-export const LIGHTHOUSE_PAGES = listOf(
-  lighthouse.pages.map((p) => (p === '/' ? 'the home page' : p)),
-)
+/** What CI asks of this page in every category: the lowest of them. */
+export const LIGHTHOUSE_HOME = Math.min(...lighthouse.home.map((c) => c.min))
 /** "98 in Performance and 100 in Accessibility, Best practices and SEO": the categories by their minimum. */
-const LIGHTHOUSE_RULE = (() => {
+const rule = (scores: readonly { id: string; min: number }[]): string => {
   const byMin = new Map<number, string[]>()
-  for (const c of lighthouse.categories)
-    byMin.set(c.min, [...(byMin.get(c.min) ?? []), CATEGORY[c.id] ?? c.id])
+  for (const c of scores) byMin.set(c.min, [...(byMin.get(c.min) ?? []), CATEGORY[c.id] ?? c.id])
   return [...byMin].map(([min, names]) => `${min} in ${listOf(names)}`).join(' and ')
-})()
+}
+/** What the rings show, and what CI asks of the docs beside them. */
+export const LIGHTHOUSE_NOTE = `What CI asks of this page from Lighthouse (mobile), the best of ${lighthouse.runs} runs: a commit that scores lower fails. The docs need at least ${rule(lighthouse.others)}.`
 
 /** "Windows, macOS, Linux, Android and iOS" and "Chrome and Firefox", for a sentence. */
 const SYSTEMS = listOf(APP_PLATFORMS.map((p) => p.name))
@@ -74,7 +73,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'navigation',
     doc: 'navigation',
     title: 'Navigation, your way',
-    body: 'Keep full page loads or enable client navigation with loading states, view transitions and limits on prefetched pages and bytes.',
+    body: 'Keep full page loads, prerendered on hover, or turn on client navigation: islands and drafts stay, and a loading page shows only when the next page is slow.',
   },
   {
     art: 'errors',
@@ -92,7 +91,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'back',
     doc: 'navigation',
     title: 'A real back button',
-    body: 'With client navigation every navigation is a history entry, and back closes open menus and dialogs first. In a Tauri app the Android back button does the same.',
+    body: 'With client navigation every navigation is a history entry, and back closes open menus and dialogs first. With installTauri(), the Android back button does the same.',
   },
   {
     art: 'streaming',
@@ -104,13 +103,13 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'rendering',
     doc: 'rendering',
     title: 'Every rendering mode',
-    body: 'SSR, prerendered at build, regenerated in the background (ISR), client-only or fully static. One export per page picks it.',
+    body: 'SSR, prerendered at build, regenerated in the background or on demand by path and tag (ISR), client-only or fully static. One export per page picks it.',
   },
   {
     art: 'middleware',
     doc: 'middleware',
     title: 'Middleware and HTTP done right',
-    body: 'One handle() in src/hooks.ts for auth, locals and headers. ETags and 304s, proper HEAD, and server code that never reaches the browser.',
+    body: 'One handle() for every request, before and after hooks around routes and methods, and work that goes on after the response. Proper HEAD, and ETags with one plugin.',
   },
   {
     art: 'everywhere',
@@ -122,7 +121,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'lighthouse',
     doc: 'head-seo',
     title: 'Lighthouse, gated in CI',
-    body: `Send HTML first, inline small stylesheets and reuse existing social images or generate them at build time. CI fails this site below ${LIGHTHOUSE_RULE}.`,
+    body: `Send HTML first, inline small stylesheets and generate social images at build time. CI fails this page below ${rule(lighthouse.home)}.`,
   },
   {
     art: 'images',
@@ -134,7 +133,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'caching',
     doc: 'caching',
     title: 'Cached and compressed',
-    body: 'Hashed assets are cached for good, HTML caching is one option, and the self-hosted adapters serve brotli and gzip.',
+    body: 'Hashed assets are cached for good. HTML caching is one option, and one plugin adds Brotli and gzip on a server of your own.',
   },
   {
     art: 'budgets',
@@ -152,19 +151,19 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'safe',
     doc: 'security',
     title: 'Safe by default',
-    body: 'Escaped output, same-origin form actions, security headers, hidden error details in production and per-request state on the server.',
+    body: 'Escaped output, same-origin form actions and hidden error details. New apps start with the strict preset: a Content Security Policy that Fyrqo writes, Trusted Types and HSTS.',
   },
   {
     art: 'runtime',
     doc: 'runtimes',
     title: ANY_RUNTIME,
-    body: `Write TypeScript, then build for a JavaScript host or compile server code to a native program. The same HTML byte for byte. ${EXPERIMENTAL}.`,
+    body: `Write TypeScript, then build for a JavaScript host or compile pages and endpoints to a native program. What can’t compile runs as JavaScript beside it. The same HTML byte for byte. ${EXPERIMENTAL}.`,
   },
   {
     art: 'api',
     doc: 'openapi',
     title: 'APIs with OpenAPI 3.2',
-    body: 'Define endpoints in TypeScript or Rust. Generate validation, OpenAPI and a typed client. Expose POST contracts over unary gRPC and Connect.',
+    body: 'Describe an endpoint once, with Fyrqo’s schemas or Zod, Valibot and ArkType. Get validation, versions, a reference page and a typed client, over HTTP, gRPC and Connect.',
   },
   {
     art: 'realtime',
@@ -182,13 +181,13 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'data',
     doc: 'storage',
     title: 'Storage built in',
-    body: 'ctx.kv, ctx.db and ctx.files in every loader and endpoint: an in-memory store by default, SQLite, Cloudflare KV, D1 and R2 with one option. The same code on every runtime.',
+    body: 'ctx.kv works at once, in memory. Turn on ctx.db and ctx.files with an option each: SQLite, a folder, or Cloudflare KV, D1 and R2, with the same code on every runtime.',
   },
   {
     art: 'apps',
     doc: 'apps',
     title: 'Desktop, mobile and PWA',
-    body: `Ship to ${SYSTEMS} with Tauri 2 (with the Rust runtime, the whole backend runs offline inside the app), or as an installable PWA from two config options, icon and pwa.`,
+    body: `Ship to ${SYSTEMS} with Tauri 2 (the Rust runtime puts the backend inside the app, offline; on Android, sending data needs a channel), or as an installable PWA from two config options, icon and pwa.`,
   },
   {
     art: 'extension',
@@ -212,7 +211,19 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'sessions',
     doc: 'sessions',
     title: 'Sessions and guards',
-    body: 'Sessions in an encrypted cookie, guards that protect routes, rate limits and idempotency keys, with secure cookie defaults.',
+    body: 'Sessions in an encrypted cookie, guards that protect routes, rate limits, idempotency keys and audit events. Recipes for OpenID Connect, passkeys and SAML.',
+  },
+  {
+    art: 'observe',
+    doc: 'deployment',
+    title: 'See what it does',
+    body: 'Access logs, health checks, Prometheus metrics and OpenTelemetry traces with no SDK. A busy server keeps a tenth of the machine free and answers 503 before it freezes.',
+  },
+  {
+    art: 'testing',
+    doc: 'testing',
+    title: 'Tests without a server',
+    body: 'fyrqo/test renders components, wakes islands, calls loaders and endpoints, runs jobs and opens the whole app in one process, under bun test.',
   },
 ]
 
@@ -232,7 +243,6 @@ export const ALSO: readonly string[] = [
   'grpc',
   'api-mode',
   'accessibility',
-  'testing',
   'containers',
   'blue-green',
   'air-gapped',
@@ -257,7 +267,7 @@ export const NO_FEATURE: Readonly<Record<string, string>> = {
   roadmap: 'project: what is planned',
   contributing: 'project: how to work on Fyrqo itself',
   brand: 'project: the logo, with a page of its own in the header',
-  performance: 'measurements: linked under the runtimes',
+  performance: 'measurements: a section of their own, under the runtimes',
   support: 'project: which versions get fixes',
   upgrading: 'project: how to move to a newer version',
 }
@@ -286,7 +296,7 @@ const CARDS: Record<Runtime, RuntimeCard> = {
   rust: {
     ...RUNTIMES.rust,
     icon: cpu,
-    hosts: 'A native binary with a Dockerfile, a Cloudflare Wasm worker, a Tauri app.',
+    hosts: 'A native program with a Dockerfile, a Cloudflare Wasm worker, a Tauri app.',
     note: 'Call Rust crates from TypeScript with rust: imports. In the binary, a call to an npm package stays JavaScript, which Bun runs beside it.',
   },
   duoryn: {
@@ -294,7 +304,7 @@ const CARDS: Record<Runtime, RuntimeCard> = {
     icon: binary,
     // A non-breaking hyphen: a narrow card would end a line after "x86-".
     hosts: 'A native program on Linux with an x86\u201164 processor.',
-    note: 'It answers the endpoints that compile to Duoryn. Pages and the rest stay JavaScript in Bun beside it. The build needs the Duoryn compiler.',
+    note: 'It answers pages, endpoints and files itself, with sessions, guards, rate limits and translations. What can’t compile runs in Bun beside it. The build needs the Duoryn compiler.',
   },
 }
 /** The runtimes' cards, one for each value of `backend.runtime`. */
@@ -306,6 +316,20 @@ export const RUNS_ON: readonly Mark[] = [
   ...MATRIX.filter((r) => !HOSTS.some((h) => h.name === r.name)),
 ]
 
+/** The benchmark's routes, each with a bar per host: the longest is the fastest there (performance.md). */
+export const SPEED = speed.map(({ route, does, hosts }) => {
+  const most = Math.max(...hosts.map((h) => h.rps))
+  return {
+    route,
+    does,
+    hosts: hosts.map(({ name, rps }) => ({
+      name,
+      rps: rps.toLocaleString('en-US'),
+      share: Math.round((rps / most) * 100),
+    })),
+  }
+})
+
 /** The questions under the features, answered as the released docs answer them. */
 export const FAQ = [
   {
@@ -314,11 +338,11 @@ export const FAQ = [
   },
   {
     q: 'Do I need Bun?',
-    a: `Bun ${BUN_VERSION} or newer runs the tooling (dev server and build). What you deploy is a web-standard handler that runs on ${hostsFor('ts')}, or a native server in ${ANY_NATIVE}. Code that such a server keeps as JavaScript runs in Bun beside it.`,
+    a: `Bun ${BUN_VERSION} or newer runs the tooling (dev server and build). What you deploy runs on ${hostsFor('ts', 'Static')}, as plain files on a static host, or as a native server in ${ANY_NATIVE}. Code that such a server keeps as JavaScript runs in Bun beside it.`,
   },
   {
     q: `Do I have to write ${ANY_NATIVE}?`,
-    a: 'No. You write TypeScript for every runtime, and fyrqo dev always runs it on Bun. A Rust build compiles your pages, loaders and endpoints into one binary, which can also run offline inside a desktop or mobile app. A Duoryn build compiles the endpoints it can and keeps the rest as JavaScript beside the program. Functions of your own in either language are optional, through rust: and duo: imports.',
+    a: 'No. You write TypeScript for every runtime, and fyrqo dev always runs it on Bun. Both builds compile your pages, loaders and endpoints to a native program and keep what can’t compile as JavaScript in Bun beside it. The build names each such place and why. A Rust server can also run inside a desktop or mobile app. Functions of your own in either language are optional, through rust: and duo: imports.',
   },
   {
     q: 'Can I use npm packages?',
@@ -342,6 +366,6 @@ export const FAQ = [
   },
   {
     q: 'Can I build mobile and desktop apps, or a browser extension?',
-    a: `Yes. Tauri 2 packages desktop and mobile apps. The Rust runtime can run the backend offline inside the app. The extension adapter makes an extension for ${EXTENSION_BROWSERS} from the pages and islands of the same app. For an installable web app with offline support, configure the icon and pwa options.`,
+    a: `Yes. Tauri 2 packages desktop and mobile apps. The Rust runtime can run the backend offline inside the app; on Android, forms and calls that send data need a channel or a server of your own. The extension adapter makes an extension for ${EXTENSION_BROWSERS} from the pages and islands of the same app. For an installable web app with offline support, configure the icon and pwa options.`,
   },
 ]

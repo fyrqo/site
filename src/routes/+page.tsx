@@ -22,10 +22,11 @@ import {
   CREATE_COMMAND,
   FAQ,
   FEATURES,
-  LIGHTHOUSE_MIN,
-  LIGHTHOUSE_PAGES,
+  LIGHTHOUSE_HOME,
+  LIGHTHOUSE_NOTE,
   MATRIX,
   RUNS_ON,
+  SPEED,
   TABS,
 } from '../lib/home.ts'
 import { DEFAULT_HOST, HOSTS } from '../lib/hosts.ts'
@@ -73,6 +74,11 @@ function snippet(key: string): string {
   if (html === undefined)
     throw new Error(`No snippet "${key}" (content/snippets, src/lib/hosts.ts)`)
   return html
+}
+
+/** A line of the guide: its `code` as code. */
+function CodeText(props: { text: string }) {
+  return <For each={props.text.split('`')}>{(part, i) => (i % 2 ? <code>{part}</code> : part)}</For>
 }
 
 /** A section's heading: eyebrow, title and lead, centred: one pattern for every section of the page. */
@@ -128,7 +134,7 @@ export default function Home() {
               <strong>{kb(sizes.runtime.kb)}</strong> runtime
             </li>
             <li>
-              <strong>{LIGHTHOUSE_MIN}</strong> Lighthouse in CI
+              <strong>{LIGHTHOUSE_HOME}</strong> Lighthouse in CI
             </li>
           </ul>
         </div>
@@ -137,7 +143,7 @@ export default function Home() {
 
       <div class="pm-site-section" data-space="sm">
         <p class="pm-eyebrow pm-text-center" id="runs-on">
-          One build, every runtime and host
+          One app, every runtime and host
         </p>
         {/* Prismora's marquee: the row moves, stops while pointed at or focused, and with reduced motion is a row
             the reader scrolls. The second copy makes the loop seamless and is hidden from assistive technology. Its
@@ -284,9 +290,46 @@ export default function Home() {
         </div>
         <p class="pm-caption pm-text-center">
           {EXPERIMENTAL}: some rare cases still behave differently there.{' '}
-          <a href="/docs/support#hosts">How each host is tested</a>.{' '}
-          <a href="/docs/performance">How fast each runtime is</a>, beside a server without a
-          framework.
+          <a href="/docs/support#hosts">How each host is tested</a>.
+        </p>
+      </section>
+
+      <section class="pm-site-section" id="speed">
+        <Intro
+          eyebrow="Speed"
+          title="The same app, measured on every runtime"
+          lead="Requests per second, by the kind of route. Every runtime gave the same answers, on the same machine."
+        />
+        <div class="pm-grid" data-fit data-min="lg">
+          <For each={SPEED}>
+            {(s) => (
+              <div class="pm-card pm-stack pm-gap-4">
+                <div>
+                  <h3>{s.route}</h3>
+                  <p class="pm-caption">
+                    <CodeText text={s.does} />
+                  </p>
+                </div>
+                <For each={s.hosts}>
+                  {(h) => (
+                    <div class="pm-meter" data-fill="gradient">
+                      <div class="pm-meter-head">
+                        <span>{h.name}</span>
+                        <span class="pm-meter-value">{h.rps}</span>
+                      </div>
+                      <div class="pm-meter-track">
+                        <div class="pm-meter-fill" style={`--pm-value:${h.share}`} />
+                      </div>
+                    </div>
+                  )}
+                </For>
+              </div>
+            )}
+          </For>
+        </div>
+        <p class="pm-caption pm-text-center">
+          <a href="/docs/performance">The guide</a> has the machine, the versions, the times and the
+          memory, a server without a framework beside each, and how to measure it yourself.
         </p>
       </section>
 
@@ -294,7 +337,7 @@ export default function Home() {
         <Intro
           eyebrow="Measured, not promised"
           title="Small enough to stop thinking about"
-          lead="Brotli sizes, measured when this site was built by the same script that gates CI, and the Lighthouse scores CI holds it to."
+          lead="Brotli sizes, measured when this site was built by the same script that gates CI, and the Lighthouse scores CI asks of this page."
         />
         <div class="pm-grid" data-fit data-min="lg">
           <div class="pm-card">
@@ -302,25 +345,22 @@ export default function Home() {
           </div>
           <div class="pm-card pm-stack pm-gap-6 pm-justify-center">
             <div class="pm-grid" data-fit data-min="2xs">
-              <For each={lighthouse.categories}>
+              <For each={lighthouse.home}>
                 {(c) => (
                   <div
                     class="pm-score"
                     data-tone="success"
                     style={`--pm-value: ${c.min}`}
                     role="img"
-                    aria-label={`${CATEGORY[c.id] ?? c.id}: at least ${c.min}`}
+                    aria-label={`${CATEGORY[c.id] ?? c.id}: ${c.min}`}
                   >
-                    {/* A minimum: "98+"; at 100 there is nothing above it. */}
-                    <span class="pm-score-value">{c.min < 100 ? `${c.min}+` : String(c.min)}</span>
+                    <span class="pm-score-value">{c.min}</span>
                     <span class="pm-score-label">{CATEGORY[c.id] ?? c.id}</span>
                   </div>
                 )}
               </For>
             </div>
-            <p class="pm-caption">
-              {`The lowest scores CI accepts from Lighthouse (mobile) on ${LIGHTHOUSE_PAGES}: a commit that scores lower fails.`}
-            </p>
+            <p class="pm-caption">{LIGHTHOUSE_NOTE}</p>
           </div>
         </div>
       </section>
@@ -360,7 +400,7 @@ export default function Home() {
         <Intro
           eyebrow="Deploy anywhere"
           title="One app, every host"
-          lead="Pick a host: one line of fyrqo.config.ts changes, and one command ships it."
+          lead="Pick a host: change the adapter in fyrqo.config.ts, then build. The code of the app stays as it is."
         />
         {/* Prismora's choice cards with panels: the checked card's config and command show under all of them, with no
             script. Each panel follows its card, so after the radios a keyboard reaches the shown panel first. */}

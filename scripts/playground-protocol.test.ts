@@ -19,8 +19,8 @@ describe('a downloaded example builds with fyrqo build', () => {
     expect(STRICT_OPTIONS.length).toBeGreaterThan(0)
     for (const name of STRICT_OPTIONS) expect(Reflect.get(Object(options), name)).toBe(true)
   })
-  test('its config runs it on the TypeScript runtime, unless the example has a config', () => {
-    expect(out['fyrqo.config.ts']).toContain('portable: false')
+  test('its config runs it on Bun, unless the example has a config', () => {
+    expect(out['fyrqo.config.ts']).toContain('defineConfig({})')
     const own = projectFiles('fyrqo-x', { 'fyrqo.config.ts': 'mine' }, FYRQO_VERSION)
     expect(own['fyrqo.config.ts']).toBe('mine')
   })
