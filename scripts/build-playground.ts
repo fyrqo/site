@@ -63,8 +63,11 @@ const rt = join(staged, RUNTIME)
  * Raised from 386 to 394 with Fyrqo 0.33.0: the server's part of the runtimes is 4.9 larger (a route's steps are worked
  * out once and an answer takes no turn that it does not need, which made the server up to twice as fast), the compiler
  * 0.5. Measured: 386.1 on 0.32.0, 391.5 on 0.33.0.
+ *
+ * Raised from 394 to 397 with Fyrqo 0.38.0: 391.5 had grown to 393.6 by 0.37.0, and the rounding of one more tenth met
+ * the limit. No single part grew. Measured: 393.6 on 0.37.0, 394.0 on 0.38.0.
  */
-export const PLAYGROUND_BUDGET_KB = 394
+export const PLAYGROUND_BUDGET_KB = 397
 /**
  * oxc-parser's WebAssembly parser (brotli KB), fetched by the compiler worker.
  *
