@@ -52,13 +52,25 @@ test('every host config imports defineConfig, so it compiles as copied', () => {
     expect(host.config).toStartWith("import { defineConfig } from 'fyrqo/config'")
 })
 
-test('the hosts called experimental are the ones the deployment guide calls so', () => {
-  const md = readFileSync(join(import.meta.dir, '..', 'content', 'docs', 'deployment.md'), 'utf8')
-  const said = /^The (.+) are \*\*experimental\*\*/m.exec(md)?.[1] ?? ''
-  expect(said).toContain('adapters')
-  for (const host of HOSTS)
-    expect(
-      host.experimental === true,
-      `${host.name}: "${said}" (set \`experimental\` in src/lib/hosts.ts)`,
-    ).toBe(said.includes(host.name))
+test('the hosts called experimental are the ones the support table calls so', () => {
+  const md = readFileSync(join(import.meta.dir, '..', 'content', 'docs', 'support.md'), 'utf8')
+  /** "Vercel, Netlify, AWS Lambda" in the first cell, "experimental" in the second. */
+  const states = md.split('\n').flatMap((line) => {
+    const [, names = '', state = ''] = line.split('|').map((c) => c.trim())
+    return state === 'experimental' || state === 'supported' ? [{ names, state }] : []
+  })
+  expect(states.length).toBeGreaterThan(4)
+  const named = HOSTS.filter((host) => {
+    const row = states.find(({ names }) =>
+      names.toLowerCase().includes(host.name.toLowerCase().split(/[ .]/)[0] ?? ''),
+    )
+    if (row)
+      expect(
+        host.experimental ?? false,
+        `${host.name}: support.md says ${row.state} (set \`experimental\` in src/lib/hosts.ts)`,
+      ).toBe(row.state === 'experimental')
+    return row
+  })
+  // All but the two that the table has no row for.
+  expect(HOSTS.filter((h) => !named.includes(h)).map((h) => h.id)).toEqual(['tauri', 'pwa'])
 })

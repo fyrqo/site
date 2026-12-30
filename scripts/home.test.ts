@@ -10,6 +10,8 @@ import { ALSO, FAQ, FEATURES, MATRIX, NO_FEATURE, RUNS_ON } from '../src/lib/hom
 import { APP_PLATFORMS, BROWSERS, HOSTS } from '../src/lib/hosts.ts'
 import { EXPERIMENTAL, RUNTIMES } from '../src/lib/runtimes.ts'
 import { listOf } from '../src/lib/words.ts'
+import { changedSince, outline, REVIEW_FILE, reviewOf } from './home-review.ts'
+import { lighthouseOf, speedOf } from './measured.ts'
 import { guideFiles } from './versions.ts'
 
 const dir = join(import.meta.dir, '..', 'content', 'docs')
@@ -75,6 +77,47 @@ test('every guide page has a place on the home page, or a reason not to', () => 
     ...MATRIX.map((r) => r.doc),
   ]
   expect(misplaced(GUIDE.keys(), shown, ALSO, Object.keys(NO_FEATURE))).toEqual([])
+})
+
+test('the words of the cards were read against the guide pages of this release', () => {
+  expect(outline('---\ndescription: A.\n---\n# T\n## One\n```sh\n## no\n```\n### Two\n')).toEqual([
+    'A.',
+    '## One',
+    '### Two',
+  ])
+  expect(changedSince({ a: ['x', 'gone'] }, { a: ['x', 'new'], b: ['y'] })).toEqual([
+    'a.md\n  + new\n  - gone',
+    'b.md\n  + y',
+  ])
+  const ids = [
+    ...FEATURES.map((f) => f.doc),
+    ...MATRIX.map((r) => r.doc),
+    ...HOSTS.map((h) => h.doc.replace('/docs/', '')),
+  ]
+  const kept = JSON.parse(readFileSync(REVIEW_FILE, 'utf8'))
+  expect(
+    changedSince(kept, reviewOf(ids)),
+    'These guide pages have changed. Read the cards, runtimes, hosts and answers about them again (src/lib/home.ts, hosts.ts), correct what is old, then: bun scripts/home-review.ts --write',
+  ).toEqual([])
+})
+
+test('the speeds are the rows of the performance page, and the scores what CI asks for', () => {
+  const speeds = speedOf(page('performance'))
+  expect(speeds.length).toBeGreaterThan(4)
+  for (const { hosts } of speeds)
+    expect(hosts.map((h) => h.name).sort()).toEqual(['Bun', 'Deno', 'Duoryn', 'Node', 'Rust'])
+  expect(() => speedOf('| Route | What it does |')).toThrow('no table')
+  const asked = lighthouseOf(
+    JSON.parse(readFileSync(join(import.meta.dir, '..', 'lighthouserc.json'), 'utf8')),
+  )
+  expect(asked.home.map((c) => c.id)).toEqual([
+    'performance',
+    'accessibility',
+    'best-practices',
+    'seo',
+  ])
+  expect(asked.pages).not.toContain('/')
+  expect(() => lighthouseOf({})).toThrow('no home page')
 })
 
 test('the runtimes are the values of backend.runtime, all of them shown', () => {

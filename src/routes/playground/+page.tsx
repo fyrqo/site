@@ -202,9 +202,9 @@ function SideHead() {
             </p>
             <p class="pm-muted">
               Pages, loaders, actions, endpoints, middleware, streaming and islands run here as they
-              do on a server. The preview reads <code>navigation</code> and{' '}
-              <code>app.islands.lifecycle</code> from <code>fyrqo.config.ts</code>. Use a local
-              build for other options, including stylesheet splitting.
+              do on a server. From <code>fyrqo.config.ts</code> the preview reads the main options
+              of <code>navigation</code> and <code>app.islands.lifecycle</code>. Use a local build
+              for all others, including plugins and stylesheet splitting.
             </p>
             <p class="pm-muted">
               The core repository’s <code>examples/</code> folder covers more features. Run locally
@@ -217,7 +217,8 @@ function SideHead() {
                 )}
               </For>
               <a href="/docs/realtime">realtime channels</a>, <code>fyrqo/client</code>,{' '}
-              <code>fyrqo/image</code>, JSON imports and paths built at run time.
+              <code>fyrqo/image</code>, <code>fyrqo/plugins</code>, npm packages, JSON imports and
+              paths built at run time.
             </p>
             <p class="pm-muted">
               What a browser does differently from a server: the app's requests to other sites
@@ -695,10 +696,10 @@ function Output() {
             </table>
           </section>
           <p class="pm-text-sm pm-muted">
-            A component that handles an event, or reads a signal a browser changes, becomes an
-            island: its module is the code that page loads. Everything else is HTML from the server.
-            Sizes are of each module as compiled, before a build minifies it; the islands share
-            Fyrqo's DOM runtime.
+            A component that uses events, signals, stores or a hook like <code>onMount</code>{' '}
+            becomes an island: its module is the code that page loads. Everything else is HTML from
+            the server. Sizes are of each module as compiled, before a build minifies it; the
+            islands share Fyrqo's DOM runtime.
           </p>
         </div>
       </div>

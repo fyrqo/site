@@ -37,6 +37,8 @@ export type FeatureArtKind =
   | 'services'
   | 'jobs'
   | 'sessions'
+  | 'observe'
+  | 'testing'
 
 const SHIELD = 'M100 6 L132 18 V42 C132 62 118 76 100 82 C82 76 68 62 68 42 V18 Z'
 
@@ -86,7 +88,7 @@ function Art(props: { kind: FeatureArtKind }) {
       // A gauge per category CI checks, filling to the score it must reach (lighthouserc.json).
       return (
         <>
-          {lighthouse.categories.slice(0, 4).map((c, i) => (
+          {lighthouse.home.map((c, i) => (
             <>
               <circle class="fa-ring" cx={34 + i * 44} cy="40" r="15" />
               <circle
@@ -539,6 +541,52 @@ function Art(props: { kind: FeatureArtKind }) {
             <rect class="fa-line" x="114" y="49" width="50" height="5" rx="2.5" />
             <rect class="fa-soft" x="114" y="60" width="24" height="8" rx="4" />
           </g>
+        </>
+      )
+    case 'observe':
+      // Requests in and out, and the line of the reserve that the server never crosses.
+      return (
+        <>
+          <rect class="fa-frame" x="14" y="8" width="172" height="72" rx="8" />
+          {[26, 38, 30, 46, 34, 48, 40].map((h, i) => (
+            <rect
+              class="fa-soft fa-wake"
+              x={28 + i * 21}
+              y={72 - h}
+              width="13"
+              height={h}
+              rx="3"
+              style={`--d:${(i * 0.2).toFixed(1)}s`}
+            />
+          ))}
+          <path class="fa-limit" d="M22 20 H178" />
+          <path
+            class="fa-pulse"
+            d="M28 50 L56 38 L84 46 L112 30 L140 42 L168 28"
+            pathLength="100"
+          />
+        </>
+      )
+    case 'testing':
+      // A list of tests, ticked off one by one.
+      return (
+        <>
+          <rect class="fa-frame" x="34" y="6" width="132" height="76" rx="8" />
+          {[0, 1, 2].map((i) => (
+            <>
+              <rect
+                class="fa-line"
+                x="70"
+                y={19 + i * 22}
+                width={[74, 56, 66][i] ?? 60}
+                height="6"
+                rx="3"
+              />
+              <g class="fa-pop" style={`--d:${(i * 0.4).toFixed(1)}s`}>
+                <path class="fa-tick" d={`M46 ${22 + i * 22} l5 5 l9 -10`} />
+              </g>
+            </>
+          ))}
         </>
       )
     case 'services':

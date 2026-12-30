@@ -14,7 +14,7 @@ interface Part {
 
 /** What a page can load, each with its measured size and its budget (`src/generated/sizes.ts`). */
 export const SIZES: Part[] = [
-  { name: 'A static page', kb: 0, note: 'no script tag at all' },
+  { name: 'A static page', kb: 0, note: 'no JavaScript at all' },
   {
     name: 'Island loader',
     kb: sizes.loader.kb,

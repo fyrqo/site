@@ -125,9 +125,7 @@ export async function sizes(text: string): Promise<{ raw: number; gzip: number }
 
 /**
  * The files a downloaded example needs besides its own to install and run: a package.json, a tsconfig.json with the
- * options `fyrqo build` requires, and a fyrqo.config.ts. The examples use what only the TypeScript runtime runs
- * (stores, dates, regular expressions), so the config says the app is not portable to the Rust one: without it the
- * build refuses them.
+ * options `fyrqo build` requires, and a fyrqo.config.ts.
  */
 export function projectFiles(name: string, files: Files, version: string): Files {
   const out: Files = { ...files }
@@ -160,7 +158,7 @@ export function projectFiles(name: string, files: Files, version: string): Files
     2,
   )}\n`
   out['fyrqo.config.ts'] ??=
-    "import { defineConfig } from 'fyrqo/config'\n\n// TypeScript runtime only: the playground's examples are not checked against the Rust runtime's subset.\nexport default defineConfig({ portable: false })\n"
+    "import { defineConfig } from 'fyrqo/config'\n\nexport default defineConfig({})\n"
   return out
 }
 
