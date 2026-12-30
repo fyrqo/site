@@ -38,11 +38,11 @@
     "@oxc-parser/binding-wasm32-wasip1": "0.165.1",
     "@resvg/resvg-wasm": "^2.6.2",
     "@types/bun": "^1.5.0",
-    "marked": "^18.4.4",
+    "marked": "^18.4.5",
     "oxc-parser": "0.165.1",
     "playwright-core": "^1.66.1",
-    "satori": "^0.67.1",
-    "shiki": "^4.8.2",
+    "satori": "^0.67.2",
+    "shiki": "^4.8.3",
     "typescript": "^7.1.2"
   },
   "engines": {
