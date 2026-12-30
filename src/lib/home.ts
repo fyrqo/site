@@ -316,17 +316,18 @@ export const RUNS_ON: readonly Mark[] = [
   ...MATRIX.filter((r) => !HOSTS.some((h) => h.name === r.name)),
 ]
 
-/** The benchmark's routes, each with a bar per host: the longest is the fastest there (performance.md). */
-export const SPEED = speed.map(({ route, does, hosts }) => {
+/** The runtimes of the benchmark, in the order of its first route: the fastest one first. */
+export const SPEED_HOSTS = speed[0].hosts.map(({ name }) => name)
+
+/** The benchmark's routes with their requests per second, in the order of SPEED_HOSTS (performance.md). */
+export const SPEED = speed.map(({ route, hosts }) => {
   const most = Math.max(...hosts.map((h) => h.rps))
   return {
     route,
-    does,
-    hosts: hosts.map(({ name, rps }) => ({
-      name,
-      rps: rps.toLocaleString('en-US'),
-      share: Math.round((rps / most) * 100),
-    })),
+    hosts: SPEED_HOSTS.map((name) => {
+      const rps = hosts.find((h) => h.name === name)?.rps ?? 0
+      return { name, rps: rps.toLocaleString('en-US'), isMost: rps === most }
+    }),
   }
 })
 

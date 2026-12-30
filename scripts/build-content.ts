@@ -21,7 +21,7 @@ import {
 } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
 import { Marked, type Tokens } from 'marked'
-import { createCssVariablesTheme, createHighlighter } from 'shiki'
+import { createCssVariablesTheme, createHighlighter, type ShikiTransformer } from 'shiki'
 import { callout as calloutHtml, isCalloutKind } from '../src/lib/callout.ts'
 import { docUrl, versionLinks } from '../src/lib/docs-versions.ts'
 import { HOSTS } from '../src/lib/hosts.ts'
@@ -54,6 +54,16 @@ const THEME = createCssVariablesTheme({
   variablePrefix: '--shiki-',
   fontStyle: true,
 })
+/** The colour that a code block has anyway. An element that only says it again costs each reader's browser its layout. */
+const PLAIN = 'color:var(--shiki-foreground)'
+const plainText: ShikiTransformer = {
+  name: 'plain-text',
+  line(line) {
+    line.children = line.children.flatMap((token) =>
+      token.type === 'element' && token.properties.style === PLAIN ? token.children : [token],
+    )
+  },
+}
 /** The fence languages the docs and snippets use, by their Shiki name. */
 const LANGS = [
   'tsx',
@@ -172,7 +182,7 @@ export function highlight(
     ? ` data-variant="${version.variant}" data-variant-label="${escapeHtml(version.name)}"${version.label ? ` data-label="${escapeHtml(version.label)}"` : ''}`
     : ''
   return highlighter
-    .codeToHtml(code.replace(/\n$/, ''), { lang, theme: 'prismora' })
+    .codeToHtml(code.replace(/\n$/, ''), { lang, theme: 'prismora', transformers: [plainText] })
     .replace(
       /<pre class="shiki[^"]*"[^>]*>/,
       `<pre class="shiki" tabindex="0" role="group" aria-label="Code, ${escapeHtml(version?.name ?? LABELS[lang] ?? lang)}"${attrs}>`,

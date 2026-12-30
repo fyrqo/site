@@ -62,9 +62,8 @@ export function lighthouseOf(rc: unknown): {
 }
 
 export interface Speed {
-  /** The guide's name of the route, and what it does. */
+  /** The guide's name of the route. */
   route: string
-  does: string
   /** Requests per second, the most first. */
   hosts: { name: string; rps: number }[]
 }
@@ -86,17 +85,15 @@ function rows(markdown: string, ...columns: string[]): string[][] {
 
 /** The guide's comparison of the runtimes: "| Small JSON | Duoryn 157,000, Rust 139,000 | …". */
 export function speedOf(markdown: string): Speed[] {
-  const does = new Map(rows(markdown, 'Route', 'What it does').map(([name, text]) => [name, text]))
   return rows(markdown, 'Route', 'Requests per second, the most first').map(
     ([route = '', list = '']) => {
       const hosts = [...list.matchAll(/(\w[\w.]*) ([\d,]+)(?:, |$)/g)].map((m) => ({
         name: m[1] ?? '',
         rps: Number((m[2] ?? '').replaceAll(',', '')),
       }))
-      const text = does.get(route)
-      if (!text || hosts.length < 2 || hosts.some((h) => !(h.rps > 0)))
+      if (!route || hosts.length < 2 || hosts.some((h) => !(h.rps > 0)))
         throw new Error(`performance.md: the row "${route}" is not understood`)
-      return { route, does: text, hosts }
+      return { route, hosts }
     },
   )
 }

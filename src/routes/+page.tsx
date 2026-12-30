@@ -27,6 +27,7 @@ import {
   MATRIX,
   RUNS_ON,
   SPEED,
+  SPEED_HOSTS,
   TABS,
 } from '../lib/home.ts'
 import { DEFAULT_HOST, HOSTS } from '../lib/hosts.ts'
@@ -74,11 +75,6 @@ function snippet(key: string): string {
   if (html === undefined)
     throw new Error(`No snippet "${key}" (content/snippets, src/lib/hosts.ts)`)
   return html
-}
-
-/** A line of the guide: its `code` as code. */
-function CodeText(props: { text: string }) {
-  return <For each={props.text.split('`')}>{(part, i) => (i % 2 ? <code>{part}</code> : part)}</For>
 }
 
 /** A section's heading: eyebrow, title and lead, centred: one pattern for every section of the page. */
@@ -300,36 +296,40 @@ export default function Home() {
           title="The same app, measured on every runtime"
           lead="Requests per second, by the kind of route. Every runtime gave the same answers, on the same machine."
         />
-        <div class="pm-grid" data-fit data-min="lg">
-          <For each={SPEED}>
-            {(s) => (
-              <div class="pm-card pm-stack pm-gap-4">
-                <div>
-                  <h3>{s.route}</h3>
-                  <p class="pm-caption">
-                    <CodeText text={s.does} />
-                  </p>
-                </div>
-                <For each={s.hosts}>
-                  {(h) => (
-                    <div class="pm-meter" data-fill="gradient">
-                      <div class="pm-meter-head">
-                        <span>{h.name}</span>
-                        <span class="pm-meter-value">{h.rps}</span>
-                      </div>
-                      <div class="pm-meter-track">
-                        <div class="pm-meter-fill" style={`--pm-value:${h.share}`} />
-                      </div>
-                    </div>
+        <section class="pm-table-wrap" tabindex="0" aria-label="Requests per second by runtime">
+          <table class="pm-table">
+            <thead>
+              <tr>
+                <th scope="col">Route</th>
+                <For each={SPEED_HOSTS}>
+                  {(name) => (
+                    <th scope="col" data-align="end">
+                      {name}
+                    </th>
                   )}
                 </For>
-              </div>
-            )}
-          </For>
-        </div>
+              </tr>
+            </thead>
+            <tbody>
+              <For each={SPEED}>
+                {(s) => (
+                  <tr>
+                    <td>{s.route}</td>
+                    <For each={s.hosts}>
+                      {(h) => (
+                        <td data-align="end">{h.isMost ? <strong>{h.rps}</strong> : h.rps}</td>
+                      )}
+                    </For>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </section>
         <p class="pm-caption pm-text-center">
-          <a href="/docs/performance">The guide</a> has the machine, the versions, the times and the
-          memory, a server without a framework beside each, and how to measure it yourself.
+          <a href="/docs/performance">The guide</a> says what each route does, and has the machine,
+          the versions, the times and the memory, a server without a framework beside each, and how
+          to measure it yourself.
         </p>
       </section>
 
