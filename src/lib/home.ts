@@ -217,7 +217,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'observe',
     doc: 'deployment',
     title: 'See what it does',
-    body: 'Access logs, health checks, Prometheus metrics and OpenTelemetry traces with no SDK. A busy server keeps a tenth of the machine free and answers 503 before it freezes.',
+    body: 'Access logs, health checks, Prometheus metrics and OpenTelemetry traces with no SDK. A long calculation holds up no other route, and a full server answers 503 before it freezes.',
   },
   {
     art: 'testing',
