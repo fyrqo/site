@@ -121,7 +121,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'lighthouse',
     doc: 'head-seo',
     title: 'Lighthouse, gated in CI',
-    body: `Send HTML first, inline small stylesheets and generate social images at build time. CI fails this page below ${rule(lighthouse.home)}.`,
+    body: `Send HTML first, inline small stylesheets and generate social images at build time. One line with the site’s address gives every page its canonical link and the build a sitemap. CI fails this page below ${rule(lighthouse.home)}.`,
   },
   {
     art: 'images',
@@ -242,6 +242,7 @@ export const ALSO: readonly string[] = [
   'plugins',
   'grpc',
   'api-mode',
+  'existing-api',
   'accessibility',
   'containers',
   'blue-green',

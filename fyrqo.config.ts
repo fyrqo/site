@@ -60,7 +60,6 @@ export default defineConfig({
   navigation: { mode: 'client', prefetch: 'hover', viewTransition: false },
   // Link preview images for every page, drawn at build time from src/og.tsx (www.fyrqo.com/docs/head-seo).
   og: {
-    site: SITE,
     name: 'Fyrqo',
     fonts: [
       { path: '@fontsource/inter/files/inter-latin-400-normal.woff2', name: 'Inter', weight: 400 },
@@ -73,6 +72,8 @@ export default defineConfig({
   },
   app: {
     lang: 'en',
+    // The canonical link of every page, sitemap.xml and the addresses of the preview images.
+    site: SITE,
     head: [
       // Colour mode and surface are Prismora's: its script applies the saved ones (ThemeController) before first paint.
       CARRY_THEME,

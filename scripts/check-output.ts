@@ -12,7 +12,7 @@
  *   - a search.json that is not a list of every latest docs page, once each, at addresses that resolve;
  *   - a redirect in `_redirects` with a status that is not a redirect, to no page, or from an address that is a page
  *     (the redirect would hide it). A link to a redirect's source is a link to its target.
- * Runs after `fyrqo build` and scripts/sitemap.ts in `bun run build`.
+ * Runs after `fyrqo build` in `bun run build`.
  *   bun scripts/check-output.ts [dir]
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -203,6 +203,8 @@ export function checkOutput(dir: string): string[] {
     existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8') : ''
   const sitemap = read('sitemap.xml')
   const listed = new Set([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]))
+  if (!read('robots.txt').split('\n').includes(`Sitemap: ${SITE}/sitemap.xml`))
+    problems.push('robots.txt: does not name the sitemap of the site')
   const index = read('llms.txt')
   const full = read('llms-full.txt')
   const llms = llmsUrls(`${index}\n${full}`)

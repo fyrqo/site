@@ -43,6 +43,7 @@
     "## The Rust runtime",
     "## Environments",
     "## Several services",
+    "### Workers Builds",
     "## Options",
     "## Migrating from an older Fyrqo"
   ],
@@ -119,6 +120,8 @@
   ],
   "head-seo": [
     "Titles, descriptions, Open Graph and link tags per page and layout. Server-rendered HTML that every crawler can read.",
+    "## The address of your site",
+    "## Structured data",
     "## Site-wide tags",
     "## Link preview images",
     "### Using prebuilt images",

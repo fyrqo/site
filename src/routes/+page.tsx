@@ -32,7 +32,7 @@ import {
 } from '../lib/home.ts'
 import { DEFAULT_HOST, HOSTS } from '../lib/hosts.ts'
 import { ANY_NATIVE, ANY_RUNTIME, EXPERIMENTAL } from '../lib/runtimes.ts'
-import { canonical, GITHUB, SITE } from '../lib/site.ts'
+import { GITHUB, SITE } from '../lib/site.ts'
 import { TAGLINE } from '../lib/tagline.ts'
 import { RELEASE } from '../lib/version.ts'
 import { countWord } from '../lib/words.ts'
@@ -47,7 +47,6 @@ export const head = {
       content: `Compiled signals, inferred islands, 0 KB by default. Servers in ${ANY_RUNTIME}.`,
     },
   ],
-  links: canonical('/'),
 }
 
 /** What the site and the framework are, as search engines read it (schema.org). */
