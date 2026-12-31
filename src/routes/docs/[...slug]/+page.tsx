@@ -50,11 +50,10 @@ export const head = ({ data }: { data: Data }) => {
     links: [
       // The page as plain Markdown, written by scripts/build-content.ts (for AI assistants and tools).
       { rel: 'alternate', type: 'text/markdown', href: `${doc.url}.md` },
-      // One address per page: the latest's own, and an older page's latest twin (or the docs home).
-      {
-        rel: 'canonical',
-        href: `${SITE}${version.latest ? data.doc.url : (data.current?.url ?? '/docs')}`,
-      },
+      // An older page's address is that of its latest twin (or the docs home). A latest page has its own (`app.site`).
+      ...(version.latest
+        ? []
+        : [{ rel: 'canonical', href: `${SITE}${data.current?.url ?? '/docs'}` }]),
     ],
   }
 }

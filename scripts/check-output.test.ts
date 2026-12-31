@@ -66,6 +66,7 @@ function consistent() {
     'sitemap.xml',
     ['/', '/docs', '/docs/signals'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join(''),
   )
+  s.put('robots.txt', `User-agent: *\nSitemap: ${SITE}/sitemap.xml\n`)
   s.put('llms.txt', guides)
   s.put(
     'llms-full.txt',

@@ -29,14 +29,13 @@ import { RouteMenu } from '../../components/RouteMenu.tsx'
 import { examples } from '../../generated/playground.ts'
 import { FYRQO_VERSION } from '../../generated/version.ts'
 import { NATIVE } from '../../lib/runtimes.ts'
-import { canonical, PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
+import { PLAYGROUND_PREVIEW_ORIGIN } from '../../lib/site.ts'
 import { SIZES } from '../../playground/regions.ts'
 
 export const head = {
   title: 'Playground · Fyrqo',
   description:
     'Fyrqo apps you edit and run in your browser: the real compiler and server, a live preview, the compiled output and the islands.',
-  links: canonical('/playground'),
 }
 
 /** The groups of the example list, in the order of examples.json. */
