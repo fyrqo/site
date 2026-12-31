@@ -138,5 +138,7 @@ export default defineConfig({
   // CSS: 35.99 KB brotli on fyrqo 0.11.2, 33.70 KB on 0.11.3 (the stylesheet is no longer rewritten for Chrome 80).
   // 41 until Prismora 0.21: every element has the same states (hover, pressed, focus, chosen) in the shape of the theme.
   // Measured: 40.86 → 41.50 KB.
-  budgets: { clientJs: 109, css: 42 },
+  // 109 until Fyrqo 0.42: a press during an animated page change reaches what is under it. Measured: 108.93 → 109.03 KB
+  // (Bun 1.5 packs 0.3 KB more).
+  budgets: { clientJs: 109.5, css: 42 },
 })
