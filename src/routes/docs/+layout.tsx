@@ -23,6 +23,7 @@ export default function DocsLayout(props: LayoutProps) {
       <button
         type="button"
         class="pm-button pm-docs-open"
+        data-variant="outline"
         popovertarget="docs-menu"
         aria-label={`${current ? current.title : 'Docs'} documentation menu`}
       >
