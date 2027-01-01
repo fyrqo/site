@@ -185,6 +185,34 @@ test("home: the hosts show the chosen one's config line and command, with no scr
   await ctx.close()
 })
 
+test('the page for AI is in the menu, and every address on it answers', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const { page, errors } = await open(ctx, '/')
+  await page.click('.pm-site-nav a[href="/ai"]')
+  await page.waitForFunction(() => location.pathname === '/ai')
+  expect(await page.locator('.pm-site-nav [aria-current="page"]').textContent()).toBe('For AI')
+  const own = await page
+    .locator('main .pm-card-link')
+    .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))
+  expect(own.length).toBeGreaterThan(3)
+  for (const href of own.filter((h) => h.startsWith('/')))
+    expect({
+      href,
+      status: (await page.request.get(new URL(href, page.url()).href)).status(),
+    }).toEqual({ href, status: 200 })
+  // The setting to copy is the one that a new app has, and its block names the file.
+  const code = page.locator('pm-code-block[language="json"]')
+  await code.scrollIntoViewIfNeeded()
+  await page.waitForFunction(() =>
+    document
+      .querySelector('pm-code-block[language="json"]')
+      ?.shadowRoot?.textContent?.includes('.mcp.json'),
+  )
+  expect(JSON.parse((await code.textContent()) ?? '').mcpServers.fyrqo.command).toBe('bunx')
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('scrolling partway into a section keeps text and controls opaque', async () => {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },

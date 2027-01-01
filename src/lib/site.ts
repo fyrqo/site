@@ -15,7 +15,7 @@ export const NAV = [
   { href: '/docs', label: 'Docs' },
   { href: '/docs/state-management', label: 'State' },
   { href: '/playground', label: 'Playground' },
-  { href: '/brand', label: 'Brand' },
+  { href: '/ai', label: 'For AI' },
 ]
 
 /**
@@ -52,6 +52,7 @@ export const FOOTER: { title: string; links: FooterLink[] }[] = [
     links: [
       { doc: 'introduction' },
       { doc: 'quick-start' },
+      { href: '/ai', label: 'For AI' },
       { doc: 'ai' },
       { doc: 'cli' },
       { doc: 'islands' },
