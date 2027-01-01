@@ -175,7 +175,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'i18n',
     doc: 'i18n',
     title: 'Translation without keys',
-    body: 'Translate TSX, Markdown and URLs with gettext. Choose which pages detect a language and whether to save a country match.',
+    body: 'Translate TSX, Markdown and URLs with gettext. Pages made from live data are translated while they are served, by a translation server of your own.',
   },
   {
     art: 'data',
