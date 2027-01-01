@@ -151,7 +151,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'safe',
     doc: 'security',
     title: 'Safe by default',
-    body: 'Escaped output, same-origin form actions and hidden error details. New apps start with the strict preset: a Content Security Policy that Fyrqo writes, Trusted Types and HSTS.',
+    body: 'Escaped output, same-origin form actions and hidden error details. New apps start with the strict preset: a Content Security Policy that Fyrqo writes, Trusted Types and HSTS. fyrqo dev shows what it would refuse, before the build.',
   },
   {
     art: 'runtime',
@@ -199,7 +199,7 @@ export const FEATURES: { art: FeatureArtKind; doc: string; title: string; body: 
     art: 'services',
     doc: 'services',
     title: 'One project, several apps',
-    body: 'Named services share code and defaults, each with its own routes, plugins and port. Build one app in several forms: a site, a desktop app, an extension.',
+    body: 'Named services share code and defaults, each with its own routes, plugins and port, and call each other with types. Two static apps can share one address. Build one app in several forms: a site, a desktop app, an extension.',
   },
   {
     art: 'jobs',
