@@ -140,5 +140,7 @@ export default defineConfig({
   // Measured: 40.86 → 41.50 KB.
   // 109 until Fyrqo 0.42: a press during an animated page change reaches what is under it. Measured: 108.93 → 109.03 KB
   // (Bun 1.5 packs 0.3 KB more).
-  budgets: { clientJs: 109.5, css: 42 },
+  // 109.5 until Fyrqo 0.44 and Prismora 0.24.5: a menu has the name of its button for a screen reader. Measured:
+  // 109.44 → 109.55 KB.
+  budgets: { clientJs: 110, css: 42 },
 })
